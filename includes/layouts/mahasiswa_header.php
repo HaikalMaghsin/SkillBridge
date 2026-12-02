@@ -2,15 +2,16 @@
 // includes/layouts/mahasiswa_header.php
 // Top Navigation Bar Pill Mahasiswa
 require_once __DIR__ . '/../config/app.php';
+require_once __DIR__ . '/../config/r2.php';
 
 $nav_active = $nav_active ?? '';
 $user = current_user() ?? [];
 
 $nav_items = [
     'dashboard' => ['label' => 'Dashboard', 'href' => 'dashboard.php'],
+    'career'    => ['label' => 'Career Target', 'href' => 'career.php'],
     'skills'    => ['label' => 'My Skills', 'href' => 'skills.php'],
     'evidence'  => ['label' => 'Evidence', 'href' => 'evidence.php'],
-    'career'    => ['label' => 'Career Target', 'href' => 'career.php'],
     'gap'       => ['label' => 'Skill Gap', 'href' => 'gap.php'],
     'profile'   => ['label' => 'Profile', 'href' => 'profile.php'],
 ];
@@ -41,13 +42,19 @@ $nav_items = [
     <?php endforeach; ?>
   </div>
 
-  <div class="navbar-profile" style="position: relative; display: flex; align-items: center; gap: 12px;">
+  <div class="navbar-profile" style="position: relative;">
     <a href="<?= e(base_url('mahasiswa/profile.php')) ?>" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 12px;">
       <div class="navbar-profile-text">
         <div class="navbar-profile-name"><?= htmlspecialchars($user['name'] ?? 'Jhon Doe') ?></div>
         <div class="navbar-profile-email"><?= htmlspecialchars($user['email'] ?? 'jhondoe@gmail.com') ?></div>
       </div>
-      <div class="navbar-avatar"><?= htmlspecialchars($user['initials'] ?? 'JD') ?></div>
+      <div class="navbar-avatar" style="overflow: hidden; display: flex; align-items: center; justify-content: center;">
+        <?php if (!empty($user['avatar_url'])): ?>
+          <img src="<?= e(r2_display_url($user['avatar_url'])) ?>" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;" onerror="this.style.display='none'; this.parentElement.textContent='<?= e($user['initials'] ?? 'SB') ?>';">
+        <?php else: ?>
+          <?= htmlspecialchars($user['initials'] ?? 'JD') ?>
+        <?php endif; ?>
+      </div>
     </a>
     <a href="<?= e(base_url('logout.php')) ?>" title="Keluar / Logout" style="color: var(--text-muted); display: grid; place-items: center; padding: 4px; border-radius: 6px; transition: color 0.15s ease;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

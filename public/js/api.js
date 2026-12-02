@@ -1,4 +1,4 @@
-﻿// api.js - Client untuk REST API PHP Backend
+// api.js - Client untuk REST API PHP Backend
 // Semua request ke public/api/*.php dengan CSRF token dan session handling
 
 const API = (() => {
@@ -18,9 +18,15 @@ const API = (() => {
     const url = `${base}/api/${endpoint}`;
 
     const headers = {
-      'Content-Type': 'application/json',
       ...options.headers
     };
+
+    // Jangan set Content-Type jika body adalah FormData (biarkan browser mengatur boundary multipart/form-data)
+    if (!(options.body instanceof FormData)) {
+      if (!headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+    }
 
     // Tambahkan CSRF token untuk POST/PUT/DELETE
     if (options.method && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(options.method.toUpperCase())) {
@@ -60,7 +66,10 @@ const API = (() => {
     const skills = await fetchAPI('my-skills.php');
     // Transform untuk kompatibilitas dengan kode lama yang expect { skill_id, evidence_count, label }
     return skills.map(s => ({
+      id: s.id,
       skill_id: s.skill_id,
+      name: s.name,
+      category: s.category,
       evidence_count: s.evidence_count,
       label: s.label
     }));
@@ -109,21 +118,97 @@ const API = (() => {
     return await fetchAPI('evidence.php');
   }
 
-  // POST api/evidence.php { source_type, title, description, file_url, metadata, skill_ids }
+  // POST api/evidence.php { source_type, title, description, file_url, metadata, skill_ids } atau FormData
   async function addEvidence(data) {
-    // Transform metadata jika perlu
+    if (data instanceof FormData) {
+      return await fetchAPI('evidence.php', {
+        method: 'POST',
+        body: data
+      });
+    }
+
+    const rawSkills = data.skill_ids || data.skillIds || data.skills || data.metadata?.skills || [];
     const payload = {
-      source_type: data.source_type,
+      source_type: data.source_type || data.type,
       title: data.title,
-      description: data.description || '',
-      file_url: data.file_url || null,
-      metadata: data.metadata || {},
-      skill_ids: data.metadata?.skills || [] // Ambil skill_ids dari metadata.skills
+      description: data.description || data.summary || '',
+      file_url: data.file_url || data.attachment || null,
+      metadata: data.metadata || {
+        date: new Date().toISOString().split('T')[0],
+        level: data.level || 'intermediate',
+        skills: rawSkills
+      },
+      skill_ids: rawSkills
     };
+
+    if (data.file_base64) {
+      payload.file_base64 = data.file_base64;
+    }
+    if (data.file_name) {
+      payload.file_name = data.file_name;
+    }
 
     return await fetchAPI('evidence.php', {
       method: 'POST',
       body: JSON.stringify(payload)
+    });
+  }
+
+  // PUT api/evidence.php { id, source_type, title, description, file_url, metadata, skill_ids } atau (id, FormData)
+  async function updateEvidence(idOrData, maybeFormData) {
+    let id;
+    let payload;
+
+    if (idOrData instanceof FormData) {
+      payload = idOrData;
+      id = payload.get('id');
+    } else if (typeof idOrData === 'object' && idOrData !== null && !(maybeFormData instanceof FormData)) {
+      id = idOrData.id;
+      payload = idOrData;
+    } else {
+      id = idOrData;
+      payload = maybeFormData || idOrData;
+    }
+
+    if (payload instanceof FormData) {
+      if (id && !payload.has('id')) {
+        payload.append('id', String(id));
+      }
+      if (!payload.has('_method')) {
+        payload.append('_method', 'PUT');
+      }
+      return await fetchAPI('evidence.php', {
+        method: 'POST',
+        headers: { 'X-HTTP-Method-Override': 'PUT' },
+        body: payload
+      });
+    }
+
+    const data = payload;
+    const rawSkills = data.skill_ids || data.skillIds || data.skills || data.metadata?.skills || [];
+    const jsonPayload = {
+      id: data.id || id,
+      source_type: data.source_type || data.type,
+      title: data.title,
+      description: data.description || data.summary || '',
+      file_url: data.file_url || data.attachment || null,
+      metadata: data.metadata || {
+        level: data.level || 'intermediate',
+        skills: rawSkills
+      },
+      skill_ids: rawSkills
+    };
+
+    if (data.file_base64) {
+      jsonPayload.file_base64 = data.file_base64;
+    }
+    if (data.file_name) {
+      jsonPayload.file_name = data.file_name;
+    }
+
+    return await fetchAPI('evidence.php', {
+      method: 'PUT',
+      body: JSON.stringify(jsonPayload)
     });
   }
 
@@ -214,6 +299,39 @@ const API = (() => {
       body: JSON.stringify({
         action: 'update_visibility',
         is_public
+      })
+    });
+  }
+
+  // POST api/profile.php { action: 'upload_avatar', avatar_base64 }
+  async function uploadAvatar(avatar_base64) {
+    return await fetchAPI('profile.php', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'upload_avatar',
+        avatar_base64
+      })
+    });
+  }
+
+  // GET api/pipeline-status.php
+  async function getPipelineStatus() {
+    try {
+      return await fetchAPI('pipeline-status.php');
+    } catch (e) {
+      console.error('Failed to get pipeline status:', e);
+      return [];
+    }
+  }
+
+  // POST api/pipeline-status.php { pipeline_id, response, reply_note }
+  async function respondPipeline(pipelineId, response, replyNote = '') {
+    return await fetchAPI('pipeline-status.php', {
+      method: 'POST',
+      body: JSON.stringify({
+        pipeline_id: pipelineId,
+        response,
+        reply_note: replyNote
       })
     });
   }
@@ -385,7 +503,7 @@ const API = (() => {
     return seeded;
   }
 
-  // ============ RECRUITER: Company & Team (Backend PostgreSQL) ============
+  // ============ RECRUITER: Company & Team ============
 
   async function getRecruiterCompany() {
     return await fetchAPI('hr/company.php');
@@ -416,10 +534,49 @@ const API = (() => {
     });
   }
 
-  async function removeRecruiterTeamMember(id) {
+  async function deleteRecruiterTeamMember(id) {
     return await fetchAPI('hr/team.php', {
       method: 'DELETE',
       body: JSON.stringify({ id })
+    });
+  }
+
+  async function getEmailSettings() {
+    return await fetchAPI('hr/email_settings.php');
+  }
+
+  async function updateEmailSettings(data) {
+    return await fetchAPI('hr/email_settings.php', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'update_preferences', ...data })
+    });
+  }
+
+  async function sendTestEmail(email) {
+    return await fetchAPI('hr/email_settings.php', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'send_test', email })
+    });
+  }
+
+  async function updateUserProfile(data) {
+    return await fetchAPI('profile.php', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'update_info', ...data })
+    });
+  }
+
+  async function changeUserPassword(current_password, new_password) {
+    return await fetchAPI('profile.php', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'change_password', current_password, new_password })
+    });
+  }
+
+  async function uploadAvatar(avatar_base64) {
+    return await fetchAPI('profile.php', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'upload_avatar', avatar_base64 })
     });
   }
 
@@ -456,11 +613,8 @@ const API = (() => {
     return await fetchAPI('hr/candidates.php');
   }
 
-  async function updateCandidateStatus(data) {
-    return await fetchAPI('hr/candidates.php', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
+  async function getRecruiterCandidate(id) {
+    return await fetchAPI(`hr/candidate.php?id=${encodeURIComponent(id)}`);
   }
 
   async function getRecruiterStats() {
@@ -474,19 +628,12 @@ const API = (() => {
     };
   }
 
-  // Legacy compatibility
-  async function setRecruiterStatus(id, status) {
-    return await updateRecruiterTeamMember({ id, status });
-  }
-
-  async function removeRecruiterRecord(id) {
-    return await removeRecruiterTeamMember(id);
-  }
-
   // ============ Export API ============
 
   return {
     // Core
+    getBaseUrl,
+    BASE_URL: getBaseUrl(),
     csrfToken,
 
     // Skills & Careers
@@ -502,6 +649,7 @@ const API = (() => {
     // Evidence
     getEvidence,
     addEvidence,
+    updateEvidence,
     removeEvidence,
     updateEvidenceSkills,
 
@@ -517,8 +665,13 @@ const API = (() => {
     // Profile
     getProfile,
     updateProfile,
+    uploadAvatar,
     changePassword,
     updateVisibility,
+
+    // Student Pipeline
+    getPipelineStatus,
+    respondPipeline,
 
     // Admin - Stats & Users
     getAdminStats,
@@ -553,16 +706,20 @@ const API = (() => {
     getRecruiterTeam,
     addRecruiterTeamMember,
     updateRecruiterTeamMember,
-    removeRecruiterTeamMember,
+    deleteRecruiterTeamMember,
+    getEmailSettings,
+    updateEmailSettings,
+    sendTestEmail,
+    updateUserProfile,
+    changeUserPassword,
+    uploadAvatar,
     getRecruiterRoles,
     createRecruiterRole,
     updateRecruiterRole,
     deleteRecruiterRole,
     getRecruiterActivity,
     getRecruiterCandidates,
-    updateCandidateStatus,
-    setRecruiterStatus,
-    removeRecruiterRecord,
+    getRecruiterCandidate,
     getRecruiterStats,
 
     // Admin - Vacancies

@@ -5,6 +5,7 @@
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
+require_once __DIR__ . '/../../includes/config/r2.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -47,6 +48,28 @@ try {
         $title = trim($input['title'] ?? '');
         $url = trim($input['url'] ?? '');
         $content = trim($input['content'] ?? '');
+        $file_base64 = $input['file_base64'] ?? '';
+        $file_name = preg_replace('/[^a-zA-Z0-9_\.-]/', '_', $input['file_name'] ?? 'cv.pdf');
+
+        // Jika ada berkas biner dikirim, upload langsung ke Cloudflare R2
+        if (!empty($file_base64)) {
+            $ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION) ?: 'pdf');
+            if (preg_match('#^data:([^;]+);base64,(.+)$#s', $file_base64, $matches)) {
+                $mime = $matches[1];
+                $binary = base64_decode($matches[2]);
+            } else {
+                $mime = 'application/pdf';
+                $binary = base64_decode($file_base64);
+            }
+
+            if ($binary !== false) {
+                $objectKey = "cv/user_{$user_id}_" . time() . "_{$file_name}";
+                $uploadRes = r2_upload_bytes($objectKey, $binary, $mime);
+                if (!empty($uploadRes['url'])) {
+                    $url = $uploadRes['url'];
+                }
+            }
+        }
 
         if (!$title || !$content) {
             http_response_code(400);
@@ -58,15 +81,46 @@ try {
         $stmt = $pdo->query('SELECT id, name, category FROM skills ORDER BY name');
         $all_skills = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Simple keyword matching (case-insensitive)
+        // Simple keyword & synonym matching
         $content_lower = mb_strtolower($content);
         $detected = [];
 
+        $synonyms = [
+            'JavaScript' => ['\bjs\b', '\bjavascript\b', '\bes6\b', '\becmascript\b'],
+            'TypeScript' => ['\bts\b', '\btypescript\b'],
+            'Node.js' => ['\bnode(\.?js)?\b', '\bnodejs\b'],
+            'Express.js' => ['\bexpress(\.?js)?\b', '\bexpressjs\b'],
+            'SQL' => ['\bsql\b', '\bmysql\b', '\bmariadb\b', '\bpostgres(ql)?\b', '\bsqlite\b'],
+            'PostgreSQL' => ['\bpostgres(ql)?\b', '\bpsql\b'],
+            'REST APIs' => ['\brest(ful)?(\s*apis?)?\b', '\bweb apis?\b', '\brest api\b'],
+            'HTML' => ['\bhtml5?\b'],
+            'CSS' => ['\bcss3?\b', '\bsass\b', '\bscss\b', '\btailwind(css)?\b', '\bbootstrap\b'],
+            'Git' => ['\bgit\b', '\bgithub\b', '\bgitlab\b'],
+            'Figma' => ['\bfigma\b'],
+            'PHP' => ['\bphp\b', '\blaravel\b', '\bsymfony\b', '\bcodeigniter\b'],
+            'Python' => ['\bpython\b', '\bdjango\b', '\bflask\b', '\bfastapi\b'],
+            'React' => ['\breact(\.?js)?\b', '\breactjs\b'],
+            'Docker' => ['\bdocker\b'],
+            'UI/UX Design' => ['\bui/ux\b', '\bui\b', '\bux\b', '\buser experience\b', '\buser interface\b'],
+        ];
+
         foreach ($all_skills as $skill) {
+            $matched = false;
             $skill_name_lower = mb_strtolower($skill['name']);
 
-            // Check if skill name appears in content
+            // 1. Direct substring
             if (mb_strpos($content_lower, $skill_name_lower) !== false) {
+                $matched = true;
+            } elseif (isset($synonyms[$skill['name']])) {
+                foreach ($synonyms[$skill['name']] as $pat) {
+                    if (preg_match('#' . $pat . '#i', $content)) {
+                        $matched = true;
+                        break;
+                    }
+                }
+            }
+
+            if ($matched) {
                 $detected[] = [
                     'id' => (int)$skill['id'],
                     'name' => $skill['name'],
@@ -104,6 +158,28 @@ try {
         $title = trim($input['title'] ?? '');
         $url = trim($input['url'] ?? '');
         $content = trim($input['content'] ?? '');
+        $file_base64 = $input['file_base64'] ?? '';
+        $file_name = preg_replace('/[^a-zA-Z0-9_\.-]/', '_', $input['file_name'] ?? 'cv.pdf');
+
+        // Jika ada berkas biner dikirim, upload langsung ke Cloudflare R2
+        if (!empty($file_base64)) {
+            $ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION) ?: 'pdf');
+            if (preg_match('#^data:([^;]+);base64,(.+)$#s', $file_base64, $matches)) {
+                $mime = $matches[1];
+                $binary = base64_decode($matches[2]);
+            } else {
+                $mime = 'application/pdf';
+                $binary = base64_decode($file_base64);
+            }
+
+            if ($binary !== false) {
+                $objectKey = "cv/user_{$user_id}_" . time() . "_{$file_name}";
+                $uploadRes = r2_upload_bytes($objectKey, $binary, $mime);
+                if (!empty($uploadRes['url'])) {
+                    $url = $uploadRes['url'];
+                }
+            }
+        }
         $skill_ids = $input['skill_ids'] ?? [];
 
         if (!$title || !$content) {
@@ -128,7 +204,7 @@ try {
             ':user_id' => $user_id,
             ':source_type' => 'cv',
             ':title' => $title,
-            ':file_url' => $url,
+            ':file_url' => $url ?: ($_SESSION['cv_upload_data']['url'] ?? ''),
             ':metadata' => json_encode([
                 'description' => 'CV uploaded and processed for skill extraction',
                 'content_summary' => mb_substr($content, 0, 500)

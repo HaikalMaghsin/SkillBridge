@@ -9,19 +9,26 @@ const UI = (() => {
 
   const NAV_ITEMS = [
     { key: "dashboard", label: "Dashboard", href: "mahasiswa/dashboard.php" },
+    { key: "career", label: "Career Target", href: "mahasiswa/career.php" },
     { key: "skills", label: "My Skills", href: "mahasiswa/skills.php" },
     { key: "evidence", label: "Evidence", href: "mahasiswa/evidence.php" },
-    { key: "career", label: "Career Target", href: "mahasiswa/career.php" },
     { key: "gap", label: "Skill Gap", href: "mahasiswa/gap.php" },
     { key: "profile", label: "Profile", href: "mahasiswa/profile.php" },
   ];
 
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const SVG_TAGS = new Set(["svg", "path", "circle", "rect", "line", "polyline", "polygon", "g", "defs", "linearGradient", "stop"]);
+
   // el("span", { class: "tag" }, ["PHP"]) -> <span class="tag">PHP</span>
   function el(tag, props = {}, children = []) {
-    const node = document.createElement(tag);
+    const isSvg = SVG_TAGS.has(tag);
+    const node = isSvg ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
     for (const [key, value] of Object.entries(props)) {
       if (value === undefined || value === null) continue;
-      if (key === "class") node.className = value;
+      if (key === "class") {
+        if (isSvg) node.setAttribute("class", value);
+        else node.className = value;
+      }
       else if (key === "text") node.textContent = value;
       else if (key === "onClick") node.addEventListener("click", value);
       // HANYA untuk markup statis tepercaya (mis. ikon SVG). Jangan isi dengan data pengguna/API.
@@ -49,36 +56,54 @@ const UI = (() => {
     }
   }
 
-  function toast(message) {
-    const box = el("div", { class: "toast", role: "status", text: message });
+  function toast(message, type = "info") {
+    const box = el("div", { class: `toast toast-${type}`, role: "status", text: message });
     document.body.append(box);
     setTimeout(() => box.remove(), 2600);
   }
 
-  // modal({ title, body, submitLabel, onSubmit }) -> dialog dengan focus trap.
-  function modal({ title, body = [], submitLabel = "Save", cancelLabel = "Cancel", onSubmit }) {
+  // modal({ id, title, body, submitLabel, onSubmit, footer }) -> dialog dengan focus trap.
+  function modal({ id = null, title, body = [], submitLabel = "Save", cancelLabel = "Cancel", onSubmit, footer = null }) {
     const previouslyFocused = document.activeElement;
 
     const cancelBtn = el("button", { type: "button", class: "btn btn-secondary", text: cancelLabel, onClick: () => close() });
-    const submitBtn = el("button", { type: "submit", class: "btn btn-accent", text: submitLabel });
-
-    const form = el("form", { class: "modal-form", novalidate: "novalidate" }, [
-      ...body,
-      el("div", { class: "modal-actions" }, [cancelBtn, submitBtn])
-    ]);
-
-    // TAMBAHAN: Click handler langsung di button sebagai fallback
-    submitBtn.addEventListener("click", async (event) => {
-      console.log('[UI.modal] Button clicked directly'); // DEBUG
-      console.log('[UI.modal] Button.form:', event.target.form); // DEBUG
+    const submitBtn = submitLabel ? el("button", { type: "submit", class: "btn btn-accent", text: submitLabel }) : null;
+    const closeIconBtn = el("button", {
+      type: "button",
+      class: "modal-close-btn",
+      "aria-label": "Close modal",
+      innerHTML: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
+      onClick: () => close()
     });
 
-    const dialog = el("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": title }, [
+    const header = el("div", { class: "modal-header" }, [
       el("h3", { class: "modal-title", text: title }),
+      closeIconBtn
+    ]);
+
+    const modalBody = el("div", { class: "modal-body" }, body);
+    
+    let footerChildren = [];
+    if (typeof footer === "function") {
+      footerChildren = footer(close);
+    } else if (Array.isArray(footer)) {
+      footerChildren = footer;
+    } else {
+      footerChildren = [cancelBtn, submitBtn].filter(Boolean);
+    }
+    const modalFooter = el("div", { class: "modal-footer modal-actions" }, footerChildren);
+
+    const form = el("form", { class: "modal-form-wrapper", style: "display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;", novalidate: "novalidate" }, [
+      modalBody,
+      modalFooter
+    ]);
+
+    const dialog = el("div", { id: id || undefined, class: "modal modal-card", role: "dialog", "aria-modal": "true", "aria-label": title }, [
+      header,
       form
     ]);
 
-    const overlay = el("div", { class: "modal-overlay" }, [dialog]);
+    const overlay = el("div", { class: "modal-overlay is-open" }, [dialog]);
 
     function focusables() {
       return [...dialog.querySelectorAll("button, input, select, textarea, a[href]")].filter(
@@ -109,6 +134,10 @@ const UI = (() => {
     function close() {
       document.removeEventListener("keydown", onKeydown);
       overlay.remove();
+      if (!document.querySelector(".modal-overlay") && !document.querySelector(".modal-backdrop.is-open")) {
+        document.documentElement.classList.remove("modal-open");
+        document.body.classList.remove("modal-open");
+      }
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     }
 
@@ -118,12 +147,9 @@ const UI = (() => {
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      event.stopPropagation(); // Prevent bubbling
-
-      console.log('[UI.modal] Form submit triggered'); // DEBUG
+      event.stopPropagation();
 
       if (!onSubmit) {
-        console.log('[UI.modal] No onSubmit, closing'); // DEBUG
         close();
         return;
       }
@@ -133,30 +159,25 @@ const UI = (() => {
       const originalText = submitBtn.textContent;
       submitBtn.textContent = "Processing...";
 
-      console.log('[UI.modal] Calling onSubmit...'); // DEBUG
-
       try {
         const result = await onSubmit(close, form);
-        console.log('[UI.modal] onSubmit result:', result); // DEBUG
 
         if (result === false) {
-          // onSubmit return false = jangan close
-          console.log('[UI.modal] Not closing (result=false)'); // DEBUG
           submitBtn.disabled = false;
           submitBtn.textContent = originalText;
           return;
         }
-        console.log('[UI.modal] Closing modal'); // DEBUG
         close();
       } catch (err) {
         console.error('[UI.modal] Submit error:', err);
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;
-        // Jangan close jika error
       }
     });
 
     document.addEventListener("keydown", onKeydown);
+    document.documentElement.classList.add("modal-open");
+    document.body.classList.add("modal-open");
     document.body.append(overlay);
     (focusables()[0] || dialog).focus();
     return close;
@@ -267,6 +288,27 @@ const UI = (() => {
         if (backdrop) backdrop.classList.remove("is-open");
         return;
       }
+
+      const passToggle = e.target.closest("[data-password-toggle], .password-toggle-btn");
+      if (passToggle) {
+        e.preventDefault();
+        const targetId = passToggle.getAttribute("data-password-toggle");
+        const input = targetId
+          ? document.getElementById(targetId)
+          : passToggle.closest(".password-input-wrap")?.querySelector("input");
+        if (!input) return;
+
+        const isHidden = input.type === "password";
+        input.type = isHidden ? "text" : "password";
+        const eye = passToggle.querySelector(".icon-eye");
+        const eyeOff = passToggle.querySelector(".icon-eye-off");
+        if (eye) eye.style.display = isHidden ? "none" : "block";
+        if (eyeOff) eyeOff.style.display = isHidden ? "block" : "none";
+        passToggle.setAttribute("aria-pressed", isHidden ? "true" : "false");
+        passToggle.setAttribute("aria-label", isHidden ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+        passToggle.setAttribute("title", isHidden ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+        return;
+      }
     });
 
     // Close mobile menus on Escape key
@@ -294,7 +336,19 @@ const UI = (() => {
     return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   }
 
-  return { el, clear, safeUrl, toast, formatDate, modal };
+  function formatDateTime(raw) {
+    if (!raw) return "—";
+    const str = String(raw).trim();
+    if (!/^\d{4}-\d{2}-\d{2}/.test(str)) return str;
+    const normalized = str.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00");
+    const d = new Date(normalized);
+    if (Number.isNaN(d.getTime())) return str.slice(0, 16);
+    const datePart = d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+    const timePart = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false });
+    return `${datePart}, ${timePart}`;
+  }
+
+  return { el, clear, safeUrl, toast, formatDate, formatDateTime, modal };
 })();
 
 window.UI = UI;

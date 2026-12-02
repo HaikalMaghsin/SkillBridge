@@ -44,7 +44,19 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </div>
 
         <div class="form-field">
-          <label for="cv-url" class="form-label">CV Link (Optional)</label>
+          <label for="cv-file" class="form-label">Upload Berkas CV PDF (Tersimpan ke Cloudflare R2)</label>
+          <input
+            type="file"
+            id="cv-file"
+            name="file"
+            accept=".pdf,application/pdf"
+            class="form-input"
+          />
+          <p class="form-hint">Unggah berkas CV PDF asli Anda. Berkas akan otomatis disimpan aman di Cloudflare R2.</p>
+        </div>
+
+        <div class="form-field">
+          <label for="cv-url" class="form-label">CV Link (Opsional jika upload berkas di atas)</label>
           <input
             type="url"
             id="cv-url"
@@ -52,7 +64,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             class="form-input"
             placeholder="https://drive.google.com/your-cv.pdf"
           />
-          <p class="form-hint">Link to your CV file (Google Drive, Dropbox, personal website, etc.)</p>
+          <p class="form-hint">Atau masukkan tautan ke berkas CV Anda (Google Drive, Dropbox, website pribadi, dll.)</p>
         </div>
 
         <div class="form-field">
@@ -100,3 +112,16 @@ Example:
 </main>
 
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
+
+    <!-- Mozilla PDF.js v3.11.174 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+      if (typeof pdfjsLib !== 'undefined') {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+    </script>
+    <script src="<?= e(asset('js/ui.js')) ?>"></script>
+    <script src="<?= e(asset('js/api.js')) ?>"></script>
+    <script src="<?= e(asset('js/pages/cv.js')) ?>"></script>
+  </body>
+</html>
