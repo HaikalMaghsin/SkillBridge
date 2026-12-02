@@ -33,6 +33,13 @@ try {
             exit;
         }
 
+        $user = current_user();
+        if (($user['role'] ?? null) === 'hr') {
+            http_response_code(403);
+            echo json_encode(['error' => 'Forbidden - HR is read-only']);
+            exit;
+        }
+
         if (!csrf_verify()) {
             http_response_code(403);
             echo json_encode(['error' => 'Invalid CSRF token']);
@@ -119,12 +126,14 @@ try {
             'id' => (int)$career['id'],
             'name' => $career['name'],
             'description' => $career['description'],
-            'skills' => []
+            'skills' => [],
+            'skill_ids' => []
         ];
     }
 
     foreach ($mappings as $mapping) {
         $careersMap[$mapping['career_id']]['skills'][] = $mapping['skill_name'];
+        $careersMap[$mapping['career_id']]['skill_ids'][] = (int)$mapping['skill_id'];
     }
 
     $careersWithSkills = array_values($careersMap);

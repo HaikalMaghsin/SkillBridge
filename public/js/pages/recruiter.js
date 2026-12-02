@@ -15,9 +15,19 @@ const STATUS_LABEL = {
 };
 
 const ACTIVITY_BADGE = {
-  interview: "rec-badge--pink",
-  role: "rec-badge--indigo",
-  review: "rec-badge--gray",
+  candidate_status_update: "rec-badge--indigo",
+  status_update: "rec-badge--indigo",
+  candidate_shortlist: "rec-badge--indigo",
+  candidate_interview: "rec-badge--pink",
+  vacancy_created: "rec-badge--pink",
+};
+
+const ACTIVITY_LABEL = {
+  candidate_status_update: "Kandidat",
+  status_update: "Kandidat",
+  candidate_shortlist: "Kandidat",
+  candidate_interview: "Interview",
+  vacancy_created: "Target Role",
 };
 
 function initials(name) {
@@ -30,20 +40,41 @@ function initials(name) {
 }
 
 async function renderCompany() {
-  const c = await API.getRecruiterCompany();
-  document.getElementById("company-sub").textContent = `${c.name} · ${c.tagline}`;
+  const data = await API.getRecruiterCompany();
+  const c = data?.company;
+  const title = document.getElementById("company-title");
+  const badge = document.getElementById("company-badge");
+  if (title) title.textContent = c ? c.name : "Profil Perusahaan";
+  if (badge) badge.textContent = c ? "Terverifikasi" : "Belum terhubung";
+  document.getElementById("company-sub").textContent = c
+    ? `${c.name} · ${c.industry || "Mitra SkillBridge"}`
+    : "Belum terhubung ke perusahaan.";
 }
 
 async function renderStats() {
-  const s = await API.getRecruiterStats();
+  const [s, roles, candidates] = await Promise.all([
+    API.getRecruiterStats(),
+    API.getRecruiterRoles(),
+    API.getRecruiterCandidates(),
+  ]);
+  const metrics = {
+    teamSize: 0,
+    activeRecruiters: 0,
+    openRoles: 0,
+    totalPositions: 0,
+    ...s,
+  };
+  const mappedSkills = new Set(
+    (roles || []).flatMap((r) => r.skills || [])
+  ).size;
   const grid = document.getElementById("rec-stats-grid");
   clear(grid);
   const cards = [
-    { label: "Tim Recruiter", value: s.teamSize, context: `${s.activeRecruiters} aktif peninjauan kandidat` },
-    { label: "Role Dibuka", value: s.openRoles, context: "Target role yang dibuka perusahaan" },
-    { label: "Kursi Kosong", value: s.totalPositions, context: "Posisi yang menunggu kandidat" },
-    { label: "Kandidat Pipeline", value: s.pipelineCandidates, context: "Menunggu peninjauan tim" },
-    { label: "Skill Terpetakan", value: "15", primary: true, context: "Kebutuhan skill dari seluruh role aktif" },
+    { label: "Tim Recruiter", value: metrics.teamSize, context: `${metrics.activeRecruiters} aktif peninjauan kandidat` },
+    { label: "Role Dibuka", value: metrics.openRoles, context: "Target role yang dibuka perusahaan" },
+    { label: "Kursi Kosong", value: metrics.totalPositions, context: "Posisi yang menunggu kandidat" },
+    { label: "Kandidat Publik", value: (candidates || []).length, context: "Profil publik yang dapat ditinjau" },
+    { label: "Skill Terpetakan", value: mappedSkills, primary: true, context: "Kebutuhan skill dari seluruh role aktif" },
   ];
   for (const c of cards) {
     grid.appendChild(
@@ -72,34 +103,11 @@ async function renderTeam() {
     return;
   }
   for (const m of team.slice(0, 4)) {
-    let action;
-    if (m.status === "pending") {
-      action = el("button", {
-        type: "button",
-        class: "rec-row-action",
-        text: "Kirim Ulang",
-        onClick: () => {
-          UI.toast(`Undangan untuk ${m.name} dikirim ulang.`);
-        },
-      });
-    } else if (m.status === "inactive") {
-      action = el("button", {
-        type: "button",
-        class: "rec-row-action",
-        text: "Aktifkan",
-        onClick: async () => {
-          await API.setRecruiterStatus(m.id, "active");
-          UI.toast(`${m.name} diaktifkan.`);
-          load();
-        },
-      });
-    } else {
-      action = el("a", {
-        class: "rec-row-action",
-        href: "team.php",
-        text: "Kelola",
-      });
-    }
+    const action = el("a", {
+      class: "rec-row-action",
+      href: "team.php",
+      text: "Lihat",
+    });
 
     body.appendChild(
       el("div", { class: "rec-row" }, [
@@ -111,7 +119,7 @@ async function renderTeam() {
           ]),
         ]),
         el("div", { class: "rec-row-role" }, [
-          el("span", { class: "rec-role-text", text: m.role_label }),
+          el("span", { class: "rec-role-text", text: m.role || "Recruiter" }),
         ]),
         el("div", { class: "rec-row-status" }, [
           el("span", { class: `rec-badge ${STATUS_BADGE[m.status] || "rec-badge--gray"}`, text: STATUS_LABEL[m.status] || m.status }),
@@ -152,18 +160,44 @@ async function renderRoles() {
 }
 
 async function renderActivity() {
-  const items = await API.getRecruiterActivity();
+  const res = await API.getRecruiterActivity();
+  const items = Array.isArray(res) ? res : (res.activities || []);
+  const newCount = res && typeof res.new_count === 'number' ? res.new_count : 0;
+
+  // Update notification badge in header
+  const notifBadge = document.getElementById("hr-notif-badge");
+  if (notifBadge) {
+    if (newCount > 0) {
+      notifBadge.textContent = String(newCount);
+      notifBadge.style.display = "flex";
+    } else {
+      notifBadge.style.display = "none";
+    }
+  }
+
   const body = document.getElementById("rec-activity-body");
+  if (!body) return;
   clear(body);
-  for (const a of items.slice(0, 3)) {
+
+  if (items.length === 0) {
+    body.appendChild(el("p", { class: "rec-empty", text: "Belum ada aktivitas recruiter terbaru." }));
+    return;
+  }
+
+  for (const a of items.slice(0, 4)) {
+    const action = a.action || "activity";
+    const label = a.type === 'application' ? 'Pelamar Baru' : (ACTIVITY_LABEL[action] || action);
+    const text = a.description || `${a.actor || a.recruiter || "—"} melakukan pembaruan`;
+    const time = a.time || a.timestamp || "Baru saja";
+
     body.appendChild(
       el("div", { class: "rec-activity-item" }, [
-        el("span", { class: "rec-activity-time", text: a.time }),
+        el("span", { class: "rec-activity-time", text: UI.formatDateTime(time) }),
         el("div", { class: "rec-activity-content" }, [
-          el("span", { class: "rec-activity-text", text: `${a.actor} ${a.text}` }),
+          el("span", { class: "rec-activity-text", text }),
           el("span", {
-            class: `rec-badge rec-activity-badge ${ACTIVITY_BADGE[a.type] || "rec-badge--gray"}`,
-            text: a.type_label,
+            class: `rec-badge rec-activity-badge ${a.type === 'application' ? 'rec-badge--pink' : (ACTIVITY_BADGE[action] || "rec-badge--gray")}`,
+            text: label,
           }),
         ]),
       ])
@@ -181,20 +215,15 @@ function renderDate() {
     `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
 }
 
-// Fokus ke form Manajemen Tim (form undang anggota ada di sana).
-function openAddRecruiter() {
-  window.location.href = "team.php#invite";
-}
-
 async function load() {
   renderDate();
-  try {
-    await Promise.all([renderCompany(), renderStats(), renderTeam(), renderRoles(), renderActivity()]);
-  } catch (err) {
-    UI.toast("Gagal memuat data perusahaan: " + err.message);
-  }
+  await Promise.allSettled([
+    renderCompany().catch(e => console.error("renderCompany err:", e)),
+    renderStats().catch(e => console.error("renderStats err:", e)),
+    renderTeam().catch(e => console.error("renderTeam err:", e)),
+    renderRoles().catch(e => console.error("renderRoles err:", e)),
+    renderActivity().catch(e => console.error("renderActivity err:", e))
+  ]);
 }
-
-document.getElementById("btn-add-recruiter").addEventListener("click", openAddRecruiter);
 
 load();
