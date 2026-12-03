@@ -20,6 +20,7 @@ function chip(label) {
   ]);
 }
 
+// Render profil, avatar, daftar skill confirmed, dan tabel tautan evidence kandidat
 function render(data) {
   const c = data.candidate || {};
   const skills = data.skills || [];
@@ -102,6 +103,7 @@ function render(data) {
     `${evidence.length} evidence`;
 }
 
+// Ambil detail kandidat dari API berdasarkan query param ?id=
 async function load() {
   renderDate();
   if (!candidateId) {

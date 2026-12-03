@@ -56,7 +56,7 @@ try {
     $user_id = $user['id'];
 
     if ($action === 'confirm') {
-        // Update status dari 'candidate' ke 'confirmed'
+        // Konfirmasi skill hasil ekstraksi CV: ubah status 'candidate' -> 'confirmed'
         $stmt = $pdo->prepare('
             UPDATE user_skills
             SET status = :new_status, updated_at = CURRENT_TIMESTAMP
@@ -78,7 +78,7 @@ try {
             'message' => 'Skill confirmed'
         ]);
     } else {
-        // Reject: hapus skill candidate
+        // Tolak skill kandidat hasil ekstraksi CV dan hapus dari user_skills
         $stmt = $pdo->prepare('
             DELETE FROM user_skills
             WHERE user_id = :user_id

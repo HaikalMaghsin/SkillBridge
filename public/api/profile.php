@@ -29,7 +29,7 @@ try {
         exit;
     }
 
-    // GET: Ambil profil lengkap
+    // GET: Ambil data akun user dan detail akademik/publik student_profiles
     if ($method === 'GET') {
         $stmt = $pdo->prepare('SELECT id, name, email, role, avatar_url, created_at FROM users WHERE id = :user_id');
         $stmt->execute([':user_id' => $user_id]);
@@ -80,7 +80,7 @@ try {
         exit;
     }
 
-    // POST: Update profil
+    // POST: Tangani pembaruan profil berdasarkan action (update_info, upload_avatar, change_password, update_visibility)
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);

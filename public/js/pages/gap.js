@@ -14,6 +14,7 @@
   };
   const CATEGORY_ICON_FALLBACK = `<path d="M4 6h16M4 12h16M4 18h10"/>`;
 
+  // Ambil ikon SVG sesuai kategori skill (dengan ikon fallback standar)
   function categoryIconSvg(category) {
     const path = CATEGORY_ICONS[category] || CATEGORY_ICON_FALLBACK;
     return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
@@ -138,6 +139,7 @@
     );
   }
 
+  // Kembalikan ide proyek latihan singkat untuk menutup gap skill tertentu
   function getProjectRecommendation(skillName) {
     const recommendations = {
       'Laravel': 'Buat 1 project CRUD Laravel dengan autentikasi (login/register) + REST API, hosting di GitHub, lalu unggah ke Evidence.',
@@ -154,6 +156,7 @@
     return recommendations[skillName] || `Buat 1 project dummy yang menggunakan ${skillName}, dokumentasikan di GitHub, lalu unggah ke halaman Evidence.`;
   }
 
+  // Render baris skill yang belum dimiliki beserta kotak saran proyek latihannya
   function renderSkillRowWithProject(skill) {
     const avatarContent = el("div", {
       style: "width: 38px; height: 38px; border-radius: 10px; background: var(--primary-dark); color: #fff; display: grid; place-items: center; flex-shrink: 0",
@@ -183,6 +186,7 @@
     ]);
   }
 
+  // Render baris skill generik (sudah dimiliki dengan jumlah evidence atau belum dimiliki)
   function renderSkillRow(skill, evidenceCount, type) {
     const avatarContent = el("div", {
       style: "width: 38px; height: 38px; border-radius: 10px; background: var(--primary-dark); color: #fff; display: grid; place-items: center; flex-shrink: 0",

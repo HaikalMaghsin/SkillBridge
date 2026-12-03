@@ -3,6 +3,7 @@
 // Sidebar Navigasi Konsol HR / Recruiter (Desktop & Mobile Drawer)
 require_once __DIR__ . '/../config/app.php';
 
+// Penanda halaman aktif agar grup accordion sidebar otomatis terbuka
 $rec_page = $rec_page ?? 'profile';
 ?>
 <!-- Backdrop Mobile Drawer -->

@@ -16,6 +16,7 @@ function renderDate() {
   }
 }
 
+// Perpindahan tab pengaturan (company, email, security, api)
 function switchTab(name) {
   for (const t of TABS) {
     const active = t === name;
@@ -40,7 +41,7 @@ function initTabs() {
   }
 }
 
-// 1. Profil Perusahaan & Logo
+// 1. Muat profil & logo perusahaan dari API ke form pengaturan
 async function loadCompanySettings() {
   if (typeof API === "undefined" || !API.getRecruiterCompany) return;
   try {
@@ -72,6 +73,7 @@ async function loadCompanySettings() {
   }
 }
 
+// Pasang listener auto-upload logo (maks 2MB) dan submit form profil perusahaan
 function initCompanyForm() {
   const form = document.getElementById("form-company-profile");
   const logoInput = document.getElementById("company-logo-file");
@@ -180,7 +182,7 @@ function initCompanyForm() {
   }
 }
 
-// 2. Profil Akun HR Pribadi & Avatar
+// 2. Pasang listener upload avatar (maks 2MB) dan update nama/email akun HR
 function initHrProfileForm() {
   const form = document.getElementById("form-hr-profile");
   const avatarInput = document.getElementById("hr-avatar-file");
@@ -273,7 +275,7 @@ function initHrProfileForm() {
   }
 }
 
-// 3. Notifikasi Email & Test Email
+// 3. Muat preferensi notifikasi email perusahaan dari API
 async function loadEmailSettings() {
   if (typeof API === "undefined" || !API.getEmailSettings) return;
   try {
@@ -297,6 +299,7 @@ async function loadEmailSettings() {
   }
 }
 
+// Pasang listener form simpan preferensi email dan kirim email uji coba
 function initEmailForms() {
   const formPref = document.getElementById("form-email-preferences");
   const formTest = document.getElementById("form-test-email");
@@ -386,7 +389,7 @@ function initEmailForms() {
   }
 }
 
-// 4. Keamanan & Ubah Password
+// 4. Pasang listener form ganti kata sandi akun HR dengan validasi panjang minimal 8 karakter
 function initSecurityForm() {
   const form = document.getElementById("form-hr-password");
   const btn = document.getElementById("btn-change-password");

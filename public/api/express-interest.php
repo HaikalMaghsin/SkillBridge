@@ -76,7 +76,7 @@ try {
     $pdo->beginTransaction();
 
     try {
-        // 1. Set is_public = TRUE untuk student_profiles
+        // 1. Pastikan portofolio mahasiswa menjadi publik dan punya public_token UUID agar bisa dibuka HR
         $stmt = $pdo->prepare('
             UPDATE student_profiles
             SET is_public = TRUE,
@@ -95,7 +95,7 @@ try {
             $stmt->execute([':user_id' => $user_id]);
         }
 
-        // 2. Insert atau update candidate_pipelines
+        // 2. Masukkan atau perbarui entri pelamar ke candidate_pipelines dengan status awal 'New'
         $stmt = $pdo->prepare('
             INSERT INTO candidate_pipelines (company_id, vacancy_id, user_id, status, notes)
             VALUES (:company_id, :vacancy_id, :user_id, :status, :notes)

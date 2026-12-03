@@ -4,6 +4,7 @@
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/r2.php';
 
+// Ambil data user login & daftar menu navigasi atas mahasiswa
 $nav_active = $nav_active ?? '';
 $user = current_user() ?? [];
 

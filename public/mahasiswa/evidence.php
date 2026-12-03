@@ -1,9 +1,12 @@
 <?php
 // public/mahasiswa/evidence.php
-// Halaman Evidence · SkillBridge
+// Halaman Portofolio Bukti Kompetensi (Evidence) Mahasiswa · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
+// Konfigurasi layout & navigasi aktif Evidence
 $page_title = 'Evidence · SkillBridge';
 $role = 'mahasiswa';
 $path_prefix = '../';

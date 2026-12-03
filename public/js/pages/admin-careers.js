@@ -7,6 +7,7 @@
   let allCareers = [];
   let catalogSkills = [];
 
+  // Muat daftar target karier dan katalog master skill secara paralel
   async function load() {
     try {
       const [careersRes, catalogRes] = await Promise.all([
@@ -23,6 +24,7 @@
     applyFilter();
   }
 
+  // Filter karier berdasarkan nama, deskripsi, atau nama skill terkait
   function applyFilter() {
     const q = (document.getElementById("admin-search")?.value || "").toLowerCase().trim();
     const list = allCareers.filter((c) => {
@@ -35,6 +37,7 @@
     render(list);
   }
 
+  // Render tabel target karier beserta chip skill yang dibutuhkan (maks 5 tampil)
   function render(list) {
     const body = document.getElementById("careers-table-body");
     if (!body) return;
@@ -81,6 +84,7 @@
     }
   }
 
+  // Buka modal tambah/edit target karier sekaligus pemilih chip skill wajib
   function openCareerModal(career = null) {
     const isEdit = Boolean(career);
     const selectedSkillIds = new Set();
@@ -131,10 +135,12 @@
       style: "max-height: 200px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc;"
     });
 
+    // Perbarui label jumlah skill terpilih
     function updateCountText() {
       countBadge.textContent = `${selectedSkillIds.size} keterampilan dipilih`;
     }
 
+    // Render ulang chip skill di dalam picker berdasarkan kata kunci pencarian
     function renderChips(filterQuery = "") {
       clear(pickerContainer);
       const q = filterQuery.toLowerCase().trim();
@@ -251,6 +257,7 @@
     });
   }
 
+  // Hapus target karier (backend menolak jika masih dipakai mahasiswa atau lowongan)
   async function handleDelete(career) {
     if (!confirm(`Hapus target karier "${career.name}"?\nSemua relasi keterampilan untuk karier ini akan dihapus.`)) return;
     try {

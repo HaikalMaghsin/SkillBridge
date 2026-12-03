@@ -1,9 +1,12 @@
 <?php
 // public/admin/vacancies.php
-// Manajemen Lowongan · SkillBridge
+// Halaman Moderasi Lowongan Perusahaan · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
+// Konfigurasi layout & script halaman moderasi lowongan
 $page_title = 'Manajemen Lowongan · SkillBridge';
 $role = 'admin';
 $path_prefix = '../';

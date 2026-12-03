@@ -1,9 +1,12 @@
 <?php
 // public/mahasiswa/skills.php
-// Halaman My Skills · SkillBridge
+// Halaman Daftar Keterampilan & Triangulasi Bukti Mahasiswa · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
+// Konfigurasi layout & navigasi aktif My Skills
 $page_title = 'My Skills · SkillBridge';
 $role = 'mahasiswa';
 $path_prefix = '../';

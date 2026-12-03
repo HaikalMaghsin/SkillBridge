@@ -1,9 +1,12 @@
 <?php
 // public/hr/index.php
-// Panel Perusahaan & Recruiter · SkillBridge
+// Halaman Dashboard Utama Panel Perusahaan & Recruiter · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
+// Siapkan metadata halaman dan script dashboard recruiter.js
 $user = current_user() ?? [];
 $page_title = 'Panel Perusahaan & Recruiter · SkillBridge';
 $role = 'hr';

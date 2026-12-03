@@ -2,7 +2,7 @@
 // Terhubung ke PostgreSQL untuk profil admin
 
 document.addEventListener("DOMContentLoaded", async () => {
-  // Load profil admin dari session/API
+  // Muat profil admin aktif dari API untuk mengisi form awal
   try {
     const response = await fetch(`${window.APP_BASE_URL}/api/profile.php`, {
       headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '' }
@@ -22,7 +22,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error('Error loading admin profile:', err);
   }
 
-  // Handler submit profil administrator
+  // Handler simpan perubahan nama, email, dan password admin ke database (/api/profile.php)
   const formProfile = document.getElementById("form-admin-profile");
   if (formProfile) {
     formProfile.addEventListener("submit", async (e) => {

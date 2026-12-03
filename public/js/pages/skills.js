@@ -112,6 +112,7 @@
     showAddSkillModal();
   });
 
+  // Buka modal tambah skill: pilih dari katalog master atau buat skill kustom baru
   async function showAddSkillModal() {
     const catalog = await API.getSkillCatalog();
     const mySkills = await API.getMySkills();
@@ -271,7 +272,7 @@
     });
   }
 
-  // Render skill row: icon + name + count + badge + edit button
+  // Render kartu satu skill beserta jumlah bukti pendukung & badge Strong/Growing
   function renderSkillRow(skill, evidenceCount, label) {
     const badgeClass = label === "Strong" ? "badge-strong" : "badge-growing";
 
@@ -304,7 +305,7 @@
     return row;
   }
 
-  // Render gap item: icon + skill name + action hint
+  // Render item saran skill dari gap analisis (klik langsung menambahkan ke profil)
   function renderGapItem(skill) {
     const row = el("div", {
       style: "display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s",

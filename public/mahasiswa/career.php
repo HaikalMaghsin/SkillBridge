@@ -1,9 +1,12 @@
 <?php
 // public/mahasiswa/career.php
-// Halaman Career Target · SkillBridge
+// Halaman Pemilihan Target Karier & Lowongan Relevan · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
+// Konfigurasi layout & navigasi aktif Career Target
 $page_title = 'Career Target · SkillBridge';
 $role = 'mahasiswa';
 $path_prefix = '../';

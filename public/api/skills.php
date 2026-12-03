@@ -25,7 +25,7 @@ try {
         exit;
     }
 
-    // POST: Tambah custom skill baru
+    // POST: Tambah skill kustom baru oleh user login (kecuali role HR yang read-only)
     if ($method === 'POST') {
         if (!is_logged_in()) {
             http_response_code(401);
@@ -94,7 +94,7 @@ try {
         exit;
     }
 
-    // GET: Ambil semua data master
+    // GET: Ambil katalog master skills, target careers, dan relasi career_skill_requirements
     // Ambil semua skills
     $stmt = $pdo->query('SELECT id, name, category, description FROM skills ORDER BY name');
     $skills = $stmt->fetchAll(PDO::FETCH_ASSOC);

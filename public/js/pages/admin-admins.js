@@ -4,6 +4,7 @@
 (async () => {
   const { el, clear } = UI;
 
+  // Ambil inisial nama administrator untuk avatar tabel
   function initials(name) {
     return name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   }
@@ -11,6 +12,7 @@
   let allAdmins = [];
   let currentUserId = null;
 
+  // Muat daftar akun ber-role 'admin' beserta ID admin yang sedang login
   async function load() {
     try {
       // Ambil daftar admin dari endpoint users.php dengan filter role=admin
@@ -31,6 +33,7 @@
     applyFilter();
   }
 
+  // Filter daftar admin berdasarkan nama/email dan status aktif
   function applyFilter() {
     const q = (document.getElementById("admin-search").value || "").toLowerCase();
     const status = document.getElementById("admin-status-filter").value;
@@ -48,6 +51,7 @@
     render(list);
   }
 
+  // Render tabel daftar administrator (tombol toggle dinonaktifkan untuk akun sendiri)
   function render(list) {
     const body = document.getElementById("admins-table-body");
     clear(body);
@@ -107,7 +111,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     load();
 
-    // Event delegation untuk tombol aksi di tabel
+    // Event delegation untuk tombol ubah status aktif/non-aktif admin lain
     document.getElementById("admins-table-body")?.addEventListener("click", async (e) => {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;

@@ -35,7 +35,7 @@ try {
         exit;
     }
 
-    // GET: Ambil semua pipeline entries untuk mahasiswa ini
+    // GET: Ambil seluruh status seleksi pipeline HR milik mahasiswa ini
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT
@@ -88,7 +88,7 @@ try {
         exit;
     }
 
-    // POST: Kirim respons mahasiswa (konfirmasi hadir / reschedule / terima offering)
+    // POST: Simpan respons mahasiswa (confirmed / reschedule_requested / offer_accepted) dan catat ke log HR
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);

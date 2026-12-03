@@ -11,7 +11,7 @@
   let uploadedFileBase64 = null;
   let uploadedFileName = null;
 
-  // Helper ekstraksi teks dari berkas PDF menggunakan Mozilla PDF.js
+  // Ekstrak teks terstruktur per baris dari berkas PDF menggunakan Mozilla PDF.js
   async function extractTextFromPdf(file) {
     if (typeof pdfjsLib === 'undefined') {
       console.warn('pdfjsLib is not defined');
@@ -85,6 +85,7 @@
     }
   }
 
+  // Saat user memilih file PDF: baca Base64 untuk upload R2 & jalankan ekstraksi teks otomatis
   if (fileInput) {
     fileInput.addEventListener('change', async () => {
       if (fileInput.files && fileInput.files[0]) {
@@ -128,6 +129,7 @@
     });
   }
 
+  // Submit form CV ke API ekstraksi lalu arahkan ke halaman review skill (cv_review.php)
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 

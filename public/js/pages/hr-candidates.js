@@ -23,6 +23,7 @@
 
   await init();
 
+  // Inisialisasi filter status, pencarian teks, modal, dan pembacaan query param (?vacancy_id / ?status)
   async function init() {
     // Setup filter
     const filterSelect = document.getElementById('status-filter');
@@ -63,6 +64,7 @@
     await loadCandidates(initialStatus, vacancyId);
   }
 
+  // Render daftar kartu kandidat atau tampilkan empty state bila kosong
   function renderCandidatesList(list) {
     const container = document.getElementById('candidates-grid');
     const emptyState = document.getElementById('empty-state');
@@ -84,6 +86,7 @@
     if (countEl) countEl.textContent = `${list.length} kandidat`;
   }
 
+  // Muat daftar pelamar dari API hr/candidates.php berdasarkan filter status & lowongan
   async function loadCandidates(status = 'all', vacancyId = null) {
     const container = document.getElementById('candidates-grid');
     const emptyState = document.getElementById('empty-state');
@@ -116,6 +119,7 @@
     }
   }
 
+  // Bangun kartu ringkasan kandidat beserta badge status, tier kecocokan, dan respons mahasiswa
   function renderCandidateCard(candidate) {
     const statusCfg = statusConfig[candidate.status] || statusConfig['New'];
     const tierCfg = tierConfig[candidate.tier] || tierConfig[3];
@@ -205,6 +209,7 @@
     ]);
   }
 
+  // Buka modal detail kandidat dan tampilkan ringkasan profil, skill, serta aksi keputusan
   function openCandidateModal(candidate) {
     currentCandidate = candidate;
 
@@ -363,6 +368,7 @@
     document.body.classList.add('modal-open');
   }
 
+  // Pasang ulang listener tombol aksi modal (Portofolio, Shortlist, Interview, Accept, Reject)
   function setupModalActions(candidate) {
     const btnViewPortfolio = document.getElementById('modal-btn-portfolio');
     const btnShortlist = document.getElementById('modal-btn-shortlist');
@@ -403,6 +409,7 @@
     }
   }
 
+  // Tampilkan sub-form terstruktur sesuai status keputusan HR yang dipilih
   function openDecisionSubForm(targetStatus, candidate) {
     const panel = document.getElementById('hr-decision-form-panel');
     if (!panel) return;
@@ -903,6 +910,7 @@
     );
   }
 
+  // Kirim keputusan status pipeline dan decision_payload ke API hr/candidates.php
   async function submitHrDecision(newStatus, decisionPayload) {
     if (!currentCandidate) return;
 
@@ -944,6 +952,7 @@
     }
   }
 
+  // Tutup modal detail kandidat dan bersihkan panel sub-form keputusan
   function closeModal() {
     document.getElementById('candidate-detail-modal').style.display = 'none';
     document.body.classList.remove('modal-open');

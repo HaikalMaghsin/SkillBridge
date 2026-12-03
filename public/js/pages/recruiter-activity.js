@@ -29,6 +29,7 @@ function renderDate() {
     `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
 }
 
+// Filter log aktivitas berdasarkan kata kunci dan jenis aksi
 function applyFilter() {
   const q = (document.getElementById("rec-act-search")?.value || "").toLowerCase();
   const type = document.getElementById("rec-act-type")?.value || "";
@@ -39,6 +40,7 @@ function applyFilter() {
   });
 }
 
+// Render daftar log aktivitas tim HR ke kontainer halaman
 function render() {
   const body = document.getElementById("rec-act-body");
   clear(body);
@@ -69,6 +71,7 @@ function render() {
   }
 }
 
+// Muat log aktivitas terbaru dari API hr/activity.php
 async function load() {
   renderDate();
   try {

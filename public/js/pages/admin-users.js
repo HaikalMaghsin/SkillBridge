@@ -4,6 +4,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const { el, clear } = UI;
 
+  // Mapping badge status aktif/non-aktif akun pengguna
   const STATUS = {
     active: { cls: "", label: "Aktif" },
     inactive: { cls: "admin-badge-danger", label: "Non-aktif" },
@@ -11,10 +12,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let allUsers = [];
 
+  // Ambil maksimal 2 huruf inisial untuk avatar default pengguna
   function initials(name) {
     return name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   }
 
+  // Muat daftar pengguna mahasiswa dari API admin/users.php
   async function load() {
     try {
       allUsers = await API.getAdminUsers();
@@ -24,6 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
     applyFilter();
   }
 
+  // Filter daftar berdasarkan kata kunci pencarian (nama/email) dan status
   function applyFilter() {
     const q = (document.getElementById("user-search")?.value || "").toLowerCase();
     const status = document.getElementById("user-status-filter")?.value || "all";
@@ -36,6 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
     render(list);
   }
 
+  // Render baris tabel pengguna atau state kosong jika tidak ada hasil
   function render(list) {
     const body = document.getElementById("users-table-body");
     if (!body) return;
@@ -94,6 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // Buka modal untuk mengedit nama dan email pengguna
   function openEditModal(u) {
     UI.modal({
       title: "Edit Pengguna",
@@ -129,7 +135,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Event delegation untuk tombol aksi di tabel
+  // Event delegation untuk tombol edit dan toggle aktif/non-aktif pada setiap baris
   document.getElementById("users-table-body")?.addEventListener("click", async (e) => {
     const btn = e.target.closest("button[data-action]");
     if (!btn) return;
@@ -157,6 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("user-search")?.addEventListener("input", applyFilter);
   document.getElementById("user-status-filter")?.addEventListener("change", applyFilter);
 
+  // Modal tambah pengguna mahasiswa baru beserta validasi panjang password (8-72 karakter)
   document.getElementById("btn-add-user")?.addEventListener("click", () => {
     UI.modal({
       title: "Tambah Pengguna Baru",

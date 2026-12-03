@@ -1,9 +1,12 @@
 <?php
 // public/admin/admins.php
-// Manajemen Administrator · SkillBridge
+// Halaman Manajemen Akun Administrator · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
+// Konfigurasi layout & script halaman daftar admin
 $page_title = 'Manajemen Administrator · SkillBridge';
 $role = 'admin';
 $path_prefix = '../';

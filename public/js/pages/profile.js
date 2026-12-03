@@ -6,7 +6,7 @@
   // ---- Profile data (loaded from API backend) ----
   let profile = {};
 
-  // Load profile from API
+  // Muat profil lengkap mahasiswa dari API /api/profile.php
   async function loadProfile() {
     try {
       const data = await API.getProfile();
@@ -57,6 +57,7 @@
   // Mockup shows a user-round icon in the blue avatar circle; a chosen photo replaces it.
   const USER_ICON = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`;
 
+  // Tampilkan foto avatar (atau ikon user default jika belum ada / gagal dimuat)
   function renderAvatar() {
     const box = $("profile-avatar");
     UI.clear(box);
@@ -72,6 +73,7 @@
     }
   }
 
+  // Render ulang seluruh detail informasi pribadi, visibilitas, dan ringkasan portofolio
   function render() {
     renderAvatar();
     $("profile-display-name").textContent = profile.name;
@@ -99,7 +101,7 @@
   $("btn-visibility").addEventListener("click", openVisibility);
   $("btn-change-photo").addEventListener("click", openChangePhoto);
 
-  // ---- Modal: Edit Personal Information ----
+  // ---- Modal: Edit Informasi Pribadi & Akademik Mahasiswa ----
   function openEditPersonal() {
     const fields = [
       ["Full name", "edit-name", "text", profile.name],
@@ -177,7 +179,7 @@
     });
   }
 
-  // ---- Modal: Change Password ----
+  // ---- Modal: Ubah Password Akun ----
   function openChangePassword() {
     const cur = el("input", { type: "password", id: "pw-current", required: "required" });
     const next = el("input", { type: "password", id: "pw-new", required: "required" });
@@ -227,7 +229,7 @@
     });
   }
 
-  // ---- Modal: Portfolio Visibility ----
+  // ---- Modal: Pengaturan Visibilitas Portofolio Publik (Public / Private) ----
   function openVisibility() {
     const current = profile.is_public ? "Public" : "Private";
     const options = [
@@ -297,7 +299,7 @@
     });
   }
 
-  // Helper: crop to center square & compress to WebP via HTML5 Canvas
+  // Crop gambar menjadi kotak di tengah lalu kompres ke WebP via HTML5 Canvas sebelum upload
   function cropAndCompressImage(file, size = 256, quality = 0.85) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -327,7 +329,7 @@
     });
   }
 
-  // ---- Change Photo (file input -> crop canvas -> R2/backend) ----
+  // ---- Modal: Ganti Foto Profil (pilih file -> crop Canvas -> upload ke R2) ----
   function openChangePhoto() {
     const input = el("input", { type: "file", id: "photo-file", accept: "image/png,image/jpeg,image/webp" });
     const preview = el("div", {

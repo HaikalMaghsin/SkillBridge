@@ -148,7 +148,7 @@ try {
         exit;
     }
 
-    // POST: Create user baru
+    // POST: Buat akun pengguna baru dan siapkan profil mahasiswa bila role = 'user'
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -162,6 +162,7 @@ try {
         $password = $input['password'] ?? '';
         $role = admin_normalize_role($input['role'] ?? 'user');
 
+        // Validasi field wajib, panjang password (8-72 untuk bcrypt), dan format email
         if ($role === null) {
             http_response_code(400);
             echo json_encode(['error' => 'Invalid role']);
@@ -193,7 +194,7 @@ try {
             exit;
         }
 
-        // Cek email sudah ada
+        // Cek apakah email sudah terdaftar
         $stmt = $pdo->prepare('SELECT id FROM users WHERE email = :email');
         $stmt->execute([':email' => $email]);
         if ($stmt->fetch()) {
@@ -202,7 +203,7 @@ try {
             exit;
         }
 
-        // Insert user + profil kosong agar user baru dari admin punya student_profiles.
+        // Insert user + profil kosong dalam satu transaksi agar mahasiswa baru langsung punya student_profiles
         $pdo->beginTransaction();
         $password_hash = password_hash($password, PASSWORD_DEFAULT);
         $stmt = $pdo->prepare('
@@ -332,8 +333,10 @@ try {
             exit;
         };
 
+        // Kunci transaksi agar dua request tidak bersamaan menonaktifkan admin terakhir
         admin_guard_lock($pdo);
 
+        // Kunci baris target user sebelum mengecek role & status aktifnya
         $stmt = $pdo->prepare('SELECT id, role, is_active FROM users WHERE id = :id FOR UPDATE');
         $stmt->execute([':id' => $user_id]);
         $target = $stmt->fetch();
@@ -348,23 +351,27 @@ try {
         $role_changed = ($role !== null && $role !== $target_role);
         $deactivating = ($is_active === false && $target_active);
 
+        // Cegah admin mengubah role dirinya sendiri atau menonaktifkan akun sendiri
         if ((int) $user_id === (int) $user['id']
             && (($role !== null && $role !== 'admin') || $is_active === false)) {
             $fail(403, 'Cannot change your own admin role or deactivate your own account');
         }
 
+        // Pastikan sistem selalu memiliki minimal 1 admin aktif
         if ($target_role === 'admin' && $target_active && ($role_changed || $deactivating)) {
             if (admin_active_count($pdo) <= 1) {
                 $fail(409, 'Cannot remove the last active admin');
             }
         }
 
+        // Jalankan query UPDATE dinamis sesuai field yang dikirim
         $updates[] = 'updated_at = CURRENT_TIMESTAMP';
         $sql = 'UPDATE users SET ' . implode(', ', $updates) . ' WHERE id = :user_id';
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
 
+        // Pastikan user yang menjadi mahasiswa memiliki baris di student_profiles
         if ($final_role === 'user') {
             $stmt = $pdo->prepare('
                 INSERT INTO student_profiles (user_id)

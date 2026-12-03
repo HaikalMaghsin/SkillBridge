@@ -108,6 +108,7 @@
 
   // ============ Helper Functions ============
 
+  // Muat ulang status lamaran/seleksi HR dan sembunyikan panel bila belum ada
   async function refreshPipelines() {
     try {
       const pipelines = await (API.getPipelineStatus ? API.getPipelineStatus() : fetchPipelineStatus());
@@ -122,6 +123,7 @@
     }
   }
 
+  // Ambil daftar status pipeline kandidat milik mahasiswa dari backend
   async function fetchPipelineStatus() {
     try {
       const response = await fetch(`${window.APP_BASE_URL}/api/pipeline-status.php`);
@@ -133,6 +135,7 @@
     }
   }
 
+  // Render kartu notifikasi status seleksi HR (New, Shortlisted, Interview, Accepted, Rejected)
   function renderPipelineNotifications(pipelines) {
     const container = document.getElementById("pipeline-notifications");
     if (!container) return;
@@ -385,6 +388,7 @@
     container.append(section);
   }
 
+  // Render tombol/form respons dua arah mahasiswa (konfirmasi hadir, reschedule, atau terima tawaran)
   function renderStudentResponseArea(pipeline, type) {
     const wrapper = el("div", { style: "margin-top: 6px; border-top: 1px dashed #e2e8f0; padding-top: 12px" });
     const currentResp = pipeline.candidate_response || 'pending';
@@ -536,6 +540,7 @@
     return wrapper;
   }
 
+  // Kirim respons mahasiswa ke API pipeline-status.php beserta token CSRF
   async function submitPipelineResponse(pipelineId, response, replyNote = '') {
     const base = (typeof window !== "undefined" && window.APP_BASE_URL !== undefined) ? window.APP_BASE_URL.replace(/\/+$/, "") : "";
     const meta = document.querySelector('meta[name="csrf-token"]');
@@ -579,6 +584,7 @@
     return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
+  // Render satu item ringkasan evidence pada kartu kanan dashboard
   function renderEvidenceItem(ev) {
     const iconMap = {
       project: `<svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1"><path d="M6.375 2.125h4.25M4.25 14.167h8.5a1.417 1.417 0 0 0 1.417-1.417V4.25a1.417 1.417 0 0 0-1.417-1.417h-8.5A1.417 1.417 0 0 0 2.833 4.25v8.5c0 .782.635 1.417 1.417 1.417z"/></svg>`,

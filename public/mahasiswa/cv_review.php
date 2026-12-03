@@ -1,15 +1,16 @@
 <?php
 // public/mahasiswa/cv_review.php
-// Halaman Review & Konfirmasi Skill dari CV (FR-MHS-05)
+// Halaman Review & Konfirmasi Skill Hasil Ekstraksi CV (FR-MHS-05)
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
+// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
-// Ambil data sementara dari session
+// Ambil daftar skill terdeteksi & info CV sementara dari session
 $detected_skills = $_SESSION['cv_detected_skills'] ?? [];
 $cv_data = $_SESSION['cv_upload_data'] ?? null;
 
-// Redirect jika tidak ada data
+// Kembalikan ke halaman upload bila belum ada data CV di session
 if (!$cv_data) {
     header('Location: ' . base_url('mahasiswa/cv.php'));
     exit;

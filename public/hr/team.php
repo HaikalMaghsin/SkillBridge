@@ -1,9 +1,12 @@
 <?php
 // public/hr/team.php
-// Manajemen Recruiter / Tim · SkillBridge
+// Halaman Manajemen Anggota Tim Recruiter · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
+// Konfigurasi layout & script manajemen tim (recruiter-team.js)
 $page_title = 'Manajemen Recruiter / Tim · SkillBridge';
 $role = 'hr';
 $path_prefix = '../';

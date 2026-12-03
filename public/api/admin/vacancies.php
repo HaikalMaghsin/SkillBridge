@@ -9,7 +9,7 @@ require_once __DIR__ . '/../../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai Admin
+// Validasi autentikasi dan hak akses khusus admin
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -34,7 +34,7 @@ try {
         exit;
     }
 
-    // GET: Ambil semua lowongan
+    // GET: Ambil seluruh lowongan lintas perusahaan beserta info perusahaan, karier, dan pembuat
     if ($method === 'GET') {
         $stmt = $pdo->query('
             SELECT
@@ -57,6 +57,7 @@ try {
         ');
         $vacancies = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+        // Format ulang field agar seragam untuk tabel moderasi di frontend
         $formatted = array_map(function($v) {
             return [
                 'id' => (int)$v['id'],
@@ -77,7 +78,7 @@ try {
         exit;
     }
 
-    // PUT: Update status lowongan (moderasi)
+    // PUT: Ubah status lowongan (moderasi: active / inactive / closed)
     if ($method === 'PUT') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -96,7 +97,7 @@ try {
             exit;
         }
 
-        // Validasi status
+        // Validasi nilai status yang diizinkan
         $valid_statuses = ['active', 'inactive', 'closed'];
         if (!in_array($status, $valid_statuses)) {
             http_response_code(400);
@@ -104,7 +105,7 @@ try {
             exit;
         }
 
-        // Update status
+        // Simpan perubahan status ke tabel job_vacancies
         $stmt = $pdo->prepare('
             UPDATE job_vacancies
             SET status = :status, updated_at = CURRENT_TIMESTAMP
@@ -122,7 +123,7 @@ try {
         exit;
     }
 
-    // DELETE: Hapus lowongan
+    // DELETE: Hapus permanen lowongan berdasarkan ID
     if ($method === 'DELETE') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -139,7 +140,7 @@ try {
             exit;
         }
 
-        // Hapus lowongan
+        // Hapus lowongan dari database
         $stmt = $pdo->prepare('DELETE FROM job_vacancies WHERE id = :id');
         $stmt->execute([':id' => $vacancy_id]);
 

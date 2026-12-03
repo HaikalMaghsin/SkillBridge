@@ -37,7 +37,7 @@ try {
         exit;
     }
 
-    // GET: Ambil daftar skill milik user + evidence_count + triangulasi status
+    // GET: Ambil daftar skill confirmed milik mahasiswa beserta bukti terkait & triangulasi (Strong vs Growing)
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT
@@ -123,7 +123,7 @@ try {
         exit;
     }
 
-    // POST: Tambah skill baru
+    // POST: Tambah skill dari katalog master ke profil mahasiswa (langsung berstatus confirmed)
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -184,7 +184,7 @@ try {
         exit;
     }
 
-    // DELETE: Hapus skill
+    // DELETE: Hapus skill dari daftar milik mahasiswa
     if ($method === 'DELETE') {
         if (!csrf_verify()) {
             http_response_code(403);

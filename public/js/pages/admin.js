@@ -4,7 +4,7 @@
 (async () => {
   const { el } = UI;
 
-  // ---- Stat cards dari PostgreSQL ----
+  // ---- Render kartu statistik real-time dari PostgreSQL ----
   try {
     const response = await fetch(`${window.APP_BASE_URL}/api/admin/stats.php`, {
       headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '' }
@@ -18,10 +18,12 @@
     if (grid) {
       UI.clear(grid);
 
+      // Hitung total pengguna gabungan (mahasiswa + HR aktif)
       const totalStudents = Number(stats.total_students ?? 0);
       const totalHR = Number(stats.total_hr ?? 0);
       const totalUsers = totalStudents + totalHR;
 
+      // Daftar 7 kartu statistik yang dirender ke grid dashboard
       const cards = [
         {
           label: "Total Pengguna",

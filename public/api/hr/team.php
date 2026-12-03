@@ -53,7 +53,7 @@ try {
 
     $company_id = (int)$recruiter['company_id'];
 
-    // GET: Ambil daftar tim
+    // GET: Ambil daftar anggota tim HR yang tergabung di perusahaan ini
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT
@@ -89,7 +89,7 @@ try {
         exit;
     }
 
-    // POST/PUT/DELETE operations require CSRF
+    // Operasi tulis (POST/PUT/DELETE) wajib lolos verifikasi token CSRF
     if (in_array($method, ['POST', 'PUT', 'DELETE'])) {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -191,7 +191,7 @@ try {
         exit;
     }
 
-    // PUT: Update status atau role_title anggota
+    // PUT: Ubah jabatan (role_title) atau status keaktifan anggota tim
     if ($method === 'PUT') {
         $input = json_decode(file_get_contents('php://input'), true) ?: [];
         $member_id = isset($input['id']) ? (int)$input['id'] : null;
@@ -250,7 +250,7 @@ try {
         exit;
     }
 
-    // DELETE: Hapus anggota dari tim
+    // DELETE: Keluarkan anggota dari tim perusahaan (dilarang menghapus diri sendiri)
     if ($method === 'DELETE') {
         $input = json_decode(file_get_contents('php://input'), true) ?: [];
         $member_id = isset($input['id']) ? (int)$input['id'] : null;

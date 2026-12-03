@@ -1,9 +1,12 @@
 <?php
 // public/mahasiswa/dashboard.php
-// Halaman Dashboard · SkillBridge
+// Halaman Dashboard Utama Mahasiswa · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai mahasiswa (role DB 'user')
 check_auth('mahasiswa');
 
+// Konfigurasi layout & navigasi aktif dashboard mahasiswa
 $page_title = 'Dashboard · SkillBridge';
 $role = 'mahasiswa';
 $path_prefix = '../';

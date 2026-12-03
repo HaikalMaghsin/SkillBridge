@@ -4,6 +4,7 @@
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/r2.php';
 
+// Ambil data akun HR aktif untuk tampilan nama, nama perusahaan, badge notifikasi, dan avatar
 $user = current_user() ?? [];
 $rec_title = $rec_title ?? 'Perusahaan Partner';
 ?>

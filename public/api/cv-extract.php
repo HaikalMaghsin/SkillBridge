@@ -61,7 +61,7 @@ try {
     $stmt = $pdo->query('SELECT id, name, category FROM skills ORDER BY LENGTH(name) DESC');
     $all_skills = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // Keyword matching: cari skill yang ada di CV
+    // Cocokkan nama skill master dengan teks CV menggunakan word-boundary regex
     $matched_skills = [];
     foreach ($all_skills as $skill) {
         $skill_name_lower = mb_strtolower($skill['name'], 'UTF-8');
@@ -79,7 +79,7 @@ try {
         }
     }
 
-    // Simpan CV sebagai evidence
+    // Simpan CV sebagai evidence lalu tautkan skill terdeteksi sebagai 'candidate'
     $user_id = $user['id'];
 
     $stmt = $pdo->prepare('

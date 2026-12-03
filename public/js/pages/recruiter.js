@@ -30,6 +30,7 @@ const ACTIVITY_LABEL = {
   vacancy_created: "Target Role",
 };
 
+// Ambil maksimal 2 huruf inisial untuk avatar anggota tim
 function initials(name) {
   return String(name || "")
     .split(" ")
@@ -39,6 +40,7 @@ function initials(name) {
     .toUpperCase();
 }
 
+// Render nama dan status verifikasi perusahaan di banner atas dashboard
 async function renderCompany() {
   const data = await API.getRecruiterCompany();
   const c = data?.company;
@@ -51,6 +53,7 @@ async function renderCompany() {
     : "Belum terhubung ke perusahaan.";
 }
 
+// Muat metrik rekrutmen, daftar role, dan kandidat publik ke 5 kartu statistik
 async function renderStats() {
   const [s, roles, candidates] = await Promise.all([
     API.getRecruiterStats(),
@@ -90,6 +93,7 @@ async function renderStats() {
   }
 }
 
+// Render ringkasan 4 anggota tim recruiter teratas
 async function renderTeam() {
   const [team, roles] = await Promise.all([API.getRecruiterTeam(), API.getRecruiterRoles()]);
   const active = team.filter((t) => t.status === "active").length;
@@ -130,6 +134,7 @@ async function renderTeam() {
   }
 }
 
+// Render daftar target role yang dibuka beserta skill kebutuhan dan jumlah kandidat
 async function renderRoles() {
   const roles = await API.getRecruiterRoles();
   document.getElementById("roles-summary").textContent = `Sorotan dari ${roles.length} target role yang dibuka`;
@@ -159,6 +164,7 @@ async function renderRoles() {
     `${roles.length} target role utama · Berdasarkan kecocokan skill kandidat`;
 }
 
+// Muat 4 aktivitas terbaru dan perbarui badge notifikasi pelamar baru di header
 async function renderActivity() {
   const res = await API.getRecruiterActivity();
   const items = Array.isArray(res) ? res : (res.activities || []);
@@ -205,6 +211,7 @@ async function renderActivity() {
   }
 }
 
+// Tampilkan tanggal hari ini dalam format Indonesia
 function renderDate() {
   const months = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -215,6 +222,7 @@ function renderDate() {
     `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
 }
 
+// Muat seluruh panel dashboard HR secara paralel
 async function load() {
   renderDate();
   await Promise.allSettled([

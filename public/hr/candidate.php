@@ -1,9 +1,12 @@
 <?php
 // public/hr/candidate.php
-// Detail Kandidat (read-only) · SkillBridge
+// Halaman Detail Profil Publik Kandidat (Read-Only) · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
+// Konfigurasi layout & script detail kandidat (recruiter-candidate.js)
 $page_title = 'Detail Kandidat · SkillBridge';
 $role = 'hr';
 $path_prefix = '../';

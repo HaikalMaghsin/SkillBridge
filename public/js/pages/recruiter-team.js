@@ -40,6 +40,7 @@ function renderDate() {
   }
 }
 
+// Hitung dan render kartu statistik ringkasan tim recruiter
 async function renderStats() {
   const team = allTeam;
   const grid = document.getElementById("rec-team-stats");
@@ -79,6 +80,7 @@ async function renderStats() {
   }
 }
 
+// Filter anggota tim berdasarkan kata kunci nama/email, peran, dan status
 function applyFilter() {
   const q = (document.getElementById("rec-team-search")?.value || "").toLowerCase();
   const role = document.getElementById("rec-team-role-filter")?.value || "all";
@@ -92,6 +94,7 @@ function applyFilter() {
   });
 }
 
+// Render tabel daftar anggota tim terpaginasi beserta tombol ubah role, toggle status, dan hapus
 function render() {
   const list = applyFilter();
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
@@ -263,6 +266,7 @@ function closeAddMemberModal() {
   if (modal) modal.style.display = "none";
 }
 
+// Inisialisasi event modal tambah anggota tim dan modal edit role/status
 function initModals() {
   // Trigger Tambah Anggota
   const btnOpenAdd = document.getElementById("btn-open-add-member");
@@ -355,6 +359,7 @@ function initModals() {
   }
 }
 
+// Muat daftar anggota tim dari API dan render ulang statistik serta tabel
 async function load() {
   renderDate();
   try {

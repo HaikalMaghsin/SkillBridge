@@ -1,10 +1,13 @@
 <?php
 // public/hr/settings.php
-// Pengaturan Akun Recruiter · SkillBridge
+// Halaman Pengaturan Akun HR, Profil Perusahaan & Notifikasi Email · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/config/r2.php';
+
+// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
+// Konfigurasi layout & script pengaturan HR (recruiter-settings.js)
 $user = current_user() ?? [];
 $page_title = 'Pengaturan Akun Recruiter · SkillBridge';
 $role = 'hr';

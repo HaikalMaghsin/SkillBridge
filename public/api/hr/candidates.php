@@ -23,6 +23,7 @@ if ($user['role'] !== 'hr') {
     exit;
 }
 
+// GET: Ambil daftar pelamar perusahaan HR beserta kecocokan skill & perhitungan Tier
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     try {
         $pdo = get_db_connection();
@@ -35,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
         $user_id = $user['id'];
 
-        // Get company_id for this HR user
+        // Ambil company_id milik akun HR aktif
         $stmt = $pdo->prepare('SELECT company_id FROM company_recruiters WHERE user_id = :user_id LIMIT 1');
         $stmt->execute([':user_id' => $user_id]);
         $company = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -48,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
         $company_id = (int)$company['company_id'];
 
-        // Build query with optional filters
+        // Bangun query daftar kandidat dengan filter opsional status & lowongan
         $status_filter = isset($_GET['status']) && $_GET['status'] !== 'all' ? $_GET['status'] : null;
         $vacancy_filter = isset($_GET['vacancy_id']) ? (int)$_GET['vacancy_id'] : null;
 
@@ -140,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                     return in_array($rs['id'], $user_skill_ids);
                 }));
 
-                // Calculate tier
+                // Hitung tier otomatis berdasarkan rasio kecocokan skill wajib (>=70% Tier 1, >=40% Tier 2)
                 $match_ratio = $skills_total_count > 0 ? ($skills_owned_count / $skills_total_count) : 0;
                 if ($match_ratio >= 0.7) {
                     $tier = 1;
@@ -237,7 +238,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     exit;
 }
 
-// POST: Update candidate status
+// POST: Perbarui status seleksi kandidat di pipeline beserta payload keputusan (Shortlist/Interview/Accept/Reject)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_once __DIR__ . '/../../../includes/auth/csrf.php';
 

@@ -3,6 +3,7 @@
 // Sidebar Navigasi Konsol Admin Platform (Desktop & Mobile Drawer)
 require_once __DIR__ . '/../config/app.php';
 
+// Penanda halaman aktif agar grup accordion sidebar otomatis terbuka
 $admin_page = $admin_page ?? 'dashboard';
 ?>
 <!-- Backdrop Mobile Drawer -->

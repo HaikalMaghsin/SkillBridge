@@ -1,9 +1,12 @@
 <?php
 // public/mahasiswa/profile.php
-// Halaman My Profile · SkillBridge
+// Halaman Profil Pribadi, Akademik & Visibilitas Publik Mahasiswa · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
+// Ambil data akun login & siapkan konfigurasi halaman Profile
 $user = current_user();
 $page_title = 'My Profile · SkillBridge';
 $role = 'mahasiswa';

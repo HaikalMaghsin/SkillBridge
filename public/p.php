@@ -10,7 +10,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
 $page_title = 'Student Portfolio';
 $page_css = [];
 
-// Ambil token dari query string
+// Ambil token UUID portofolio publik dari query string (?token=)
 $token = $_GET['token'] ?? '';
 
 if (!$token) {
@@ -23,6 +23,7 @@ if (!$token) {
     exit;
 }
 
+// Buka koneksi DB lalu cari profil mahasiswa yang mengaktifkan is_public = TRUE
 $pdo = get_db_connection();
 
 if (!$pdo) {

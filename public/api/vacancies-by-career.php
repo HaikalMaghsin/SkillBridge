@@ -43,7 +43,7 @@ try {
         exit;
     }
 
-    // Ambil lowongan aktif untuk career_id ini
+    // Ambil maksimal 4 lowongan aktif yang sesuai career_id mahasiswa
     $stmt = $pdo->prepare('
         SELECT
             jv.id,
@@ -102,7 +102,7 @@ try {
         $ownedCount = count($skillsOwned);
         $totalCount = count($careerSkills);
 
-        // Calculate tier (internal only, not shown as percentage)
+        // Hitung rasio kecocokan skill untuk menentukan Tier (1: >=70%, 2: >=40%, 3: <40%)
         $matchRatio = $totalCount > 0 ? ($ownedCount / $totalCount) : 0;
 
         if ($matchRatio >= 0.7) {

@@ -4,6 +4,7 @@
 (async () => {
   const { el, clear } = UI;
 
+  // Mapping tampilan badge status lowongan
   const STATUS_MAP = {
     active: { cls: "admin-badge-success", label: "Aktif" },
     inactive: { cls: "admin-badge-inactive", label: "Non-aktif" },
@@ -12,6 +13,7 @@
 
   let allVacancies = [];
 
+  // Ambil daftar seluruh lowongan lintas perusahaan dari endpoint moderasi admin
   async function load() {
     try {
       const response = await fetch(`${window.APP_BASE_URL}/api/admin/vacancies.php`, {
@@ -29,6 +31,7 @@
     applyFilter();
   }
 
+  // Filter lowongan berdasarkan judul/perusahaan/kategori serta status
   function applyFilter() {
     const q = (document.getElementById("vacancy-search")?.value || "").toLowerCase();
     const status = document.getElementById("vacancy-status-filter")?.value || "all";
@@ -45,6 +48,7 @@
     render(list);
   }
 
+  // Render daftar lowongan ke tabel beserta tombol toggle status dan hapus
   function render(list) {
     const body = document.getElementById("vacancies-table-body");
     if (!body) return;
@@ -108,7 +112,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     load();
 
-    // Event delegation untuk tombol aksi di tabel
+    // Event delegation untuk aksi moderasi (ubah status berurutan atau hapus permanen)
     document.getElementById("vacancies-table-body")?.addEventListener("click", async (e) => {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;

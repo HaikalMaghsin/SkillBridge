@@ -1,9 +1,12 @@
 <?php
 // public/admin/index.php
-// Admin Dashboard · SkillBridge
+// Halaman Dashboard Admin · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Pastikan hanya user login ber-role 'admin' yang bisa mengakses halaman ini
 check_auth('admin');
 
+// Siapkan metadata halaman dan script JS khusus dashboard
 $user = current_user();
 $page_title = 'Admin Dashboard · SkillBridge';
 $role = 'admin';
@@ -13,6 +16,7 @@ $body_class = 'admin-body';
 $body_attrs = 'data-admin-page="dashboard"';
 $page_script = 'admin.js';
 
+// Render bagian <head> dan sidebar navigasi admin
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
 ?>

@@ -6,6 +6,7 @@
 
   let allSkills = [];
 
+  // Muat seluruh katalog master skills lalu isi opsi filter & render tabel
   async function load() {
     try {
       allSkills = await API.getMasterSkills();
@@ -16,6 +17,7 @@
     applyFilter();
   }
 
+  // Isi dropdown kategori secara dinamis berdasarkan kategori skill yang ada
   function fillCategoryFilter() {
     const sel = document.getElementById("admin-cat-filter");
     if (!sel) return;
@@ -26,6 +28,7 @@
     }
   }
 
+  // Filter skill berdasarkan pencarian nama dan kategori terpilih
   function applyFilter() {
     const q = (document.getElementById("admin-search")?.value || "").toLowerCase();
     const cat = document.getElementById("admin-cat-filter")?.value || "";
@@ -37,6 +40,7 @@
     render(list);
   }
 
+  // Render daftar master skills ke tabel
   function render(list) {
     const body = document.getElementById("skills-table-body");
     if (!body) return;
@@ -83,6 +87,7 @@
     }
   }
 
+  // Buka modal edit nama dan kategori skill
   function openEditModal(skill) {
     UI.modal({
       title: "Edit Keterampilan",
@@ -120,6 +125,7 @@
     });
   }
 
+  // Hapus skill via API (backend akan menolak jika skill masih dipakai)
   async function handleDelete(skill) {
     if (!confirm(`Hapus keterampilan "${skill.name}"?`)) return;
     try {
@@ -153,6 +159,7 @@
     document.getElementById("admin-search")?.addEventListener("input", applyFilter);
     document.getElementById("admin-cat-filter")?.addEventListener("change", applyFilter);
 
+    // Buka modal tambah master skill baru
     document.getElementById("btn-add-skill")?.addEventListener("click", () => {
       UI.modal({
         title: "Tambah Keterampilan",

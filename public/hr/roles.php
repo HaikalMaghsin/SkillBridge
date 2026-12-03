@@ -1,9 +1,12 @@
 <?php
 // public/hr/roles.php
-// Target Role & Kebutuhan Skill · SkillBridge
+// Halaman Manajemen Target Role, Lowongan & Benchmark Skill · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
+// Konfigurasi layout & script halaman lowongan (recruiter-roles.js)
 $page_title = 'Target Role & Lowongan · SkillBridge';
 $role = 'hr';
 $path_prefix = '../';

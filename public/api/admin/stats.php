@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai admin
+// Validasi autentikasi, otorisasi role admin, dan HTTP method
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -27,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 try {
+    // Inisialisasi koneksi PostgreSQL
     $pdo = get_db_connection();
 
     if (!$pdo) {
@@ -35,40 +36,37 @@ try {
         exit;
     }
 
-    // Statistik pengguna hanya menghitung akun aktif.
+    // Statistik pengguna hanya menghitung akun aktif (is_active = TRUE).
     // Total mahasiswa (role 'user' di DB = 'mahasiswa' di aplikasi)
     $stmt = $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'user' AND is_active = TRUE");
     $totalStudents = (int)$stmt->fetchColumn();
 
-    // Total HR
+    // Total akun HR aktif
     $stmt = $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'hr' AND is_active = TRUE");
     $totalHR = (int)$stmt->fetchColumn();
 
-    // Total admin
+    // Total akun administrator aktif
     $stmt = $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = TRUE");
     $totalAdmins = (int)$stmt->fetchColumn();
 
-    // Total master skills
+    // Total data master (skill, karier, dan relasi mapping)
     $stmt = $pdo->query("SELECT COUNT(*) FROM skills");
     $totalSkills = (int)$stmt->fetchColumn();
 
-    // Total master careers
     $stmt = $pdo->query("SELECT COUNT(*) FROM careers");
     $totalCareers = (int)$stmt->fetchColumn();
 
-    // Total career-skill mappings
     $stmt = $pdo->query("SELECT COUNT(*) FROM career_skill_requirements");
     $totalMappings = (int)$stmt->fetchColumn();
 
-    // Total evidence
+    // Total bukti kompetensi mahasiswa & lowongan perusahaan yang sedang aktif
     $stmt = $pdo->query("SELECT COUNT(*) FROM evidence");
     $totalEvidence = (int)$stmt->fetchColumn();
 
-    // Active vacancies
     $stmt = $pdo->query("SELECT COUNT(*) FROM job_vacancies WHERE status = 'active'");
     $activeVacancies = (int)$stmt->fetchColumn();
 
-    // Recent registrations (last 7 days)
+    // Jumlah pendaftar baru dalam 7 hari terakhir
     $stmt = $pdo->query("
         SELECT COUNT(*) FROM users
         WHERE is_active = TRUE
@@ -76,6 +74,7 @@ try {
     ");
     $recentRegistrations = (int)$stmt->fetchColumn();
 
+    // Kirim respons JSON metrik dashboard
     echo json_encode([
         'total_students' => $totalStudents,
         'total_hr' => $totalHR,

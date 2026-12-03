@@ -36,7 +36,7 @@ try {
         exit;
     }
 
-    // GET: Ambil target_career_id
+    // GET: Ambil ID target karier aktif milik mahasiswa dari student_profiles
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT target_career_id
@@ -52,7 +52,7 @@ try {
         exit;
     }
 
-    // POST: Update target_career_id
+    // POST: Simpan atau perbarui target karier aktif (UPSERT ke student_profiles)
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);

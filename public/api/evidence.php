@@ -268,7 +268,7 @@ try {
         exit;
     }
 
-    // GET: Ambil semua evidence milik user
+    // GET: Ambil daftar seluruh evidence milik mahasiswa beserta skill_ids terkait
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT
@@ -308,7 +308,7 @@ try {
         exit;
     }
 
-    // POST: Tambah evidence baru
+    // POST: Simpan evidence baru, upload file ke R2 (jika ada), dan tautkan skill dalam transaksi
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -435,7 +435,7 @@ try {
         }
     }
 
-    // PUT: Update evidence data & skill links
+    // PUT: Perbarui metadata/berkas evidence dan sinkronkan ulang relasi evidence_skills
     if ($method === 'PUT') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -577,7 +577,7 @@ try {
         }
     }
 
-    // DELETE: Hapus evidence
+    // DELETE: Hapus evidence milik mahasiswa (relasi evidence_skills ikut terhapus via CASCADE)
     if ($method === 'DELETE') {
         if (!csrf_verify()) {
             http_response_code(403);

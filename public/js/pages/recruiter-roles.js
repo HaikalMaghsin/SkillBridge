@@ -44,6 +44,7 @@ function chip(label) {
   ]);
 }
 
+// Isi pilihan jalur karier master pada form modal tambah/edit lowongan
 function populateCareerDropdown() {
   if (!roleInputCareer) return;
   roleInputCareer.innerHTML = '<option value="">Pilih Jalur Karier</option>';
@@ -55,6 +56,7 @@ function populateCareerDropdown() {
   }
 }
 
+// Reset dan buka modal untuk membuat lowongan baru
 function openCreateModal() {
   if (!modalRole) return;
   roleInputId.value = "";
@@ -67,6 +69,7 @@ function openCreateModal() {
   modalRole.style.display = "block";
 }
 
+// Isi form modal dengan data lowongan yang dipilih untuk diedit
 function openEditModal(role) {
   if (!modalRole) return;
   roleInputId.value = role.id;
@@ -135,6 +138,7 @@ if (formRole) {
   });
 }
 
+// Render grid kartu lowongan aktif lengkap dengan tombol edit, hapus, dan lihat pelamar
 function renderCards() {
   const wrap = document.getElementById("rec-role-cards");
   if (!wrap) return;
@@ -246,6 +250,7 @@ function renderCards() {
   }
 }
 
+// Tandai lowongan terpilih dan tampilkan skill terkait pada panel mapping di bawahnya
 function selectRole(id) {
   selectedRoleId = id;
   const role = allRoles.find((r) => r.id === id);
@@ -258,6 +263,7 @@ function selectRole(id) {
   renderMapping(role);
 }
 
+// Render panel benchmark skill dua kolom (skill terhubung & katalog skill read-only)
 function renderMapping(role) {
   const panel = document.getElementById("rec-mapping-panel");
   if (!panel) return;
@@ -336,6 +342,7 @@ function renderMapping(role) {
   document.getElementById("rec-skill-search").addEventListener("input", renderCatalog);
 }
 
+// Muat daftar lowongan, katalog skill, dan daftar karier master secara paralel
 async function load() {
   renderDate();
   try {

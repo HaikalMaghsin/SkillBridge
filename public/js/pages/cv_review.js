@@ -6,6 +6,7 @@
 
   if (!confirmBtn) return;
 
+  // Konfirmasi skill terpilih dari hasil ekstraksi CV lalu simpan ke profil mahasiswa
   confirmBtn.addEventListener('click', async () => {
     // Get selected skill IDs
     const selectedSkills = Array.from(checkboxes)

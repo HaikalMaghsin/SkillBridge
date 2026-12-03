@@ -4,6 +4,7 @@
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/r2.php';
 
+// Ambil data user login untuk menampilkan nama, label role, dan avatar di pojok kanan atas
 $user = current_user() ?? [];
 $admin_header_title = $admin_header_title ?? 'Admin SkillBridge';
 ?>

@@ -112,6 +112,7 @@
   // =========================================================================
   // 1. RENDER EVIDENCE CARDS & GRID
   // =========================================================================
+  // Render seluruh kartu evidence pada grid 2 kolom (atau tampilkan empty state)
   function renderEvidenceGrid() {
     countLabel.textContent = `${evidenceList.length} recent ${evidenceList.length === 1 ? "item" : "items"}`;
     gridEl.replaceChildren();
@@ -141,6 +142,7 @@
     });
   }
 
+  // Bangun elemen DOM kartu evidence beserta badge tipe, deskripsi, skill terkait, dan aksi edit/hapus
   function createEvidenceCardElement(ev) {
     const typeMeta = {
       cv: { label: "CV ATS", color: "#6366F1", bg: "#F3F0FF" },
@@ -290,6 +292,7 @@
   // =========================================================================
   // 2. FIELD INPUT DINAMIS RESPONSIF TERHADAP JENIS BUKTI
   // =========================================================================
+  // Render field lampiran dinamis (upload PDF CV, tautan GitHub/Portofolio, atau sertifikat)
   function renderAttachmentSection(type, existingValue = null) {
     attachmentSection.replaceChildren();
 
@@ -711,6 +714,7 @@
     return 'basic';
   }
 
+  // Pindai PDF CV menggunakan Mozilla PDF.js, isi ringkasan & level otomatis, lalu cocokkan skill katalog
   async function extractAndMatchSkillsFromPdf(file) {
     const feedbackBox = document.getElementById("ats-scan-feedback");
     if (feedbackBox) {
@@ -865,6 +869,7 @@
   // =========================================================================
   // 4. SKILL PICKER CERDAS & SEARCH RESPONSIF DATA
   // =========================================================================
+  // Render chip skill pemilih (maks 6 skill per bukti) dengan skill milik user diprioritaskan di atas
   function renderSkillChips(filterKeyword = "") {
     skillsContainer.replaceChildren();
 
@@ -1029,6 +1034,7 @@
   };
 
   // Buka Modal Edit
+  // Isi form modal dengan data evidence lama saat user klik Edit
   function openEditModal(ev) {
     editEvidenceId = ev.id;
     modalTitle.textContent = "Edit Bukti Kompetensi";

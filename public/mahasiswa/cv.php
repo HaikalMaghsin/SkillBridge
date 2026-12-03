@@ -1,10 +1,12 @@
 <?php
 // public/mahasiswa/cv.php
-// Halaman Upload & Ekstraksi CV Mahasiswa (FR-MHS-05)
+// Halaman Upload & Ekstraksi Skill CV Mahasiswa (FR-MHS-05)
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
+// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
+// Konfigurasi asset & script halaman upload CV
 $page_title = 'CV Upload · SkillBridge';
 $active_nav = 'cv';
 $role_css = ['style.css'];

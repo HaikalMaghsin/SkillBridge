@@ -42,7 +42,7 @@ try {
         // Abaikan jika user DB tidak memiliki hak DDL
     }
 
-    // Helper untuk mengambil atau auto-provision perusahaan pengguna HR
+    // Ambil atau buat otomatis record perusahaan & relasi recruiter bila akun HR belum terhubung
     $getOrCreateCompanyId = function() use ($pdo, $user_id, $user) {
         $stmt = $pdo->prepare('
             SELECT company_id
@@ -192,7 +192,7 @@ try {
         exit;
     }
 
-    // POST: Update profil perusahaan
+    // POST: Simpan pembaruan profil perusahaan dan/atau logo (lokal + Cloudflare R2)
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);

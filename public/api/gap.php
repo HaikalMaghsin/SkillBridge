@@ -35,7 +35,7 @@ try {
         exit;
     }
 
-    // Mode: Vacancy-specific atau Career standard
+    // Pilih sumber benchmark: lowongan spesifik (?vacancy_id=) atau target karier di profil mahasiswa
     if ($vacancy_id) {
         // Mode: Spesifik perusahaan (dari vacancy)
         $stmt = $pdo->prepare('
@@ -111,7 +111,7 @@ try {
     // Ambil skill requirements untuk career ini
     $career_id = $career['id'];
 
-    // Ambil skill yang sudah dimiliki (dari view v_skill_gap)
+    // Ambil daftar skill yang sudah dimiliki (confirmed) beserta hitungan bukti dari view v_skill_gap
     $stmt = $pdo->prepare('
         SELECT
             vsg.skill_id AS id,
@@ -131,7 +131,7 @@ try {
     $stmt->execute([':user_id' => $user_id]);
     $have = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // Ambil skill yang belum dimiliki
+    // Ambil daftar skill yang belum dimiliki (gap) untuk dipelajari selanjutnya
     $stmt = $pdo->prepare('
         SELECT
             vsg.skill_id AS id,

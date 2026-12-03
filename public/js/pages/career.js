@@ -21,6 +21,7 @@
 
   await init();
 
+  // Inisialisasi listener modal & tentukan tampilan awal (target aktif vs grid pilihan karier)
   async function init() {
     const btnChange = document.getElementById('btn-change-role');
     const modalClose = document.getElementById('modal-close-btn');
@@ -68,6 +69,7 @@
     await loadVacancies(careerId);
   }
 
+  // Ambil daftar lowongan aktif untuk target karier tertentu dari API
   async function loadVacancies(careerId) {
     const listEl = document.getElementById('vacancies-list');
     const emptyEl = document.getElementById('vacancies-empty');
@@ -276,6 +278,7 @@
     document.body.classList.add('modal-open');
   }
 
+  // Atur tombol modal lowongan secara adaptif sesuai Tier kecocokan skill (Tier 1, 2, atau 3)
   function setupModalActions(vacancy) {
     const btnFocusGap = document.getElementById('modal-btn-focus-gap');
     const btnExpressInterest = document.getElementById('modal-btn-express-interest');
@@ -313,6 +316,7 @@
     }
   }
 
+  // Minta konfirmasi tambahan bila mahasiswa ingin melamar lowongan Tier 3 (banyak skill gap)
   function confirmTier3Interest(vacancy) {
     const gapCount = vacancy.skills_total_count - vacancy.skills_owned_count;
     const confirmed = confirm(
@@ -326,6 +330,7 @@
     }
   }
 
+  // Kirim minat mahasiswa ke lowongan perusahaan (express-interest.php)
   async function expressInterest(vacancyId, tier) {
     try {
       const response = await fetch(`${window.APP_BASE_URL}/api/express-interest.php`, {
@@ -472,6 +477,7 @@
     return card;
   }
 
+  // Simpan target karier baru pilihan mahasiswa lalu tampilkan State 1
   async function selectTarget(career, isModal) {
     try {
       await API.setTarget(career.id);

@@ -1,9 +1,12 @@
 <?php
 // public/admin/settings.php
-// Pengaturan Sistem · SkillBridge
+// Halaman Pengaturan Sistem & Profil Admin · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
+// Konfigurasi layout & script halaman pengaturan
 $page_title = 'Pengaturan Sistem · SkillBridge';
 $role = 'admin';
 $path_prefix = '../';
@@ -114,6 +117,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
     </main>
 
     <script>
+      // Toggle tampil/sembunyikan kata sandi pada input password profil admin
       function togglePasswordVisibility(inputId, btn) {
         var input = null;
         if (btn && btn.closest) {

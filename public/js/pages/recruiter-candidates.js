@@ -20,6 +20,7 @@ function chip(value, variant = "") {
   return el("span", { class: `rec-skill-chip rec-skill-chip--sm${variant ? " " + variant : ""}` }, value);
 }
 
+// Filter kandidat berdasarkan kata kunci nama/skill, target role, dan jumlah evidence
 function applyFilter() {
   const q = (document.getElementById("rec-cand-search")?.value || "").toLowerCase();
   const role = document.getElementById("rec-cand-role")?.value || "";
@@ -33,6 +34,7 @@ function applyFilter() {
   return list;
 }
 
+// Isi opsi dropdown filter Target Role dari daftar lowongan perusahaan
 async function loadRoleOptions() {
   const roles = await API.getRecruiterRoles();
   const sel = document.getElementById("rec-cand-role");
@@ -43,6 +45,7 @@ async function loadRoleOptions() {
   }
 }
 
+// Render tabel kandidat terpaginasi (4 baris per halaman)
 function render() {
   const list = applyFilter();
   const total = list.length;
@@ -108,6 +111,7 @@ function initials(name) {
     .toUpperCase();
 }
 
+// Muat dropdown role dan daftar kandidat publik saat halaman dibuka
 async function load() {
   renderDate();
   try {

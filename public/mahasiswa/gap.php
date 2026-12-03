@@ -1,9 +1,12 @@
 <?php
 // public/mahasiswa/gap.php
-// Halaman Skill Gap · SkillBridge
+// Halaman Analisis Skill Gap Mahasiswa · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
+// Konfigurasi layout & navigasi aktif Skill Gap
 $page_title = 'Skill Gap · SkillBridge';
 $role = 'mahasiswa';
 $path_prefix = '../';

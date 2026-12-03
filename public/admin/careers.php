@@ -1,9 +1,12 @@
 <?php
 // public/admin/careers.php
-// Manajemen Target Karier · SkillBridge
+// Halaman Manajemen Target Karier & Skill Mapping · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
+// Konfigurasi layout & script halaman target karier
 $page_title = 'Manajemen Target Karier · SkillBridge';
 $role = 'admin';
 $path_prefix = '../';

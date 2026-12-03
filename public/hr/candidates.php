@@ -1,9 +1,12 @@
 <?php
 // public/hr/candidates.php
-// Pipeline & Kualifikasi Kandidat · SkillBridge
+// Halaman Pipeline & Kualifikasi Kandidat (Grid + Modal Keputusan HR) · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
+// Konfigurasi layout & script pipeline kandidat (hr-candidates.js)
 $page_title = 'Pipeline Kandidat · SkillBridge';
 $role = 'hr';
 $path_prefix = '../';

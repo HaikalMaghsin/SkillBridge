@@ -6,6 +6,7 @@
 
   let allRows = [];
 
+  // Muat seluruh daftar relasi karier <-> skill dari API
   async function load() {
     try {
       allRows = await API.getCareerSkillMapping();
@@ -16,6 +17,7 @@
     applyFilter();
   }
 
+  // Isi opsi dropdown filter berdasarkan nama karier unik
   function fillCareerFilter() {
     const sel = document.getElementById("mapping-career-filter");
     if (!sel) return;
@@ -25,6 +27,7 @@
     for (const c of careers) sel.append(el("option", { value: c, text: c }));
   }
 
+  // Filter daftar relasi berdasarkan pencarian teks dan karier terpilih
   function applyFilter() {
     const q = (document.getElementById("admin-search")?.value || "").toLowerCase();
     const career = document.getElementById("mapping-career-filter")?.value || "all";
@@ -39,6 +42,7 @@
     render(list);
   }
 
+  // Render daftar pasangan karier dan skill ke tabel
   function render(list) {
     const body = document.getElementById("mapping-table-body");
     if (!body) return;
@@ -74,6 +78,7 @@
     }
   }
 
+  // Hapus satu relasi karier <-> skill setelah konfirmasi admin
   async function handleDelete(careerId, skillId, careerName, skillName) {
     if (!confirm(`Hapus relasi "${careerName} → ${skillName}"?`)) return;
     try {

@@ -36,7 +36,7 @@ try {
         exit;
     }
 
-    // Ambil company_id
+    // Ambil company_id milik recruiter yang sedang login
     $stmt = $pdo->prepare('
         SELECT company_id
         FROM company_recruiters
@@ -57,7 +57,7 @@ try {
 
     $company_id = (int)$recruiter['company_id'];
 
-    // 1. Hitung pelamar baru (status = 'New')
+    // 1. Hitung pelamar baru (status = 'New') untuk badge notifikasi header HR
     $stmtNew = $pdo->prepare("
         SELECT COUNT(*)
         FROM candidate_pipelines
@@ -138,7 +138,7 @@ try {
         ];
     }
 
-    // Urutkan berdasarkan waktu terbaru
+    // Gabungkan log pelamar masuk + log tim lalu urutkan dari waktu terbaru (maks 25 item)
     usort($activities, function($a, $b) {
         return $b['raw_time'] - $a['raw_time'];
     });

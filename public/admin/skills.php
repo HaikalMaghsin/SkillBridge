@@ -1,9 +1,12 @@
 <?php
 // public/admin/skills.php
-// Manajemen Keterampilan · SkillBridge
+// Halaman Manajemen Master Keterampilan · SkillBridge
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
+// Konfigurasi layout & script halaman katalog skills
 $page_title = 'Manajemen Keterampilan · SkillBridge';
 $role = 'admin';
 $path_prefix = '../';

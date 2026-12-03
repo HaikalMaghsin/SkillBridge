@@ -63,6 +63,7 @@ try {
         )
     ");
 
+    // GET: Ambil preferensi notifikasi email perusahaan & 5 log pengiriman terakhir
     if ($method === 'GET') {
         $stmt = $pdo->prepare('SELECT * FROM company_email_settings WHERE company_id = :company_id LIMIT 1');
         $stmt->execute([':company_id' => $company_id]);
@@ -111,6 +112,7 @@ try {
         exit;
     }
 
+    // POST: Kirim email uji coba (action=send_test) atau simpan preferensi notifikasi
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);

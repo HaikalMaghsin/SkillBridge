@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     exit;
 }
 
+// Validasi ID kandidat dari query parameter (?id=)
 $candidate_id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 if ($candidate_id <= 0) {
     http_response_code(400);
@@ -96,6 +97,7 @@ try {
         ];
     }, $stmt->fetchAll(PDO::FETCH_ASSOC));
 
+    // Kembalikan profil publik, daftar skill confirmed, dan evidence kandidat (read-only)
     echo json_encode([
         'candidate' => [
             'id'          => (int) $candidate['id'],

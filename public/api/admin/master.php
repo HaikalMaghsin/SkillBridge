@@ -55,8 +55,9 @@ try {
         exit;
     }
 
-    // ========== SKILL ==========
+    // ========== SKILL: CRUD Master Keterampilan ==========
     if ($entity === 'skill') {
+        // Tambah skill baru ke katalog master
         if ($method === 'POST') {
             $name = trim($input['name'] ?? '');
             $category = trim($input['category'] ?? '');
@@ -98,6 +99,7 @@ try {
             exit;
         }
 
+        // Perbarui nama, kategori, atau deskripsi skill
         if ($method === 'PUT') {
             $id = isset($input['id']) ? (int)$input['id'] : null;
             $name = trim($input['name'] ?? '');
@@ -126,6 +128,7 @@ try {
             exit;
         }
 
+        // Hapus skill (hanya jika belum dipakai oleh user, evidence, atau target karier)
         if ($method === 'DELETE') {
             $id = isset($input['id']) ? (int)$input['id'] : null;
 
@@ -168,8 +171,9 @@ try {
         }
     }
 
-    // ========== CAREER ==========
+    // ========== CAREER: CRUD Master Target Karier & Sinkronisasi Skill ==========
     if ($entity === 'career') {
+        // Buat karier baru sekaligus mapping skill wajibnya dalam 1 transaksi
         if ($method === 'POST') {
             $name = trim($input['name'] ?? '');
             $description = trim($input['description'] ?? '');
@@ -235,6 +239,7 @@ try {
             }
         }
 
+        // Perbarui data karier dan replace daftar skill mapping jika skill_ids dikirim
         if ($method === 'PUT') {
             $id = isset($input['id']) ? (int)$input['id'] : null;
             $name = trim($input['name'] ?? '');
@@ -301,6 +306,7 @@ try {
             }
         }
 
+        // Hapus karier jika belum dipilih mahasiswa maupun lowongan perusahaan
         if ($method === 'DELETE') {
             $id = isset($input['id']) ? (int)$input['id'] : null;
 
@@ -353,8 +359,9 @@ try {
         }
     }
 
-    // ========== MAPPING ==========
+    // ========== MAPPING: Tambah/Hapus Relasi Karier <-> Skill ==========
     if ($entity === 'mapping') {
+        // Tambahkan pasangan career_id dan skill_id (abaikan jika sudah ada)
         if ($method === 'POST') {
             $career_id = isset($input['career_id']) ? (int)$input['career_id'] : null;
             $skill_id = isset($input['skill_id']) ? (int)$input['skill_id'] : null;
@@ -388,6 +395,7 @@ try {
             exit;
         }
 
+        // Hapus satu relasi karier-skill
         if ($method === 'DELETE') {
             $career_id = isset($input['career_id']) ? (int)$input['career_id'] : null;
             $skill_id = isset($input['skill_id']) ? (int)$input['skill_id'] : null;

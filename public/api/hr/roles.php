@@ -54,7 +54,7 @@ try {
 
     $company_id = (int)$recruiter['company_id'];
 
-    // GET: Ambil daftar lowongan
+    // GET: Ambil seluruh lowongan milik perusahaan beserta skill karier terkait & jumlah pelamar
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT
@@ -125,7 +125,7 @@ try {
         exit;
     }
 
-    // POST: Tambah lowongan baru
+    // POST: Tambah lowongan baru perusahaan lalu catat ke recruiter_activity_logs
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -189,7 +189,7 @@ try {
         exit;
     }
 
-    // PUT: Update lowongan
+    // PUT: Perbarui detail lowongan setelah validasi kepemilikan perusahaan
     if ($method === 'PUT') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -252,7 +252,7 @@ try {
         exit;
     }
 
-    // DELETE: Hapus lowongan
+    // DELETE: Hapus lowongan setelah memastikan lowongan milik perusahaan ini
     if ($method === 'DELETE') {
         if (!csrf_verify()) {
             http_response_code(403);

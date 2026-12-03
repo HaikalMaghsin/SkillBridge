@@ -35,7 +35,7 @@ try {
         exit;
     }
 
-    // POST: Extract skills dari CV content
+    // POST: Upload file CV ke R2 (jika ada), ekstrak kata kunci skill, lalu simpan ke session review
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -145,7 +145,7 @@ try {
         exit;
     }
 
-    // PUT: Confirm & save CV as evidence
+    // PUT: Simpan CV sebagai evidence beserta skill terpilih (status awal 'candidate')
     if ($method === 'PUT') {
         if (!csrf_verify()) {
             http_response_code(403);
