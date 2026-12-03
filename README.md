@@ -1,2 +1,1 @@
-﻿# SkillBridge.
-
+﻿# SkillBridge
