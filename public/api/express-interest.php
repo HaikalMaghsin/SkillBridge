@@ -77,22 +77,30 @@ try {
 
     try {
         // 1. Pastikan portofolio mahasiswa menjadi publik dan punya public_token UUID agar bisa dibuka HR
+        $new_public_token = generate_uuid_v4();
+
         $stmt = $pdo->prepare('
             UPDATE student_profiles
             SET is_public = TRUE,
-                public_token = COALESCE(public_token, gen_random_uuid()),
+                public_token = COALESCE(public_token, CAST(:public_token AS uuid)),
                 updated_at = CURRENT_TIMESTAMP
             WHERE user_id = :user_id
         ');
-        $stmt->execute([':user_id' => $user_id]);
+        $stmt->execute([
+            ':public_token' => $new_public_token,
+            ':user_id' => $user_id
+        ]);
 
         // Jika belum ada student_profiles, buat
         if ($stmt->rowCount() === 0) {
             $stmt = $pdo->prepare('
                 INSERT INTO student_profiles (user_id, is_public, public_token)
-                VALUES (:user_id, TRUE, gen_random_uuid())
+                VALUES (:user_id, TRUE, CAST(:public_token AS uuid))
             ');
-            $stmt->execute([':user_id' => $user_id]);
+            $stmt->execute([
+                ':user_id' => $user_id,
+                ':public_token' => $new_public_token
+            ]);
         }
 
         // 2. Masukkan atau perbarui entri pelamar ke candidate_pipelines dengan status awal 'New'
@@ -131,6 +139,6 @@ try {
     http_response_code(500);
     echo json_encode([
         'error' => 'Internal server error',
-        'debug' => $_ENV['APP_ENV'] === 'development' ? $e->getMessage() : null
+        'debug' => ($_ENV['APP_ENV'] ?? 'production') === 'development' ? $e->getMessage() : null
     ]);
 }
