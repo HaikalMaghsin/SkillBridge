@@ -55,3 +55,14 @@ function app_url($path = '') {
 function e($value) {
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
+
+/**
+ * Generate a canonical RFC 4122 UUID v4 string using random_bytes(16).
+ * Compatible with PostgreSQL UUID columns without requiring pgcrypto or PostgreSQL 13+.
+ */
+function generate_uuid_v4(): string {
+    $data = random_bytes(16);
+    $data[6] = chr((ord($data[6]) & 0x0f) | 0x40); // Version 4
+    $data[8] = chr((ord($data[8]) & 0x3f) | 0x80); // Variant RFC 4122
+    return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
+}
