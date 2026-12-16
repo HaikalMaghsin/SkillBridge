@@ -1,3 +1,37 @@
+/* ==========================================================================
+   SkillBridge — style.css
+   Stylesheet global: halaman publik, auth, dashboard, dan landing page.
+   Dimuat PERTAMA; admin.css & recruiter.css memakai variabel :root dari sini.
+
+   Navigasi cepat (Ctrl+F nomor/nama section, mis. "9c." atau ".lp-hero"):
+     1.  Design Tokens ....... blok :root (warna, radius, shadow, font) — sumber semua var(--*)
+     2.  Reset & Base ........ normalisasi tag + util teks (.eyebrow, .muted, .light)
+     3.  Navbar .............. .navbar, .nav-item, .navbar-profile, .navbar-avatar
+     4.  Buttons ............. .btn + varian (primary/accent/secondary/outline/danger/ghost)
+     5.  Cards ............... .card, .card-lg, .card-xl
+     6.  Tags & Badges ....... .tag, .tag-chip, .badge / .badge-info / .badge-not-added
+     7.  Forms ............... .field (label + input/select/textarea)
+     8.  Layout .............. .container, .grid-*, .row / .stack, util gap
+     9.  Auth Layout ......... .auth-main, .auth-card, .auth-logo
+     9b. Banner .............. .banner
+     9c. Career Grid ......... .career-card, .skill-chip, .target-badge, animasi careerFadeIn
+     9d. Skill rows .......... .skill-row, .skill-avatar
+     9e. Stat tiles .......... .stat-tile, .inset-box, .section-heading
+     9f. Interactive Cards ... .card-interactive, .card-icon-box, .card-arrow
+     10. Utilities ........... .toast, modal (.modal-overlay/.modal/.modal-header/-body/-footer)
+     11. Responsive .......... breakpoint dasar 767px & 768-1279px
+     12. Landing page ........ prefix .lp-* (hero, steps, paths, categories, footer, dll)
+     13. Profile page ........ prefix .profile-* dan .settings-*
+     A.  Responsive Tables ... .table-responsive, .table-actions
+     B.  Navbar Hamburger .... .navbar-toggle (menu mobile)
+     C.  Global Grid/Breakpt . .grid-2/.grid-3 versi final + media query navbar/grid
+     D.  UI Fixes ............ .btn-icon-edit, varian badge, .modal-actions, .field (timpa)
+     E.  Evidence & ATS Modal  .upload-dropzone, .ats-feedback--*, .skill-chips-container
+     F.  Password Toggle ..... .password-input-wrap, .password-toggle-btn
+
+   Konvensi: warna/ukuran selalu lewat var(--...); jangan tambah hex baru tanpa token.
+   ========================================================================== */
+
 /* ============ 1. Design Tokens ============ */
 :root {
   /* Colors */
@@ -141,6 +175,9 @@ small {
 }
 
 /* ============ 3. Navbar ============ */
+/* .navbar = topbar halaman dalam (bukan landing yang punya .lp-*).
+   Struktur: .navbar-brand | .navbar-nav (.nav-item) | .navbar-actions + .navbar-profile.
+   Di <768px diganti menu hamburger (.navbar-toggle, lihat bagian B). */
 .navbar {
   height: 84px;
   padding: 16px 32px;
@@ -640,6 +677,8 @@ small {
   gap: 16px;
 }
 
+/* CATATAN: .grid-2 / .grid-3 didefinisikan ulang di bagian "Global Responsive
+   Grid" (bawah, gap 20px). Definisi di sini = nilai awal; yang bawah menang. */
 .grid-2 {
   grid-template-columns: repeat(2, 1fr);
 }
@@ -1304,6 +1343,8 @@ body.modal-open {
 }
 
 /* ============ 11. Responsive ============ */
+/* Breakpoint dasar: mobile <=767px, tablet 768-1279px.
+   Aturan navbar/grid yang lebih lengkap ada di bagian C (bawah). */
 @media (max-width: 767px) {
   .navbar {
     flex-wrap: wrap;
@@ -3035,6 +3076,7 @@ body.landing {
 }
 
 /* ============ Responsive Utilities & Tables ============ */
+/* Wrapper untuk tabel agar bisa digulir horizontal di layar sempit. */
 .table-responsive {
   width: 100%;
   overflow-x: auto;
@@ -3083,6 +3125,9 @@ body.landing {
 }
 
 /* ============ Global Responsive Grid & Breakpoint Rules ============ */
+/* Nilai final .grid-2/.grid-3 (gap 20px) — menimpa definisi di bagian 8.
+   Breakpoint: compact desktop 1024-1279, tablet 768-1023, mobile <=767,
+   modal <=639. */
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -3390,6 +3435,11 @@ body.landing {
     padding: 20px 16px !important;
   }
 }
+/* ==========================================================================
+   UI Fixes — override & tambahan setelah breakpoint utama.
+   Beberapa aturan di sini menimpa definisi awal (mis. .field, .badge-strong);
+   urutan file menentukan pemenang karena spesifisitasnya sama.
+   ========================================================================== */
 /* Button Icon Edit */
 .btn-icon-edit {
   color: var(--text-muted);
@@ -3403,6 +3453,8 @@ body.landing {
 }
 
 /* Badge Variants */
+/* PERHATIAN: --tint-blue belum didefinisikan di :root, jadi background
+   .badge-strong di sini tidak tampil. Token yang ada: --tint-indigo. */
 .badge-strong {
   background: var(--tint-blue);
   color: var(--primary);
@@ -3461,6 +3513,8 @@ body.landing {
 
 /* ==========================================================================
    Responsive Evidence Modal & ATS CV Scanner Architecture
+   Modal unggah bukti/portofolio + pemindai CV (ATS).
+   Alur state .ats-feedback--idle → --loading → --success / --error.
    ========================================================================== */
 
 .modal-card,
@@ -3641,6 +3695,8 @@ body.landing {
 }
 
 /* Skill Picker Search & Chips */
+/* CATATAN: .skill-chip juga didefinisikan di bagian 9c (pakai --chip-bg/--chip-color).
+   Definisi di sini menang untuk elemen dalam modal picker skill. */
 .skill-search-wrapper {
   position: relative;
   margin-bottom: 10px;

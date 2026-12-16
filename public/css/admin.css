@@ -1,5 +1,16 @@
 /* ============ Admin SkillBridge — Owner Console ============ */
 /* Layout + komponen admin. Warna & radius memakai token :root dari style.css. */
+/* Dimuat setelah style.css. Semua class berawalan .admin-*.
+   Peta bagian (Ctrl+F nama section):
+     tokens admin .... alias ke palet style.css
+     Sidebar ......... .admin-sidebar, .admin-brand, .admin-nav-* , .admin-logout-footer
+     Workspace ....... .admin-workspace, .admin-header (kanan sidebar, margin-left 256px)
+     Page content .... .admin-page-content, .admin-page-heading, .admin-welcome-strip
+     Stat cards ...... .admin-stats-grid, .admin-stat-card
+     Activity cards .. .admin-activity-grid, .admin-card, tabel berbasis div (.admin-table-head/.admin-row)
+     Data table ...... table.admin-table (grid <table> asli untuk halaman list)
+     Toolbar ......... .admin-toolbar (search + filter + tombol)
+     Responsive ...... 1279 / 1023 (drawer sidebar) / 767 / reduced-motion */
 
 /* ---- tokens admin: alias ke palet style.css ---- */
 :root {
@@ -507,6 +518,8 @@
 }
 
 /* ===== Div-based flex table (dashboard cards) ===== */
+/* .admin-table dipakai dua bentuk: (1) flex-column div di kartu dashboard,
+   (2) <table> asli di halaman list — lihat aturan `table.admin-table` di bawah. */
 .admin-table {
   display: flex;
   flex-direction: column;
@@ -566,7 +579,7 @@ table.admin-table td.admin-text-end {
   text-align: right;
 }
 
-/* kosong */
+/* kosong — versi ini kemudian ditimpa oleh .admin-empty kedua (padding 40px). */
 .admin-empty {
   text-align: center;
   padding: 28px;
@@ -810,6 +823,8 @@ table.admin-table td.admin-text-end {
 }
 
 /* ===== Responsive ===== */
+/* 1279: stats 3 kolom, activity 1 kolom. 1023: sidebar jadi drawer off-canvas
+   (.is-open), tombol .sidebar-toggle memunculkannya. 767: stats 1 kolom. */
 @media (max-width: 1279px) {
   .admin-stats-grid {
     grid-template-columns: repeat(3, 1fr);

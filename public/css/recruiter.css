@@ -1,6 +1,18 @@
 /* ============ SkillBridge — Panel Recruiter ============ */
 /* Layout & komponen memakai token :root dari style.css (dimuat lebih dulu).
    Class berawalan rec- agar tidak bentrok dengan .admin-* (Owner Console). */
+/* Peta bagian (Ctrl+F nama section):
+     tokens recruiter ..... alias ke palet style.css
+     Sidebar .............. .rec-sidebar, .rec-brand, .rec-nav-*, .rec-context
+     Workspace/header ..... .rec-workspace, .rec-header, .rec-workspace-title, .rec-role-pill
+     Page content ......... .rec-page-content, .rec-page-heading, .rec-company-strip
+     Stat cards ........... .rec-stats-grid, .rec-stat-card
+     Cards generik ........ .rec-card
+     Tabel flex (div) ..... .rec-table-head/.rec-row (+ kolom .rec-col-*)
+     Tabel asli .......... table.rec-native-table / .rec-table-wrap
+     Komponen ............. .rec-badge, .rec-skill-chip, .rec-info-strip, .rec-toolbar,
+                            .rec-pager, .rec-field, .rec-logo-*, .rec-mapping-*, .rec-tabs
+     Responsive ........... 1279 / 1023 (drawer) / 767 / 520 / 380 / reduced-motion */
 
 /* ---- tokens recruiter: alias ke palet style.css ---- */
 :root {
@@ -1606,6 +1618,8 @@ table.rec-native-table tbody tr:hover {
   color: var(--rec-ink);
 }
 
+/* CATATAN: .rec-check-category didefinisikan dua kali berturut-turut
+   dengan nilai identik — duplikat, aman dihapus. */
 .rec-check-category {
   font-size: 11px;
   color: var(--rec-muted);
@@ -1853,6 +1867,9 @@ table.rec-native-table tbody tr:hover {
 }
 
 /* ===== Responsive ===== */
+/* 1279: stats 3 kolom, grid 2-kolom jadi 1. 1023: sidebar jadi drawer
+   off-canvas (.is-open). 767: tabel flex berubah jadi kartu bertumpuk.
+   520: sembunyikan role pill. 380: stats 1 kolom. */
 @media (max-width: 1279px) {
   .rec-stats-grid {
     grid-template-columns: repeat(3, 1fr);
