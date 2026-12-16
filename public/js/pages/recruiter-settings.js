@@ -1,9 +1,25 @@
-// public/js/pages/recruiter-settings.js
-// Pengaturan Lengkap Akun Recruiter & Perusahaan · SkillBridge
+// @frontend-doc
+// =============================================================================
+// recruiter-settings.js — Logika halaman pengaturan akun Recruiter & perusahaan
+// =============================================================================
+// Deskripsi : Menangani tab pengaturan (perusahaan, email, keamanan, API),
+//             form profil perusahaan + auto-upload logo, profil akun HR,
+//             preferensi notifikasi email, dan ganti kata sandi.
+//             Dipakai di halaman Settings recruiter.
+// Role      : hr
+// Dipanggil  : Halaman pengaturan recruiter (script dimuat di akhir dokumen)
+// Bergantung : API (client), UI (toast), DOM id/kelas pada markup pengaturan
+// Catatan   : Butuh ANP/API.getRecruiterCompany, updateRecruiterCompany,
+//             uploadAvatar, updateUserProfile, getEmailSettings,
+//             updateEmailSettings, sendTestEmail, changeUserPassword.
+//             Logo/avatar diunggah sebagai base64, batas 2MB.
+// =============================================================================
 
+// ==== Konstanta & State Global ====
 const TABS = ["company", "email", "security", "api"];
 let pendingLogoBase64 = null;
 
+// Tulis tanggal hari ini (format "D Bulan Y") ke elemen #rec-today. Tanpa parameter/balikan.
 function renderDate() {
   const months = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -32,6 +48,7 @@ function switchTab(name) {
   }
 }
 
+// Pasang listener klik pada setiap tombol tab agar memanggil switchTab. Tanpa parameter/balikan.
 function initTabs() {
   for (const t of TABS) {
     const tabBtn = document.querySelector(`.rec-tab[data-tab="${t}"]`);
@@ -41,6 +58,7 @@ function initTabs() {
   }
 }
 
+// ==== Bagian 1: Profil Perusahaan ====
 // 1. Muat profil & logo perusahaan dari API ke form pengaturan
 async function loadCompanySettings() {
   if (typeof API === "undefined" || !API.getRecruiterCompany) return;
@@ -182,6 +200,7 @@ function initCompanyForm() {
   }
 }
 
+// ==== Bagian 2: Profil Akun HR ====
 // 2. Pasang listener upload avatar (maks 2MB) dan update nama/email akun HR
 function initHrProfileForm() {
   const form = document.getElementById("form-hr-profile");
@@ -275,6 +294,7 @@ function initHrProfileForm() {
   }
 }
 
+// ==== Bagian 3: Preferensi Notifikasi Email ====
 // 3. Muat preferensi notifikasi email perusahaan dari API
 async function loadEmailSettings() {
   if (typeof API === "undefined" || !API.getEmailSettings) return;
@@ -389,6 +409,7 @@ function initEmailForms() {
   }
 }
 
+// ==== Bagian 4: Keamanan Kata Sandi ====
 // 4. Pasang listener form ganti kata sandi akun HR dengan validasi panjang minimal 8 karakter
 function initSecurityForm() {
   const form = document.getElementById("form-hr-password");
@@ -437,6 +458,7 @@ function initSecurityForm() {
   }
 }
 
+// ==== Inisialisasi Halaman ====
 // Inisialisasi Saat Halaman Siap
 document.addEventListener("DOMContentLoaded", () => {
   renderDate();
@@ -449,6 +471,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initSecurityForm();
 });
 
+// ==== Fallback: Jalankan Langsung ====
 // Fallback langsung jika script dimuat di akhir dokumen
 renderDate();
 initTabs();

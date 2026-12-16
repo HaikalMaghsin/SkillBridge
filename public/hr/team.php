@@ -1,12 +1,27 @@
 <?php
-// public/hr/team.php
-// Halaman Manajemen Anggota Tim Recruiter · SkillBridge
+// @frontend-doc
+// =============================================================================
+// public/hr/team.php — Halaman manajemen anggota tim recruiter (role hr)
+// =============================================================================
+// Deskripsi : Workspace HR untuk mengelola anggota tim recruiter: metrik ringkas,
+//             daftar tim, filter peran/status, tambah anggota, serta ubah peran
+//             dan status akun. Diakses pengguna dengan role 'hr'.
+// Role      : hr
+// Dipanggil  : URL langsung public/hr/team.php (via sidebar/routing HR)
+// Bergantung : includes/auth/auth.php; includes/layouts/{head,hr_sidebar,hr_header,hr_footer}.php;
+//              public/js/pages/recruiter-team.js; kelas CSS .rec-*
+// Catatan   : $page_script memuat recruiter-team.js; tabel & statistik diisi
+//             lewat JS (endpoint API), bukan render server-side.
+// =============================================================================
+
+// ==== Autentikasi & Otorisasi ====
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
 // Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
-// Konfigurasi layout & script manajemen tim (recruiter-team.js)
+// ==== Konfigurasi layout & script halaman ====
+// Variabel yang dikonsumsi includes/layouts/* dan loader script.
 $page_title = 'Manajemen Recruiter / Tim · SkillBridge';
 $role = 'hr';
 $path_prefix = '../';
@@ -15,6 +30,7 @@ $body_class = 'rec-body';
 $body_attrs = 'data-rec-page="team"';
 $page_script = 'recruiter-team.js';
 
+// ==== Render layout: head & sidebar ====
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 ?>
@@ -25,7 +41,8 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 
       <main class="rec-page-content">
 
-        <!-- Page heading -->
+        <!-- ==== Page Heading ==== -->
+        <!-- Konteks halaman: breadcrumb, tanggal hari ini (diisi JS), judul & deskripsi -->
         <div>
           <div class="rec-page-context">
             <p class="rec-breadcrumb">A &ndash; PERUSAHAAN / MANAJEMEN RECRUITER / TIM</p>
@@ -40,12 +57,15 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           </p>
         </div>
 
-        <!-- Metrics -->
+        <!-- ==== Metrics Tim Recruiter ==== -->
+        <!-- Kartu statistik (#rec-team-stats) diisi js/pages/recruiter-team.js -->
         <section class="rec-stats-grid" id="rec-team-stats" aria-label="Metrik tim recruiter">
           <!-- diisi js/pages/recruiter-team.js -->
         </section>
 
-        <!-- Team toolbar -->
+        <!-- ==== Toolbar Tim ==== -->
+        <!-- Pencarian nama/email, filter peran (#rec-team-role-filter), filter status
+             (#rec-team-status-filter), dan tombol buka modal tambah anggota. -->
         <div class="rec-toolbar" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
           <div class="rec-search" style="flex: 1; min-width: 220px;">
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5"/><path d="M15 15l-3-3"/></svg>
@@ -69,7 +89,9 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           </button>
         </div>
 
-        <!-- Team table -->
+        <!-- ==== Tabel Anggota Tim ==== -->
+        <!-- Baris tabel dirender JS ke #rec-team-tbody; pager #rec-team-prev/#rec-team-next
+             mengatur halaman aktif (#rec-team-page). -->
         <section class="rec-card">
           <div class="rec-table-wrap table-responsive">
             <table class="rec-native-table">
@@ -97,7 +119,9 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 
       </main>
 
-    <!-- ===== MODAL TAMBAH ANGGOTA TIM ===== -->
+    <!-- ===== Modal Tambah Anggota Tim ===== -->
+    <!-- Backdrop #modal-add-member; dibuka via #btn-open-add-member, ditutup via
+         #btn-close-add-modal / #btn-cancel-add-member; submit ditangani JS. -->
     <div id="modal-add-member" class="rec-modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px;">
       <div class="rec-modal-dialog" style="background: #ffffff; border-radius: 12px; max-width: 500px; width: 100%; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); overflow: hidden;">
         <div style="padding: 20px; border-bottom: 1px solid var(--border-light, #e2e8f0); display: flex; justify-content: space-between; align-items: center;">
@@ -105,6 +129,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           <button type="button" id="btn-close-add-modal" style="background: transparent; border: none; font-size: 20px; color: #64748b; cursor: pointer; padding: 4px; line-height: 1;">&times;</button>
         </div>
 
+        <!-- Form tambah anggota: nama, email, peran, password awal (opsional) -->
         <form id="form-add-member" style="padding: 20px; display: grid; gap: 16px;">
           <div>
             <label for="add-member-name" style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Nama Lengkap <span style="color: #ef4444;">*</span></label>
@@ -125,6 +150,8 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
             </select>
           </div>
 
+          <!-- Password awal opsional; tombol toggle pakai togglePasswordVisibility().
+               Kosong = pakai password bawaan sistem (SkillBridge123!). -->
           <div>
             <label for="add-member-password" style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Password Awal</label>
             <div class="password-input-wrap" style="position: relative; display: flex; align-items: center; width: 100%;">
@@ -145,7 +172,9 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
       </div>
     </div>
 
-    <!-- ===== MODAL UBAH ROLE & STATUS ===== -->
+    <!-- ===== Modal Ubah Role & Status ===== -->
+    <!-- Backdrop #modal-edit-role; diisi oleh JS dari baris tabel (id anggota),
+         ditutup via #btn-close-edit-modal / #btn-cancel-edit-member. -->
     <div id="modal-edit-role" class="rec-modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px;">
       <div class="rec-modal-dialog" style="background: #ffffff; border-radius: 12px; max-width: 480px; width: 100%; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); overflow: hidden;">
         <div style="padding: 20px; border-bottom: 1px solid var(--border-light, #e2e8f0); display: flex; justify-content: space-between; align-items: center;">
@@ -153,6 +182,8 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           <button type="button" id="btn-close-edit-modal" style="background: transparent; border: none; font-size: 20px; color: #64748b; cursor: pointer; padding: 4px; line-height: 1;">&times;</button>
         </div>
 
+        <!-- Form ubah peran & status; #edit-member-id menyimpan id target (hidden),
+             #edit-member-name hanya tampilan (readonly). -->
         <form id="form-edit-role" style="padding: 20px; display: grid; gap: 16px;">
           <input type="hidden" id="edit-member-id" />
 
@@ -186,7 +217,11 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
       </div>
     </div>
 
+    <!-- ==== Script: Toggle Visibilitas Password ==== -->
     <script>
+      // Buka/tutup tampilan password pada input terkait.
+      // Param: inputId (string, id input fallback), btn (elemen tombol toggle, opsional).
+      // Return: - . Dipakai atribut onclick tombol .password-toggle-btn.
       function togglePasswordVisibility(inputId, btn) {
         var input = null;
         if (btn && btn.closest) {
@@ -209,6 +244,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           btn.setAttribute('title', isPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
         }
       }
+      // Ekspos ke global agar bisa dipanggil dari atribut onclick di markup.
       window.togglePasswordVisibility = togglePasswordVisibility;
     </script>
 

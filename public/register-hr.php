@@ -1,18 +1,36 @@
 <?php
+// @frontend-doc
+// =============================================================================
+// register-hr.php — Halaman registrasi akun Perusahaan + Recruiter (HR Partner).
+// =============================================================================
+// Deskripsi : Formulir pendaftaran mitra perusahaan; membuat atau memakai ulang
+//             data perusahaan lalu membuat akun user role 'hr' dan menautkannya
+//             sebagai recruiter. Bagian dari halaman publik "SkillBridge for
+//             Employers".
+// Role      : public (tamu; user yang sudah login otomatis di-redirect ke dashboard)
+// Dipanggil  : akses langsung via URL /register-hr.php
+// Bergantung : includes/auth/auth.php (auth, csrf, db), includes/layouts/head.php,
+//              JS ui.js, api.js, pages/register-hr.js
+// Catatan   : Submit POST → validasi CSRF + field, transaksi insert ke tabel
+//              companies, users, company_recruiters; auto-login bila sukses.
+// =============================================================================
 // public/register-hr.php
 // Halaman Registrasi Akun Perusahaan & Recruiter (HR Partner)
 require_once __DIR__ . '/../includes/auth/auth.php';
 
+// ==== Guard: user yang sudah login tidak boleh membuka halaman ini ====
 if (is_logged_in()) {
     redirect_to_dashboard(get_user_role());
 }
 
+// ==== Variabel halaman untuk layout (head.php) ====
 $page_title = 'Daftar Akun Perusahaan · SkillBridge for Employers';
 $role = 'public';
 $path_prefix = '';
 $error = '';
 $success = '';
 
+// ==== Handler submit form registrasi HR (POST) ====
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 1. Ambil data Recruiter (PIC)
     $name         = trim($_POST['name'] ?? '');
@@ -36,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $website = 'https://' . $website;
     }
 
-    // Validasi input
+    // ==== Validasi input: CSRF, field wajib, panjang, format email, panjang password ====
     if (!csrf_verify()) {
         $error = 'Sesi formulir kedaluwarsa. Silakan muat ulang halaman lalu coba lagi.';
     } elseif ($name === '' || $email === '' || $password === '' || $company_name === '' || $industry === '') {
@@ -52,6 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (strlen($password) > 72) {
         $error = 'Kata sandi maksimal 72 karakter.';
     } else {
+        // ==== Proses simpan: mulai transaksi DB ====
         $pdo = get_db_connection();
         if (!$pdo) {
             $error = 'Layanan pendaftaran sedang tidak tersedia. Coba lagi beberapa saat lagi.';
@@ -128,6 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
 
             } catch (Exception $e) {
+                // Rollback seluruh insert bila ada langkah yang gagal; pesan error ditampilkan ke user
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
@@ -138,10 +158,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// ==== Render layout (head) lalu markup halaman ====
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
+    <!-- ==== Kartu utama: branding, judul, alert, form ==== -->
     <main class="auth-main" style="padding: 40px 16px;">
       <article class="auth-card card" style="max-width: 640px; padding: 32px;">
+        <!-- ==== Branding SkillBridge for Employers ==== -->
         <div class="auth-logo" style="margin-bottom: 12px;">
           <div style="width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 20px; font-weight: 800">S</div>
           <div style="display: flex; align-items: baseline; gap: 8px;">
@@ -155,6 +178,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           Temukan, pantau skill gap, dan rekrut talenta mahasiswa terbaik dengan bukti portofolio yang tervalidasi.
         </p>
 
+        <!-- ==== Alert error validasi / sistem ==== -->
         <?php if (!empty($error)): ?>
           <div style="background: #FEF2F2; color: #991B1B; border: 1px solid #F87171; padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
             <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" style="flex-shrink: 0;"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
@@ -162,6 +186,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           </div>
         <?php endif; ?>
 
+        <!-- ==== Form registrasi: 2 fieldset (perusahaan + recruiter) ==== -->
         <form id="register-hr-form" method="POST" action="<?= e(base_url('register-hr.php')) ?>" style="display: grid; gap: 24px;">
           <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>" />
 
@@ -183,6 +208,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
                   <label for="industry" style="font-weight: 600; font-size: 13px;">Bidang Industri <span style="color: #ef4444;">*</span></label>
                   <select id="industry" name="industry" required style="height: 42px; border-radius: 8px; border: 1px solid var(--border, #cbd5e1); padding: 0 12px; font-size: 14px; background: #fff;">
                     <option value="" disabled <?= empty($_POST['industry']) ? 'selected' : '' ?>>Pilih Bidang Industri...</option>
+                    <!-- Daftar opsi bidang industri (sumber tetap di halaman) -->
                     <?php
                     $industries = [
                         'Teknologi Informasi & Software',
@@ -255,12 +281,14 @@ require_once __DIR__ . '/../includes/layouts/head.php';
             </div>
           </fieldset>
 
+          <!-- ==== Tombol submit ==== -->
           <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; height: 48px; font-size: 15px; font-weight: 700; gap: 8px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
             Daftarkan Perusahaan & Mulai Rekrut
           </button>
         </form>
 
+        <!-- ==== Tautan alternatif: login recruiter / daftar mahasiswa ==== -->
         <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-light, #e2e8f0); display: flex; flex-direction: column; gap: 10px; text-align: center; font-size: 14px;">
           <p style="color: var(--text-muted); margin: 0;">
             Sudah memiliki akun Recruiter?
@@ -274,7 +302,15 @@ require_once __DIR__ . '/../includes/layouts/head.php';
       </article>
     </main>
 
+    <!-- ==== Script inline: toggle visibilitas kata sandi ==== -->
     <script>
+      /**
+       * togglePasswordVisibility — ubah tipe input password menjadi text (dan sebaliknya)
+       * serta tukar ikon mata + atribut aksesibilitas pada tombol.
+       * @param {string} inputId - id input fallback bila tombol tidak berada di .password-input-wrap.
+       * @param {HTMLElement} btn - tombol toggle; opsional.
+       * @returns {void}
+       */
       function togglePasswordVisibility(inputId, btn) {
         var input = null;
         if (btn && btn.closest) {

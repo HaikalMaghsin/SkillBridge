@@ -1,18 +1,39 @@
-// admin-admins.js - manajemen akun administrator
-// Menampilkan daftar admin dari PostgreSQL (users.role = 'admin')
+// @frontend-doc
+// =============================================================================
+// admin-admins.js — Manajemen Akun Administrator
+// =============================================================================
+// Deskripsi : Skrip halaman daftar administrator. Memuat akun ber-role 'admin'
+//             dari API, menampilkan tabel, menangani pencarian/filter status,
+//             dan toggle aktif/non-aktif.
+// Role      : admin
+// Dipanggil  : public/admin/admins.php (via $page_script = 'admin-admins.js')
+// Bergantung : public/js/ui.js (UI.el, UI.clear, UI.toast, UI.formatDate),
+//              window.APP_BASE_URL, meta[name="csrf-token"]
+// Catatan   : Endpoint GET/PUT /api/admin/users.php?role=admin.
+//             Elemen: #admin-search, #admin-status-filter, #admins-table-body.
+// =============================================================================
 
+// ==== Inisialisasi Modul ====
+// IIFE async: enkapsulasi state & fungsi halaman admin-admins.
 (async () => {
   const { el, clear } = UI;
 
+  // ==== Util: Inisial Nama ====
   // Ambil inisial nama administrator untuk avatar tabel
+  // @param {string} name - nama lengkap
+  // @return {string} 1-2 huruf inisial kapital
   function initials(name) {
     return name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   }
 
+  // ==== State Halaman ====
+  // allAdmins: cache seluruh admin dari API; currentUserId: ID admin login (guard self-toggle)
   let allAdmins = [];
   let currentUserId = null;
 
+  // ==== Data: Muat Daftar Admin ====
   // Muat daftar akun ber-role 'admin' beserta ID admin yang sedang login
+  // @return {Promise<void>}
   async function load() {
     try {
       // Ambil daftar admin dari endpoint users.php dengan filter role=admin
@@ -33,7 +54,9 @@
     applyFilter();
   }
 
+  // ==== Filter & Render ====
   // Filter daftar admin berdasarkan nama/email dan status aktif
+  // @return {void}
   function applyFilter() {
     const q = (document.getElementById("admin-search").value || "").toLowerCase();
     const status = document.getElementById("admin-status-filter").value;
@@ -52,6 +75,8 @@
   }
 
   // Render tabel daftar administrator (tombol toggle dinonaktifkan untuk akun sendiri)
+  // @param {Array<Object>} list - admin hasil filter
+  // @return {void}
   function render(list) {
     const body = document.getElementById("admins-table-body");
     clear(body);
@@ -108,10 +133,12 @@
     }
   }
 
+  // ==== Binding Event (DOM Ready) ====
   document.addEventListener("DOMContentLoaded", () => {
     load();
 
-    // Event delegation untuk tombol ubah status aktif/non-aktif admin lain
+    // Handler klik tabel (event delegation): toggle status admin lain
+    // @param {MouseEvent} e
     document.getElementById("admins-table-body")?.addEventListener("click", async (e) => {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
@@ -155,6 +182,7 @@
       }
     });
 
+    // Input pencarian & perubahan filter status memicu filter ulang client-side
     document.getElementById("admin-search")?.addEventListener("input", applyFilter);
     document.getElementById("admin-status-filter")?.addEventListener("change", applyFilter);
   });

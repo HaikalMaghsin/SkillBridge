@@ -1,10 +1,25 @@
 <?php
-// includes/layouts/public_footer.php
-// Footer Publik untuk Landing Page & Halaman Publik
+// @frontend-doc
+// =============================================================================
+// public_footer.php — footer publik untuk landing page & halaman publik
+// =============================================================================
+// Deskripsi : Menutup halaman publik dengan footer berisi brand SkillBridge,
+//             tautan navigasi platform, learning resources, dan baris legal.
+//             Dipakai di landing page (index.php) serta halaman publik lain
+//             yang memakai layout publik.
+// Role      : public
+// Dipanggil  : include layout publik (mis. index.php) setelah konten utama
+// Bergantung : includes/config/app.php (fungsi e() & base_url()) | -
+// Catatan   : Hanya markup statis; tiap URL dibangun via base_url() lalu
+//             di-escape dengan e(). Tidak ada JS/PHP tambahan.
+// =============================================================================
 require_once __DIR__ . '/../config/app.php';
 ?>
+<!-- ==== Footer Publik ==== -->
 <footer class="lp-footer">
+  <!-- ==== Baris Navigasi Footer ==== -->
   <div class="lp-footer-nav">
+    <!-- ==== Brand & Deskripsi ==== -->
     <div class="lp-footer-brand">
       <div class="navbar-brand">
         <span class="navbar-logo" aria-hidden="true">S</span>
@@ -19,7 +34,9 @@ require_once __DIR__ . '/../config/app.php';
       </p>
     </div>
 
+    <!-- ==== Grup Tautan Footer ==== -->
     <nav class="lp-footer-groups" aria-label="Footer">
+      <!-- ==== Grup: Platform ==== -->
       <div class="lp-footer-group">
         <h3>Platform</h3>
         <a href="<?= e(base_url('index.php#main')) ?>">Home</a>
@@ -28,6 +45,7 @@ require_once __DIR__ . '/../config/app.php';
         <a href="<?= e(base_url('mahasiswa/career.php')) ?>">Career Opportunities</a>
       </div>
 
+      <!-- ==== Grup: Learning resources ==== -->
       <div class="lp-footer-group">
         <h3>Learning resources</h3>
         <a href="<?= e(base_url('index.php#insights')) ?>">Resources</a>
@@ -36,6 +54,7 @@ require_once __DIR__ . '/../config/app.php';
         <a href="<?= e(base_url('mahasiswa/career.php')) ?>">Career direction</a>
       </div>
 
+      <!-- ==== Grup: SkillBridge ==== -->
       <div class="lp-footer-group">
         <h3>SkillBridge</h3>
         <a href="<?= e(base_url('index.php#how-title')) ?>">About</a>
@@ -44,6 +63,7 @@ require_once __DIR__ . '/../config/app.php';
     </nav>
   </div>
 
+  <!-- ==== Baris Legal (copyright & tagline) ==== -->
   <div class="lp-footer-legal">
     <span>© 2026 SkillBridge. All rights reserved.</span>
     <span>Keep growing. Keep moving forward.</span>

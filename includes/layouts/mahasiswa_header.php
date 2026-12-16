@@ -1,9 +1,22 @@
 <?php
-// includes/layouts/mahasiswa_header.php
-// Top Navigation Bar Pill Mahasiswa
+// @frontend-doc
+// =============================================================================
+// mahasiswa_header.php — Navbar atas (top navigation bar) area mahasiswa
+// =============================================================================
+// Deskripsi : Header navigasi utama halaman mahasiswa; menampilkan brand, menu
+//             navigasi atas, profil user (nama/email/avatar) dan tombol logout.
+//             Dipakai di semua halaman role mahasiswa.
+// Role      : mahasiswa
+// Dipanggil  : di-include oleh halaman mahasiswa (mahasiswa/*.php)
+// Bergantung : includes/config/app.php, includes/config/r2.php,
+//              helper e(), base_url(), current_user(), r2_display_url(),
+//              CSS class .navbar* (public/css)
+// Catatan   : $nav_active (string) menentukan menu aktif; $user dari current_user().
+// =============================================================================
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/r2.php';
 
+// ==== Persiapan Data Navigasi ====
 // Ambil data user login & daftar menu navigasi atas mahasiswa
 $nav_active = $nav_active ?? '';
 $user = current_user() ?? [];
@@ -17,6 +30,7 @@ $nav_items = [
     'profile'   => ['label' => 'Profile', 'href' => 'profile.php'],
 ];
 ?>
+<!-- ==== Navbar Brand ==== -->
 <header class="navbar">
   <a class="navbar-brand" href="<?= e(base_url('index.php')) ?>" aria-label="SkillBridge home">
     <div class="navbar-logo">S</div>
@@ -26,13 +40,14 @@ $nav_items = [
     </div>
   </a>
 
-  <!-- Mobile Hamburger Toggle -->
+  <!-- ==== Mobile Hamburger Toggle ==== -->
   <button type="button" class="navbar-toggle" aria-label="Buka menu navigasi" aria-expanded="false">
     <span class="navbar-toggle-bar"></span>
     <span class="navbar-toggle-bar"></span>
     <span class="navbar-toggle-bar"></span>
   </button>
 
+  <!-- ==== Menu Navigasi Atas ==== -->
   <div class="navbar-nav">
     <?php foreach ($nav_items as $key => $item): ?>
       <a class="nav-item <?= $nav_active === $key ? 'active' : '' ?>"
@@ -43,6 +58,7 @@ $nav_items = [
     <?php endforeach; ?>
   </div>
 
+  <!-- ==== Profil User & Tombol Logout ==== -->
   <div class="navbar-profile" style="position: relative;">
     <a href="<?= e(base_url('mahasiswa/profile.php')) ?>" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 12px;">
       <div class="navbar-profile-text">

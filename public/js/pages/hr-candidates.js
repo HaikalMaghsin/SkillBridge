@@ -1,11 +1,26 @@
-// hr-candidates.js - HR Candidates Management with Grid + Modal Detail
+// @frontend-doc
+// =============================================================================
+// hr-candidates.js — Manajemen kandidat HR: grid kartu + modal detail & keputusan
+// =============================================================================
+// Deskripsi : Mengelola daftar pelamar pada halaman rekrutmen HR: memuat kandidat dari API,
+//             filter status & pencarian teks, serta modal detail berisi profil, skill,
+//             dan form keputusan (Shortlist / Interview / Accepted / Rejected).
+// Role      : hr
+// Dipanggil  : halaman HR (include layout HR / hr/candidates.php) via script tag
+// Bergantung : UI (public/js/ui.js), window.APP_BASE_URL, endpoint /api/hr/candidates.php
+// Catatan   : Butuh elemen DOM spesifik (status-filter, candidates-grid, empty-state,
+//             candidate-detail-modal, hr-decision-form-panel) dan meta[name="csrf-token"]
+//             untuk submit keputusan. Baca query param ?vacancy_id dan ?status saat init.
+// =============================================================================
 
 (async () => {
+  // ==== State & Konfigurasi Global ====
   const { el, clear } = UI;
 
-  let allCandidates = [];
-  let currentCandidate = null;
+  let allCandidates = [];      // cache seluruh kandidat untuk pencarian client-side
+  let currentCandidate = null; // kandidat yang sedang dibuka di modal
 
+  // Peta warna & label badge status pipeline kandidat (key = nilai status dari API)
   // Status configuration
   const statusConfig = {
     'New': { color: 'var(--primary)', bg: 'var(--tint-blue)', label: 'Baru Masuk' },
@@ -15,6 +30,7 @@
     'Rejected': { color: 'var(--danger, #dc2626)', bg: 'var(--tint-red, #fef2f2)', label: 'Ditolak' }
   };
 
+  // Peta warna & label badge tier kecocokan skill (1=Sangat Sesuai, 2=Intern, 3=Perlu Pengembangan)
   const tierConfig = {
     1: { color: 'var(--success)', bg: 'var(--tint-green)', label: 'Sangat Sesuai' },
     2: { color: 'var(--warning, #ca8a04)', bg: 'var(--tint-yellow, #fefce8)', label: 'Cocok Magang/Intern' },
@@ -209,6 +225,7 @@
     ]);
   }
 
+  // ==== Modal Detail & Keputusan Kandidat ====
   // Buka modal detail kandidat dan tampilkan ringkasan profil, skill, serta aksi keputusan
   function openCandidateModal(candidate) {
     currentCandidate = candidate;
@@ -409,6 +426,7 @@
     }
   }
 
+  // ==== Sub-form Keputusan (Shortlist / Interview / Accept / Reject) ====
   // Tampilkan sub-form terstruktur sesuai status keputusan HR yang dipilih
   function openDecisionSubForm(targetStatus, candidate) {
     const panel = document.getElementById('hr-decision-form-panel');
@@ -430,6 +448,8 @@
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  // Bangun sub-form keputusan Shortlisted (alasan + estimasi tahap lanjut) ke dalam panel
+  // Param: container (elemen target), candidate (data kandidat aktif)
   function renderShortlistSubForm(container, candidate) {
     const errorEl = el("p", { class: "field-error", style: "display: none; color: #dc2626; font-size: 13px; margin-top: 8px;" });
 
@@ -504,6 +524,9 @@
     );
   }
 
+  // Bangun sub-form keputusan Interview: metode (online/offline), jadwal, pewawancara,
+  // detail meeting/alamat, dan pesan persiapan; toggle field mengikuti mode & pembuat link
+  // Param: container (elemen target), candidate (data kandidat aktif)
   function renderInterviewSubForm(container, candidate) {
     const errorEl = el("p", { class: "field-error", style: "display: none; color: #dc2626; font-size: 13px; margin-top: 8px;" });
 
@@ -743,6 +766,8 @@
     );
   }
 
+  // Bangun sub-form keputusan Accepted: pesan offering, tanggal mulai onboarding, kontak HR
+  // Param: container (elemen target), candidate (data kandidat aktif)
   function renderAcceptedSubForm(container, candidate) {
     const errorEl = el("p", { class: "field-error", style: "display: none; color: #dc2626; font-size: 13px; margin-top: 8px;" });
 
@@ -833,6 +858,8 @@
     );
   }
 
+  // Bangun sub-form keputusan Rejected: pilih kategori alasan + pesan evaluasi konstruktif
+  // Param: container (elemen target), candidate (data kandidat aktif)
   function renderRejectedSubForm(container, candidate) {
     const errorEl = el("p", { class: "field-error", style: "display: none; color: #dc2626; font-size: 13px; margin-top: 8px;" });
 
@@ -964,6 +991,8 @@
     }
   }
 
+  // Format timestamp ISO menjadi teks relatif Indonesia (mis. "5 menit lalu")
+  // Param: dateStr (string tanggal ISO); Return: string kosong bila dateStr falsy
   function formatRelativeTime(dateStr) {
     if (!dateStr) return '';
     const date = new Date(dateStr);

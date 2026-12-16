@@ -1,13 +1,26 @@
 <?php
-// public/hr/settings.php
-// Halaman Pengaturan Akun HR, Profil Perusahaan & Notifikasi Email · SkillBridge
+// @frontend-doc
+// =============================================================================
+// settings.php — Halaman pengaturan akun recruiter HR (profil, email, keamanan, API)
+// =============================================================================
+// Deskripsi : Halaman pengaturan mandiri role HR dengan 4 tab: profil perusahaan &
+//             akun recruiter, preferensi notifikasi email, keamanan/password, dan integrasi API.
+// Role      : hr
+// Dipanggil  : akses langsung route /hr/settings.php (menu sidebar HR)
+// Bergantung : includes/auth/auth.php, includes/config/r2.php, includes/layouts/head.php,
+//              hr_sidebar.php, hr_header.php, hr_footer.php, public/js/pages/recruiter-settings.js
+// Catatan   : Data perusahaan dari current_user_company(); logo/avatar memakai r2_display_url().
+//             Submit form & upload ditangani recruiter-settings.js (endpoint API terpisah).
+// =============================================================================
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/config/r2.php';
 
 // Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
-// Konfigurasi layout & script pengaturan HR (recruiter-settings.js)
+// ==== Konfigurasi Halaman & Layout ====
+// Variabel yang dibaca layout (head/sidebar/header/footer): judul, role, prefix path,
+// penanda halaman aktif sidebar, kelas & atribut body, serta script halaman.
 $user = current_user() ?? [];
 $page_title = 'Pengaturan Akun Recruiter · SkillBridge';
 $role = 'hr';
@@ -26,6 +39,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
       <?php require_once __DIR__ . '/../../includes/layouts/hr_header.php'; ?>
 
       <main class="rec-page-content">
+        <!-- ==== Judul Halaman & Breadcrumb ==== -->
         <div>
           <div class="rec-page-context">
             <p class="rec-breadcrumb">A &ndash; RECRUITER / PENGATURAN SISTEM</p>
@@ -38,6 +52,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           <p class="rec-page-desc">Kelola profil perusahaan, logo, data akun recruiter, preferensi email notifikasi, serta keamanan kata sandi Anda.</p>
         </div>
 
+        <!-- ==== Navigasi Tab Pengaturan ==== -->
         <div class="rec-tabs" role="tablist" aria-label="Pengaturan">
           <button type="button" class="rec-tab active" data-tab="company" role="tab" aria-selected="true">Profil Perusahaan &amp; Akun</button>
           <button type="button" class="rec-tab" data-tab="email" role="tab" aria-selected="false">Notifikasi Email</button>
@@ -46,6 +61,9 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
         </div>
 
         <?php
+        // ==== Persiapan Data Perusahaan & User ====
+        // Ambil data perusahaan (nama, industri, website, deskripsi, logo) dan avatar user.
+        // Nilai fallback dipakai bila data perusahaan belum tersedia di sesi.
         $currComp = function_exists('current_user_company') ? current_user_company() : null;
         $compName = $currComp['name'] ?? ($user['company_name'] ?? 'Perusahaan Mitra');
         $compIndustry = $currComp['industry'] ?? '';
@@ -180,6 +198,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
             </div>
 
             <form id="form-email-preferences" style="display: grid; gap: 18px; margin-top: 16px;">
+              <!-- Tiap baris: checkbox preferensi + label penjelasan notifikasi -->
               <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
                 <input type="checkbox" id="pref-new-applicant" name="notify_new_applicant" checked style="width: 18px; height: 18px; margin-top: 2px; cursor: pointer;" />
                 <label for="pref-new-applicant" style="margin: 0; cursor: pointer;">
@@ -319,6 +338,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 10px;">
+              <!-- Kartu ringkas status autentikasi, peran akun, dan enkripsi (statis) -->
               <div style="padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
                 <p style="font-size: 12px; color: #64748b; margin: 0 0 4px 0; text-transform: uppercase; font-weight: 600;">Status Autentikasi</p>
                 <p style="font-size: 14px; color: #16a34a; font-weight: 700; margin: 0;">Sesi Aktif &amp; Terverifikasi</p>
@@ -347,6 +367,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
               <span class="rec-badge-verified">Developer API</span>
             </div>
 
+            <!-- Kartu Kunci API: generate key dari nama perusahaan + salt, tombol salin via clipboard -->
             <div style="padding: 16px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; margin-top: 14px;">
               <p style="margin: 0 0 8px 0; font-size: 14px; font-weight: 600; color: #1e293b;">Kunci API Perusahaan</p>
               <div style="display: flex; gap: 8px; align-items: center;">
@@ -360,7 +381,11 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 
       </main>
 
+    <!-- ==== Script Inline: Toggle Visibilitas Password ==== -->
     <script>
+      // togglePasswordVisibility — tampilkan/sembunyikan isi input password.
+      // Param: inputId (id input fallback), btn (tombol toggle; input dicari di .password-input-wrap).
+      // Return: tidak ada; mengubah tipe input, ikon mata, dan atribut aria tombol.
       function togglePasswordVisibility(inputId, btn) {
         var input = null;
         if (btn && btn.closest) {

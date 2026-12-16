@@ -1,8 +1,21 @@
 <?php
-// public/hr/candidate.php
-// Halaman Detail Profil Publik Kandidat (Read-Only) · SkillBridge
+// @frontend-doc
+// =============================================================================
+// candidate.php — Detail profil publik kandidat (read-only) untuk HR
+// =============================================================================
+// Deskripsi : Menampilkan profil kandidat (nama, target role, email), daftar skill
+//             confirmed, dan evidence. Data diisi via JS recruiter-candidate.js.
+//             Halaman tidak melakukan query DB sendiri; seluruh data diambil dari API.
+// Role      : hr
+// Dipanggil  : route langsung /hr/candidate.php?id=<user_id> (link dari candidates.php)
+// Bergantung : includes/auth/auth.php, includes/layouts/{head,hr_sidebar,hr_header,hr_footer}.php,
+//              public/js/pages/recruiter-candidate.js, CSS rec-* (recruiter dashboard)
+// Catatan   : Akses baca saja; ID kandidat dibaca JS dari query string. Elemen target
+//             ber-id cand-* wajib ada agar JS dapat merender hasil fetch.
+// =============================================================================
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
+// ==== Proteksi & Konfigurasi Halaman ====
 // Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
@@ -25,6 +38,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
       <?php require_once __DIR__ . '/../../includes/layouts/hr_header.php'; ?>
 
       <main class="rec-page-content">
+        <!-- ==== Judul Halaman & Breadcrumb ==== -->
         <div>
           <div class="rec-page-context">
             <p class="rec-breadcrumb">A &ndash; RECRUITER / DETAIL KANDIDAT</p>
@@ -37,6 +51,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           <p class="rec-page-desc">Profil publik, skill confirmed, dan evidence kandidat. Akses HR bersifat baca saja.</p>
         </div>
 
+        <!-- ==== Kartu Profil Kandidat (nama, target role, email, avatar) ==== -->
         <section class="rec-card">
           <div class="rec-card-head">
             <div>
@@ -64,6 +79,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           </div>
         </section>
 
+        <!-- ==== Kartu Skill Confirmed (diisi JS ke #cand-skills) ==== -->
         <section class="rec-card">
           <div class="rec-card-head">
             <div>
@@ -74,6 +90,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           <div class="rec-cell rec-cell--wrap" id="cand-skills"></div>
         </section>
 
+        <!-- ==== Kartu Evidence (tabel judul/tipe/tautan, diisi JS ke #cand-evidence) ==== -->
         <section class="rec-card">
           <div class="rec-card-head">
             <div>
@@ -98,4 +115,5 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
         </section>
       </main>
 
+<!-- ==== Footer Layout (menutup workspace + memuat script halaman) ==== -->
 <?php require_once __DIR__ . '/../../includes/layouts/hr_footer.php'; ?>

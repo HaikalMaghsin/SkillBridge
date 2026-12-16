@@ -1,8 +1,24 @@
-﻿// skills.js - My Skills page
+﻿// @frontend-doc
+// =============================================================================
+// skills.js — Halaman My Skills mahasiswa: daftar skill, bukti, dan skill gap
+// =============================================================================
+// Deskripsi : Mengisi kartu target karier, ringkasan bukti, daftar skill milik
+//             mahasiswa, serta saran skill gap. Menyediakan modal tambah skill
+//             (dari katalog atau kustom) dan modal detail keterampilan beserta
+//             bukti pendukung (triangulasi kompetensi).
+// Role      : mahasiswa
+// Dipanggil  : public/mahasiswa/skills.php (include layout mahasiswa)
+// Bergantung : public/js/ui.js (UI), public/js/api.js (API), CSS badge & skill-avatar
+// Catatan   : Data awal dimuat paralel: getCareers, getSkillCatalog, getSkillGap,
+//             getEvidence, getMySkills, getTargetCareer. Aksi tulis (tambah/hapus
+//             skill) memicu reload halaman agar badge & daftar ikut terbarui.
+// =============================================================================
 
+// IIFE async: seluruh logika halaman dijalankan sekali setelah script dimuat.
 (async () => {
   const { el } = UI;
 
+  // ==== Konstanta Ikon Kategori ====
   // Ikon per kategori (jalur geometris sederhana, bukan logo merek).
   const CATEGORY_ICONS = {
     Programming: `<path d="M8 6 3 12l5 6M16 6l5 6-5 6"/>`,
@@ -16,12 +32,19 @@
   const CATEGORY_ICON_FALLBACK = `<path d="M4 6h16M4 12h16M4 18h10"/>`;
 
   // Ikon kategori sebagai SVG inline string.
+  // @param {string} category - nama kategori skill (Programming, Database, dst)
+  // @returns {string} markup <svg> siap pakai, fallback bila kategori tak dikenal
   function categoryIconSvg(category) {
     const path = CATEGORY_ICONS[category] || CATEGORY_ICON_FALLBACK;
     return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
   }
 
   // Tile ikon skill: biru di daftar utama, pink saat terpilih di picker.
+  // @param {Object} skill - objek skill (dibaca field category-nya)
+  // @param {Object} [opts] - opsi tampilan
+  // @param {number} [opts.size=44] - ukuran sisi tile (px)
+  // @param {string} [opts.variant="primary"] - varian warna: primary | accent
+  // @returns {HTMLElement} elemen tile berisi ikon kategori
   function skillAvatar(skill, { size = 44, variant = "primary" } = {}) {
     return el("div", {
       class: `skill-avatar-tile skill-avatar-tile-${variant}`,
@@ -29,6 +52,7 @@
       innerHTML: categoryIconSvg(skill.category),
     });
   }
+  // ==== Muat Data Awal ====
   let careers, catalog, gap, evidence, mine, targetId;
 
   try {
@@ -55,17 +79,21 @@
 
   const target = careers.find((c) => c.id === targetId) || careers[0] || { name: 'No Career Selected', description: 'Please set your target career in Profile.' };
 
+  // ==== Render Kartu & Daftar ke DOM ====
   // Card: Target Career
   document.getElementById("card-target").append(
     el("h2", { style: "font-size: 36px; font-weight: 700; line-height: 1.1; color: var(--text-primary)", text: target.name }),
     el("p", { style: "font-size: 15px; line-height: 1.45; color: var(--text-muted); margin-top: 12px", text: target.description })
   );
 
+  // Badge ringkasan: jumlah skill berlabel Strong.
   // Skills Summary - badge count
   const strongCount = mine.filter((s) => s.label === "Strong").length;
   document.getElementById("badge-strong").textContent = `${strongCount} strong`;
 
-  // Skills List
+  // Skills List: gabungkan skill mahasiswa (mine) dengan metadata katalog; skill
+  // tanpa padanan katalog dilewati agar tidak merender baris kosong. Jika kosong,
+  // tampilkan pesan ajakan menambah skill.
   const listEl = document.getElementById("skills-list");
   if (mine.length === 0) {
     listEl.append(el("p", { style: "color: var(--text-muted); font-size: 15px", text: "No skills added yet. Use the Add skill button to start building your profile." }));
@@ -79,13 +107,14 @@
     listEl.append(el("div", { style: "display: grid; gap: 16px" }, skillRows));
   }
 
-  // Card: Evidence Summary
+  // Card: Evidence Summary — total bukti pendukung yang sudah diunggah mahasiswa.
   document.getElementById("card-evidence").append(
     el("h2", { style: "font-size: 36px; font-weight: 700; line-height: 1.1; color: var(--text-primary)", text: `${evidence.length} evidence items` }),
     el("p", { style: "font-size: 15px; line-height: 1.45; color: var(--text-muted); margin-top: 12px", text: "You already have a solid foundation of work examples, case studies, and project outcomes." })
   );
 
-  // Card: Skill Gap
+  // Card: Skill Gap — tampilkan maksimal 3 saran skill yang belum dimiliki,
+  // atau pesan "All covered" bila semua skill target sudah terpenuhi.
   const gapEl = document.getElementById("card-gap");
   if (gap.explore.length === 0) {
     gapEl.append(
@@ -105,6 +134,8 @@
     gapEl.append(gapList);
   }
 
+  // ==== Handler Tombol & Modal ====
+  // Handler tombol Add skill: bersihkan overlay nyangkut lalu buka modal tambah.
   // Add skill button handler
   document.getElementById("btn-add-skill").addEventListener("click", () => {
     // Safety: Remove any stuck overlays first
@@ -113,15 +144,19 @@
   });
 
   // Buka modal tambah skill: pilih dari katalog master atau buat skill kustom baru
+  // @returns {Promise<void>}
   async function showAddSkillModal() {
+    // Muat ulang katalog & skill milik user agar daftar pilihan selalu mutakhir.
     const catalog = await API.getSkillCatalog();
     const mySkills = await API.getMySkills();
     const mine = new Set(mySkills.map((s) => s.skill_id));
     const available = catalog.filter((s) => !mine.has(s.id));
 
+    // Radio pemilih mode: "existing" (dari katalog) atau "new" (skill kustom).
     const modeExisting = el("input", { type: "radio", id: "mode-existing", name: "mode", value: "existing", checked: true });
     const modeNew = el("input", { type: "radio", id: "mode-new", name: "mode", value: "new" });
 
+    // ==== Picker Skill (mode katalog) ====
     // Search + skill picker
     const searchInput = el("input", {
       type: "text",
@@ -133,6 +168,9 @@
     const pickerList = el("div", { class: "skill-picker-list", role: "listbox", "aria-label": "Skills" });
     let selectedSkillId = null;
 
+    // Render daftar opsi skill ke picker; tiap opsi bisa diklik atau dipilih
+    // via keyboard (Enter/Space).
+    // @param {Array<Object>} skills - daftar skill yang ditampilkan
     function renderSkillOptions(skills) {
       UI.clear(pickerList);
       if (skills.length === 0) {
@@ -165,6 +203,8 @@
       });
     }
 
+    // Tandai satu skill terpilih di picker; sinkronkan kelas visual & aria-selected.
+    // @param {number} id - id skill yang dipilih
     function selectSkill(id) {
       selectedSkillId = id;
       pickerList.querySelectorAll(".skill-option").forEach((opt) => {
@@ -175,6 +215,7 @@
       errorEl.style.display = "none";
     }
 
+    // Filter daftar skill berdasarkan kata kunci (nama atau kategori).
     searchInput.addEventListener("input", (e) => {
       const query = e.target.value.toLowerCase();
       const filtered = available.filter((s) =>
@@ -185,12 +226,14 @@
 
     renderSkillOptions(available);
 
+    // ==== Field Form (katalog vs kustom) ====
     const selectField = el("div", { class: "field", id: "field-select" }, [
       el("label", { text: "Select skill from catalog" }),
       searchInput,
       pickerList,
     ]);
 
+    // Field skill kustom: nama bebas + pilihan kategori.
     const newFields = el("div", { id: "field-new", style: "display: none; gap: 16px" }, [
       el("div", { class: "field" }, [
         el("label", { for: "skill-name", text: "Skill name" }),
@@ -209,8 +252,10 @@
       ]),
     ]);
 
+    // Penampung pesan error validasi di dalam modal.
     const errorEl = el("p", { class: "field-error", style: "display: none" });
 
+    // Tampilkan field sesuai mode terpilih & reset pilihan skill sebelumnya.
     function toggleMode() {
       const mode = document.querySelector('input[name="mode"]:checked').value;
       selectField.style.display = mode === "existing" ? "" : "none";
@@ -235,6 +280,9 @@
         errorEl,
       ],
       submitLabel: "Add",
+      // Validasi & simpan: mode katalog tambah skill langsung; mode kustom
+      // membuat entri katalog lalu menautkannya. Reload halaman setelah sukses.
+      // @returns {Promise<boolean>} false menahan modal tetap terbuka saat invalid
       onSubmit: async (close, form) => {
         errorEl.style.display = "none";
         const mode = form.querySelector('input[name="mode"]:checked').value;
@@ -272,7 +320,12 @@
     });
   }
 
-  // Render kartu satu skill beserta jumlah bukti pendukung & badge Strong/Growing
+  // ==== Render Baris Skill ====
+  // Render kartu satu skill beserta jumlah bukti pendukung & badge Strong/Growing.
+  // @param {Object} skill - objek skill dari katalog (name, category)
+  // @param {number} evidenceCount - jumlah bukti pendukung tertaut
+  // @param {string} label - status skill: "Strong" | "Growing"
+  // @returns {HTMLElement} baris skill, klik membuka modal detail
   function renderSkillRow(skill, evidenceCount, label) {
     const badgeClass = label === "Strong" ? "badge-strong" : "badge-growing";
 
@@ -306,6 +359,8 @@
   }
 
   // Render item saran skill dari gap analisis (klik langsung menambahkan ke profil)
+  // @param {Object} skill - skill target yang belum dimiliki
+  // @returns {HTMLElement} baris saran; klik memanggil API.addSkill lalu reload
   function renderGapItem(skill) {
     const row = el("div", {
       style: "display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s",
@@ -332,7 +387,11 @@
     return row;
   }
 
-  // Modal Detail Keterampilan & Bukti Pendukung (Triangulasi Kompetensi)
+  // ==== Modal Detail Keterampilan & Bukti Pendukung (Triangulasi Kompetensi) ====
+  // Ambil data skill user dan semua evidence, tentukan status Strong/Growing
+  // berdasarkan aturan triangulasi, lalu tampilkan modal detail + bukti terkait.
+  // @param {Object} skill - objek skill (id, name, category)
+  // @returns {Promise<void>}
   async function showEditSkillModal(skill) {
     let mySkills = [];
     let allEvidence = [];
@@ -346,7 +405,8 @@
       allEvidence = [];
     }
 
-    // Ambil detail keahlian aktif beserta bukti pendukung yang sudah ditautkan
+    // Ambil detail keahlian aktif beserta bukti pendukung yang sudah ditautkan.
+    // Fallback default "Growing" bila skill belum ada di profil user.
     const currentSkill = mySkills.find((s) => s.skill_id === skill.id) || {
       label: "Growing",
       evidence_count: 0,
@@ -355,6 +415,8 @@
       linked_evidence: []
     };
 
+    // Fallback bila backend belum mengirim linked_evidence: turunkan dari daftar
+    // evidence yang punya skill_ids berisi id skill ini.
     let linkedEv = currentSkill.linked_evidence || [];
     if (linkedEv.length === 0 && allEvidence.length > 0) {
       linkedEv = allEvidence
@@ -368,13 +430,15 @@
         }));
     }
 
+    // Status skill dihitung sekali dari label backend dan jumlah bukti tertaut.
     const isStrong = currentSkill.label === "Strong";
     const count = linkedEv.length;
 
-    // Badge status
+    // Badge status: Strong (hijau) atau Growing (kuning).
     const statusBadgeClass = isStrong ? "badge-strong" : "badge-growing";
 
-    // Header info modal
+    // ==== Header Info Modal ====
+    // Header info modal: avatar + nama + kategori skill + badge status.
     const headerInfo = el("div", {
       style: "display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);"
     }, [
@@ -392,7 +456,8 @@
       })
     ]);
 
-    // Kotak Penjelasan Syarat Triangulasi
+    // ==== Penjelasan Syarat Triangulasi ====
+    // Kotak Penjelasan Syarat Triangulasi — teks saran sesuai jumlah bukti tertaut.
     let explanationText = "";
     if (isStrong) {
       explanationText = "Keahlian ini telah terverifikasi Strong melalui triangulasi bukti kompetensi yang beragam (didukung minimal 2 bukti dari kategori sumber berbeda atau karya nyata).";
@@ -407,6 +472,7 @@
       }
     }
 
+    // Kartu penjelasan: warna hijau bila Strong, kuning bila masih Growing.
     const statusCard = el("div", {
       style: `padding: 14px 16px; border-radius: 10px; font-size: 13px; line-height: 1.5; ${
         isStrong
@@ -420,7 +486,8 @@
       el("p", { style: "margin: 0", text: explanationText })
     ]);
 
-    // Daftar Bukti Pendukung Terkait (Linked Evidence)
+    // ==== Daftar Bukti Pendukung Terkait ====
+    // Daftar Bukti Pendukung Terkait (Linked Evidence) — label kategori sumber.
     const typeLabels = {
       cv: "CV",
       project: "Proyek",
@@ -430,6 +497,7 @@
       assessment: "Asesmen"
     };
 
+    // Wadah kartu bukti; kosong -> tampilkan placeholder ajakan tambah bukti.
     const evidenceContainer = el("div", { style: "display: grid; gap: 10px;" });
 
     if (linkedEv.length === 0) {
@@ -442,6 +510,7 @@
         ])
       );
     } else {
+      // Satu kartu bukti: label tipe sumber, judul, level, tautan file (bila ada).
       linkedEv.forEach((ev) => {
         const typeLabel = typeLabels[ev.source_type] || (ev.source_type ? ev.source_type.toUpperCase() : "BUKTI");
         const levelText = ev.level ? ev.level.charAt(0).toUpperCase() + ev.level.slice(1) : "Menengah";
@@ -478,6 +547,7 @@
       });
     }
 
+    // Bagian bukti: judul + jumlah bukti + wadah kartu bukti.
     const evidenceSection = el("div", {}, [
       el("div", { style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;" }, [
         el("label", { style: "font-size: 14px; font-weight: 700; color: var(--text-primary);", text: "Bukti Pendukung Terkait" }),
@@ -486,6 +556,7 @@
       evidenceContainer
     ]);
 
+    // Tampilkan modal detail skill dengan footer khusus (hapus, tambah bukti, tutup).
     UI.modal({
       title: "Detail Keterampilan & Bukti Pendukung",
       body: [
@@ -493,7 +564,11 @@
         statusCard,
         evidenceSection
       ],
+      // Footer modal: tombol hapus skill, tautan ke halaman Evidence, dan tutup.
+      // @param {Function} close - callback menutup modal
+      // @returns {Array<HTMLElement>} daftar tombol footer
       footer: (close) => {
+        // Hapus skill dari profil (dengan konfirmasi), lalu reload halaman.
         const deleteBtn = el("button", {
           type: "button",
           class: "btn btn-danger",

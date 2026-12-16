@@ -1,5 +1,19 @@
-/* ============ Admin SkillBridge — Owner Console ============ */
-/* Layout + komponen admin. Warna & radius memakai token :root dari style.css. */
+/* @frontend-doc
+   =============================================================================
+   admin.css — Owner Console admin SkillBridge (layout + komponen panel admin)
+   =============================================================================
+   Deskripsi : Stylesheet panel admin: sidebar, header, kartu statistik, tabel data,
+               badge, toolbar, dan aturan responsive off-canvas. Dipakai semua
+               halaman admin/owner (dashboard, manajemen user, dsb).
+   Role      : admin
+   Dipanggil : include layout admin (includes/layouts/*) via <link> ke public/css/admin.css
+   Bergantung: public/css/style.css — token :root (--surface, --primary, --border, --bg,
+               --tint-*, --text-*, --row-hover, --nav-hover, --badge-border)
+   Catatan   : Breakpoint 1279px / 1023px / 767px. Di bawah 1024px sidebar menjadi
+               off-canvas drawer (kelas .is-open, dipicu tombol .sidebar-toggle).
+               Beberapa kelas dipakai lintas halaman admin.
+   =============================================================================
+*/
 
 /* ---- tokens admin: alias ke palet style.css ---- */
 :root {
@@ -18,6 +32,7 @@
 }
 
 /* ---- layout root ---- */
+/* Body halaman admin: background token, tinggi penuh, font dasar 15px. */
 .admin-body {
   background: var(--admin-bg);
   min-height: 100vh;
@@ -41,6 +56,7 @@
   z-index: 30;
 }
 
+/* Brand sidebar: mark + nama aplikasi + label tipe console. */
 .admin-brand {
   display: flex;
   align-items: center;
@@ -48,6 +64,7 @@
   padding-left: 8px;
 }
 
+/* Kotak logo brand: persegi radius 12px, latar primary, huruf putih. */
 .admin-brand-mark {
   width: 42px;
   height: 42px;
@@ -61,6 +78,7 @@
   flex-shrink: 0;
 }
 
+/* Kolom teks brand (nama + tipe) di samping mark. */
 .admin-brand-copy {
   display: flex;
   flex-direction: column;
@@ -68,12 +86,14 @@
   line-height: 1;
 }
 
+/* Nama aplikasi di sidebar. */
 .admin-brand-name {
   font-size: 20px;
   font-weight: 800;
   color: var(--text-primary);
 }
 
+/* Label tipe console (uppercase kecil) di bawah nama brand. */
 .admin-brand-type {
   font-size: 11px;
   font-weight: 500;
@@ -82,12 +102,14 @@
 }
 
 /* nav */
+/* Wadah navigasi sidebar; tiap kategori adalah grup <details> yang bisa dilipat. */
 .admin-nav {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
+/* Satu grup kategori; [open] mengatur rotasi chevron. */
 .admin-nav-group {
   display: flex;
   flex-direction: column;
@@ -110,19 +132,23 @@
   transition: background-color 0.18s ease;
 }
 
+/* Sembunyikan marker default <details> di WebKit. */
 .admin-nav-group-head::-webkit-details-marker {
   display: none;
 }
 
+/* Sorot kepala kategori saat hover. */
 .admin-nav-group-head:hover {
   background: var(--admin-nav-head-hover);
 }
 
+/* Cincin fokus keyboard pada kepala kategori. */
 .admin-nav-group-head:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
+/* Ikon kategori berwarna primary di kepala grup. */
 .admin-nav-cat-icon {
   width: 18px;
   height: 18px;
@@ -130,22 +156,26 @@
   color: var(--primary);
 }
 
+/* Judul kategori mengisi ruang sisa di antara ikon dan chevron. */
 .admin-nav-group-title {
   flex: 1;
   text-align: left;
 }
 
+/* Chevron lipat/tutup grup. */
 .admin-nav-chevron {
   flex-shrink: 0;
   color: var(--text-light);
   transition: transform 0.2s ease, color 0.2s ease;
 }
 
+/* Grup terbuka: chevron berputar 90 derajat dan berwarna primary. */
 .admin-nav-group[open] .admin-nav-chevron {
   transform: rotate(90deg);
   color: var(--primary);
 }
 
+/* Daftar item dalam grup; indentasi 20px agar terlihat sebagai anak. */
 .admin-nav-group-body {
   display: flex;
   flex-direction: column;
@@ -154,6 +184,7 @@
 }
 
 /* item dengan rail vertikal + dot */
+/* Item tautan dalam grup; .active menandai halaman yang sedang dibuka. */
 .admin-nav-item {
   position: relative;
   height: 38px;
@@ -169,17 +200,20 @@
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
+/* Hover item nav. */
 .admin-nav-item:hover {
   background: var(--admin-nav-head-hover);
   color: var(--text-primary);
 }
 
+/* Halaman aktif: latar tint indigo, teks primary, tebal. */
 .admin-nav-item.active {
   background: var(--tint-indigo);
   color: var(--primary);
   font-weight: 600;
 }
 
+/* Pengisi ruang agar footer sidebar tetap di bawah. */
 .admin-sidebar-spacer {
   flex: 1;
   min-height: 40px;
@@ -195,6 +229,7 @@
   gap: 8px;
 }
 
+/* Baris judul kartu konteks owner: ikon + label. */
 .admin-owner-context-head {
   display: flex;
   align-items: center;
@@ -204,6 +239,7 @@
   font-weight: 700;
 }
 
+/* Paragraf penjelasan (anak terakhir) kartu konteks owner. */
 .admin-owner-context p:last-child {
   font-size: 11px;
   line-height: 1.5;
@@ -221,17 +257,20 @@
   color: var(--text-muted);
 }
 
+/* Ikon logout di footer sidebar. */
 .admin-logout-footer svg {
   color: var(--text-muted);
   flex-shrink: 0;
 }
 
+/* Tautan logout di footer sidebar. */
 .admin-logout-footer a {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-muted);
 }
 
+/* Hover tautan logout: berubah ke warna aksen (pink). */
 .admin-logout-footer a:hover {
   color: var(--admin-pink-text);
 }
@@ -245,6 +284,7 @@
 }
 
 /* header */
+/* Header sticky: judul halaman di kiri, profil/role + avatar di kanan. */
 .admin-header {
   height: 88px;
   background: var(--admin-surface);
@@ -258,28 +298,33 @@
   z-index: 20;
 }
 
+/* Sisi kiri header: tombol toggle (mobile) + judul. */
 .admin-header-left {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
+/* Ikon di sisi kiri header diwarnai primary. */
 .admin-header-left>svg {
   color: var(--primary);
 }
 
+/* Judul halaman di header. */
 .admin-header-title {
   font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
+/* Sisi kanan header: teks profil + avatar. */
 .admin-header-right {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
+/* Blok teks profil (nama di atas role), rata kanan. */
 .admin-header-profile-text {
   display: flex;
   flex-direction: column;
@@ -287,17 +332,20 @@
   text-align: right;
 }
 
+/* Nama pengguna yang login. */
 .admin-header-name {
   font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
+/* Role pengguna (mis. Owner/Admin). */
 .admin-header-role {
   font-size: 11px;
   color: var(--text-muted);
 }
 
+/* Avatar bulat berinisial di header. */
 .admin-avatar {
   width: 38px;
   height: 38px;
@@ -312,6 +360,7 @@
 }
 
 /* badges */
+/* Pill status generik; varian warn/danger hanya mengganti latar dan teks. */
 .admin-badge-pill {
   display: inline-flex;
   align-items: center;
@@ -325,17 +374,20 @@
   white-space: nowrap;
 }
 
+/* Varian warning: latar amber, teks amber. */
 .admin-badge-warn {
   background: var(--admin-amber-bg);
   color: var(--admin-amber-text);
 }
 
+/* Varian bahaya: latar pink, teks aksen. */
 .admin-badge-danger {
   background: var(--admin-pink-bg);
   color: var(--admin-pink-text);
 }
 
 /* ===== Page content ===== */
+/* Area konten utama: padding 32px, max-width 1280px di tengah. */
 .admin-page-content {
   padding: 32px;
   display: flex;
@@ -346,6 +398,7 @@
   margin: 0 auto;
 }
 
+/* Baris judul halaman: eyebrow/judul di kiri, aksi di kanan (wrap di layar kecil). */
 .admin-page-heading {
   display: flex;
   align-items: flex-end;
@@ -354,6 +407,7 @@
   flex-wrap: wrap;
 }
 
+/* Label kecil uppercase di atas judul halaman. */
 .admin-eyebrow {
   font-size: 11px;
   font-weight: 700;
@@ -362,6 +416,7 @@
   color: var(--primary);
 }
 
+/* Judul utama halaman (H1 admin). */
 .admin-page-title {
   font-size: 30px;
   font-weight: 700;
@@ -370,6 +425,7 @@
   color: var(--text-primary);
 }
 
+/* Deskripsi singkat di bawah judul halaman. */
 .admin-page-desc {
   font-size: 14px;
   line-height: 1.5;
@@ -379,6 +435,7 @@
 }
 
 /* welcome strip */
+/* Strip sambutan di atas dashboard: ikon + teks, latar tint indigo. */
 .admin-welcome-strip {
   display: flex;
   align-items: center;
@@ -389,6 +446,7 @@
   padding: 20px;
 }
 
+/* Kotak ikon sambutan (latar primary). */
 .admin-welcome-icon {
   width: 44px;
   height: 44px;
@@ -400,6 +458,7 @@
   flex-shrink: 0;
 }
 
+/* Blok teks sambutan (judul tebal + subteks). */
 .admin-welcome-text {
   flex: 1;
   display: flex;
@@ -408,24 +467,28 @@
   min-width: 0;
 }
 
+/* Judul sambutan. */
 .admin-welcome-text strong {
   font-size: 13px;
   font-weight: 700;
   color: var(--primary);
 }
 
+/* Subteks sambutan. */
 .admin-welcome-text span {
   font-size: 12px;
   color: var(--text-muted);
 }
 
 /* ===== Stat cards ===== */
+/* Grid statistik 5 kolom; kartu utama berisi angka + label + konteks. */
 .admin-stats-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 12px;
 }
 
+/* Kartu statistik individual (permukaan + border). */
 .admin-stat-card {
   background: var(--admin-surface);
   border: 1px solid var(--admin-card-border);
@@ -436,6 +499,7 @@
   gap: 4px;
 }
 
+/* Kartu statistik utama: tinggi tetap 92px, konten dipotong. */
 .admin-stat-card-main {
   background: var(--admin-surface);
   border-radius: 16px;
@@ -447,12 +511,14 @@
   overflow: hidden;
 }
 
+/* Label metrik statistik. */
 .admin-stat-label {
   font-size: 13px;
   color: var(--text-light);
   opacity: 0.8;
 }
 
+/* Angka metrik statistik (besar, tebal, tanpa wrap). */
 .admin-stat-value {
   font-size: 34px;
   font-weight: 800;
@@ -461,6 +527,7 @@
   white-space: nowrap;
 }
 
+/* Teks konteks/tren di bawah angka statistik. */
 .admin-stat-context {
   padding: 0 16px 14px;
   font-size: 12px;
@@ -469,6 +536,7 @@
 }
 
 /* ===== Activity cards ===== */
+/* Grid dua kolom: aktivitas terbaru (lebar tetap 628px) + panel kedua. */
 .admin-activity-grid {
   display: grid;
   grid-template-columns: 628px 1fr;
@@ -476,6 +544,7 @@
   align-items: start;
 }
 
+/* Kartu konten generik (permukaan + border + padding 24px). */
 .admin-card {
   background: var(--admin-surface);
   border: 1px solid var(--admin-card-border);
@@ -487,6 +556,7 @@
   width: 100%;
 }
 
+/* Kepala kartu: judul di kiri, aksi di kanan. */
 .admin-card-head {
   display: flex;
   align-items: center;
@@ -494,12 +564,14 @@
   gap: 16px;
 }
 
+/* Judul kartu. */
 .admin-card-title {
   font-size: 17px;
   font-weight: 600;
   color: var(--text-primary);
 }
 
+/* Subjudul kartu (di bawah judul). */
 .admin-card-sub {
   font-size: 12px;
   color: var(--text-muted);
@@ -507,12 +579,14 @@
 }
 
 /* ===== Div-based flex table (dashboard cards) ===== */
+/* Tabel berbasis div/flex untuk kartu dashboard (bukan <table> native). */
 .admin-table {
   display: flex;
   flex-direction: column;
 }
 
 /* ===== Native <table> data grid (list pages) ===== */
+/* Override .admin-table di atas: jika elemennya <table> asli, kembalikan ke table-layout. */
 table.admin-table {
   display: table;
   width: 100%;
@@ -522,6 +596,7 @@ table.admin-table {
   overflow: hidden;
 }
 
+/* Sel header tabel data. */
 table.admin-table thead th {
   text-align: left;
   padding: 12px 16px;
@@ -533,10 +608,12 @@ table.admin-table thead th {
   white-space: nowrap;
 }
 
+/* Header yang merentang kolom (colspan > 1) dibuat rata tengah. */
 table.admin-table thead th[colspan]:not([colspan="1"]) {
   text-align: center;
 }
 
+/* Sel body tabel data. */
 table.admin-table tbody td {
   padding: 13px 16px;
   font-size: 13px;
@@ -545,14 +622,17 @@ table.admin-table tbody td {
   vertical-align: middle;
 }
 
+/* Baris terakhir tanpa garis bawah. */
 table.admin-table tbody tr:last-child td {
   border-bottom: none;
 }
 
+/* Sorot baris tabel saat hover. */
 table.admin-table tbody tr:hover td {
   background: var(--admin-row-hover);
 }
 
+/* Default sel dan header rata kiri. */
 table.admin-table>thead th,
 table.admin-table>tbody td {
   text-align: left;
@@ -566,7 +646,7 @@ table.admin-table td.admin-text-end {
   text-align: right;
 }
 
-/* kosong */
+/* Pesan tabel kosong (dipakai di kartu tabel flex). */
 .admin-empty {
   text-align: center;
   padding: 28px;
@@ -574,6 +654,7 @@ table.admin-table td.admin-text-end {
   color: var(--text-muted);
 }
 
+/* Baris header tabel berbasis flex (kartu dashboard). */
 .admin-table-head {
   display: flex;
   gap: 12px;
@@ -587,41 +668,49 @@ table.admin-table td.admin-text-end {
   color: var(--text-muted);
 }
 
+/* Kolom waktu (lebar tetap 62px). */
 .col-time {
   width: 62px;
   flex-shrink: 0;
 }
 
+/* Kolom aktivitas (mengisi ruang sisa). */
 .col-activity {
   flex: 1;
   min-width: 0;
 }
 
+/* Kolom kategori (lebar tetap 104px). */
 .col-cat {
   width: 104px;
   flex-shrink: 0;
 }
 
+/* Kolom waktu ringkas (60px, rata kanan). */
 .col-time-sm {
   width: 60px;
   flex-shrink: 0;
   text-align: right;
 }
 
+/* Kolom admin/aktor (mengisi ruang sisa). */
 .col-admin {
   flex: 1;
   min-width: 0;
 }
 
+/* Varian header tabel admin: judul dan aksi dipisah ke tepi. */
 .admin-table-head--admin {
   justify-content: space-between;
 }
 
+/* Wadah baris tabel berbasis flex. */
 .admin-table-body {
   display: flex;
   flex-direction: column;
 }
 
+/* Baris tabel flex (aktivitas). */
 .admin-row {
   display: flex;
   gap: 12px;
@@ -631,20 +720,24 @@ table.admin-table td.admin-text-end {
   border-bottom: 1px solid var(--admin-card-border);
 }
 
+/* Baris terakhir tanpa garis bawah. */
 .admin-row:last-child {
   border-bottom: none;
 }
 
+/* Sorot baris saat hover. */
 .admin-row:hover {
   background: var(--admin-row-hover);
 }
 
+/* Teks utama baris aktivitas. */
 .admin-row-text {
   font-size: 13px;
   color: var(--text-primary);
   line-height: 1.45;
 }
 
+/* Waktu baris aktivitas (62px). */
 .admin-row-time {
   width: 62px;
   flex-shrink: 0;
@@ -652,11 +745,13 @@ table.admin-table td.admin-text-end {
   color: var(--text-primary);
 }
 
+/* Kategori baris aktivitas (104px). */
 .admin-row-cat {
   width: 104px;
   flex-shrink: 0;
 }
 
+/* Baris tabel admin/log (bersifat sama dengan .admin-row). */
 .admin-admin-row {
   display: flex;
   gap: 12px;
@@ -666,14 +761,17 @@ table.admin-table td.admin-text-end {
   border-bottom: 1px solid var(--admin-card-border);
 }
 
+/* Baris log terakhir tanpa garis bawah. */
 .admin-admin-row:last-child {
   border-bottom: none;
 }
 
+/* Sorot baris log saat hover. */
 .admin-admin-row:hover {
   background: var(--admin-row-hover);
 }
 
+/* Kolom utama baris log: aktor + detail bertumpuk. */
 .admin-admin-main {
   flex: 1;
   min-width: 0;
@@ -682,18 +780,21 @@ table.admin-table td.admin-text-end {
   gap: 3px;
 }
 
+/* Nama aktor pelaku aksi pada baris log. */
 .admin-admin-actor {
   font-size: 13px;
   color: var(--text-primary);
   line-height: 1.5;
 }
 
+/* Detail aksi pada baris log. */
 .admin-admin-detail {
   font-size: 11px;
   color: var(--text-muted);
   line-height: 1.5;
 }
 
+/* Waktu baris log (60px, rata kanan). */
 .admin-admin-time {
   width: 60px;
   flex-shrink: 0;
@@ -703,17 +804,20 @@ table.admin-table td.admin-text-end {
 }
 
 /* ===== Data table wrapper (list pages) ===== */
+/* Pembungkus tabel: scroll horizontal saat lebar sempit. */
 .admin-table-wrap {
   overflow-x: auto;
   border-radius: 6px;
 }
 
+/* Sel user: avatar kecil + nama/email bertumpuk. */
 .admin-user-cell {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
+/* Avatar bulat kecil di sel user (latar tint indigo). */
 .admin-user-avatar-sm {
   width: 34px;
   height: 34px;
@@ -727,23 +831,27 @@ table.admin-table td.admin-text-end {
   flex-shrink: 0;
 }
 
+/* Nama user di sel tabel. */
 .admin-user-name {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-primary);
 }
 
+/* Email user (subteks) di sel tabel. */
 .admin-user-email {
   font-size: 11px;
   color: var(--text-muted);
 }
 
+/* Grup tombol aksi baris tabel (rata kanan). */
 .admin-actions {
   display: flex;
   gap: 6px;
   justify-content: flex-end;
 }
 
+/* Tombol ikon (30px) untuk aksi baris tabel. */
 .admin-icon-btn {
   width: 30px;
   height: 30px;
@@ -756,18 +864,21 @@ table.admin-table td.admin-text-end {
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
+/* Hover tombol ikon: tint indigo + warna primary. */
 .admin-icon-btn:hover {
   background: var(--tint-indigo);
   color: var(--primary);
   border-color: var(--badge-border);
 }
 
+/* Hover tombol ikon bahaya (hapus): tint pink + teks aksen. */
 .admin-icon-btn-danger:hover {
   background: var(--admin-pink-bg);
   color: var(--admin-pink-text);
   border-color: var(--admin-pink-border);
 }
 
+/* Pesan tabel kosong (dipakai di tabel <table> native). */
 .admin-empty {
   padding: 40px 16px;
   text-align: center;
@@ -776,6 +887,7 @@ table.admin-table td.admin-text-end {
 }
 
 /* ===== Generic toolbar (search + filter + action button) ===== */
+/* Baris toolbar: kolom pencarian (flex) + select filter + tombol aksi. */
 .admin-toolbar {
   display: flex;
   align-items: center;
@@ -788,6 +900,7 @@ table.admin-table td.admin-text-end {
   min-width: 200px;
 }
 
+/* Kontrol toolbar (select + input) diseragamkan tinggi 40px. */
 .admin-toolbar select,
 .admin-toolbar .admin-search input {
   height: 40px;
@@ -799,17 +912,20 @@ table.admin-table td.admin-text-end {
   color: var(--text-primary);
 }
 
+/* Cincin fokus kontrol toolbar. */
 .admin-toolbar select:focus,
 .admin-toolbar .admin-search input:focus {
   outline: 2px solid var(--primary);
   outline-offset: 0;
 }
 
+/* Samakan tinggi tombol aksi dengan kontrol lain. */
 .admin-toolbar .btn {
   height: 40px;
 }
 
 /* ===== Responsive ===== */
+/* 1280-1279px: stat 3 kolom, grid aktivitas menumpuk 1 kolom. */
 @media (max-width: 1279px) {
   .admin-stats-grid {
     grid-template-columns: repeat(3, 1fr);
@@ -820,6 +936,7 @@ table.admin-table td.admin-text-end {
   }
 }
 
+/* 1023px ke bawah: sidebar jadi off-canvas drawer; backdrop + toggle placeholder. */
 @media (max-width: 1023px) {
   /* Off-Canvas Drawer Sidebar Admin */
   .admin-stats-grid {
@@ -843,10 +960,12 @@ table.admin-table td.admin-text-end {
     flex-direction: column;
   }
 
+  /* Kelas .is-open menggeser drawer masuk dari kiri. */
   .admin-sidebar.is-open {
     transform: translateX(0);
   }
 
+  /* Baris brand: mark di kiri, tombol close di kanan. */
   .admin-brand {
     display: flex;
     justify-content: space-between;
@@ -854,6 +973,7 @@ table.admin-table td.admin-text-end {
     width: 100%;
   }
 
+  /* Tombol tutup drawer sidebar. */
   .sidebar-close-btn {
     display: flex;
     align-items: center;
@@ -868,11 +988,13 @@ table.admin-table td.admin-text-end {
     padding: 0;
     transition: color 0.15s ease, background-color 0.15s ease;
   }
+  /* Hover tombol close. */
   .sidebar-close-btn:hover {
     color: var(--text-primary, #0f172a);
     background: var(--tint-gray, #f1f5f9);
   }
 
+  /* Backdrop gelap di belakang drawer (default tersembunyi). */
   .sidebar-backdrop {
     display: none;
     position: fixed;
@@ -882,10 +1004,12 @@ table.admin-table td.admin-text-end {
     z-index: 1040;
   }
 
+  /* Backdrop tampil saat drawer dibuka. */
   .sidebar-backdrop.is-open {
     display: block;
   }
 
+  /* Tombol toggle sidebar (mobile). */
   .sidebar-toggle {
     display: inline-flex;
     align-items: center;
@@ -901,18 +1025,22 @@ table.admin-table td.admin-text-end {
     margin-right: 12px;
   }
 
+  /* Workspace mengisi penuh saat sidebar off-canvas. */
   .admin-workspace {
     margin-left: 0 !important;
     width: 100% !important;
   }
 
+  /* Header tidak sticky dan padding dikecilkan di mobile. */
   .admin-header {
     position: static;
     padding: 0 20px;
   }
 }
 
+/* 1024px ke atas: elemen mobile (toggle, backdrop, tombol close) disembunyikan. */
 @media (min-width: 1024px) {
+  /* Sembunyikan semua elemen khusus mobile di desktop. */
   .sidebar-toggle,
   .sidebar-backdrop,
   .sidebar-close-btn {
@@ -920,35 +1048,44 @@ table.admin-table td.admin-text-end {
   }
 }
 
+/* 767px ke bawah: stat 1 kolom, padding/tujuan dikecilkan, profil header disembunyikan. */
 @media (max-width: 767px) {
+  /* Statistik menumpuk satu kolom. */
   .admin-stats-grid {
     grid-template-columns: 1fr;
   }
 
+  /* Padding konten dikecilkan. */
   .admin-page-content {
     padding: 20px;
   }
 
+  /* Judul halaman diperkecil. */
   .admin-page-title {
     font-size: 24px;
   }
 
+  /* Strip sambutan boleh membungkus. */
   .admin-welcome-strip {
     flex-wrap: wrap;
   }
 
+  /* Sembunyikan teks profil header, sisakan avatar. */
   .admin-header-right .admin-header-profile-text {
     display: none;
   }
 
+  /* Samakan ukuran font item nav di layar sempit. */
   .admin-nav-item span,
   .admin-nav-item {
     font-size: 13px;
   }
 }
 
+/* Hormati preferensi pengguna: matikan transisi jika reduced-motion aktif. */
 @media (prefers-reduced-motion: reduce) {
 
+  /* Matikan transisi item nav dan kartu statistik. */
   .admin-nav-item,
   .admin-stat-card {
     transition: none;

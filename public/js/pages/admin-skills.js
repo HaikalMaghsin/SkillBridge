@@ -1,12 +1,31 @@
-// admin-skills.js - manajemen keterampilan master (Admin Console)
-// Terhubung ke PostgreSQL via public/api/admin/master.php
+// @frontend-doc
+// =============================================================================
+// admin-skills.js — Manajemen katalog master keterampilan (Admin Console)
+// =============================================================================
+// Deskripsi : Loader + renderer tabel keterampilan master. Memuat katalog dari API,
+//             menyaring via pencarian/kategori, merender baris tabel, serta menangani
+//             modal tambah/edit dan hapus keterampilan. Markup tabel kosong disediakan
+//             oleh public/admin/skills.php (#skills-table-body diisi di sini).
+// Role      : admin
+// Dipanggil  : public/admin/skills.php via $page_script = 'admin-skills.js'
+// Bergantung : public/js/ui.js (UI: el, clear, modal, toast), public/js/api.js (API),
+//              endpoint public/api/admin/master.php
+// Catatan   : Backend menolak hapus bila skill masih dipakai relasi lain. Kategori pada
+//             modal edit/tambah memakai daftar statis (bukan dari API).
+// =============================================================================
 
+// ==== Awal Modul (IIFE async) ====
+// Self-invoking agar seluruh logika terisolasi dari scope global.
 (async () => {
   const { el, clear } = UI;
 
+  // ==== State Modul ====
+  // Cache master skill dari server; dipakai untuk filter, render, dan lookup aksi.
   let allSkills = [];
 
-  // Muat seluruh katalog master skills lalu isi opsi filter & render tabel
+  // ==== Muat & Filter Data ====
+  // Muat seluruh katalog master skills lalu isi opsi filter & render tabel.
+  // Tidak ada parameter. Gagal muat -> fallback ke array kosong.
   async function load() {
     try {
       allSkills = await API.getMasterSkills();
@@ -17,7 +36,8 @@
     applyFilter();
   }
 
-  // Isi dropdown kategori secara dinamis berdasarkan kategori skill yang ada
+  // Isi dropdown kategori secara dinamis berdasarkan kategori skill yang ada.
+  // Tanpa parameter. Menambah <option> ke #admin-cat-filter untuk tiap kategori unik.
   function fillCategoryFilter() {
     const sel = document.getElementById("admin-cat-filter");
     if (!sel) return;
@@ -28,7 +48,9 @@
     }
   }
 
-  // Filter skill berdasarkan pencarian nama dan kategori terpilih
+  // ==== Filter & Render Tabel ====
+  // Filter skill berdasarkan pencarian nama dan kategori terpilih.
+  // Tanpa parameter; membaca #admin-search dan #admin-cat-filter, lalu panggil render().
   function applyFilter() {
     const q = (document.getElementById("admin-search")?.value || "").toLowerCase();
     const cat = document.getElementById("admin-cat-filter")?.value || "";
@@ -40,7 +62,9 @@
     render(list);
   }
 
-  // Render daftar master skills ke tabel
+  // Render daftar master skills ke tabel.
+  // Parameter: list = array skill hasil filter. Menulis ulang isi #skills-table-body,
+  // menampilkan baris kosong bila list kosong. Tanpa nilai balik.
   function render(list) {
     const body = document.getElementById("skills-table-body");
     if (!body) return;
@@ -51,6 +75,8 @@
       return;
     }
 
+    // Satu baris per skill: sel identitas (avatar inisial + nama + ID),
+    // sel kategori, dan sel aksi (tombol edit/hapus dengan data-action + data-id).
     for (const s of list) {
       body.append(
         el("tr", {}, [
@@ -87,7 +113,10 @@
     }
   }
 
-  // Buka modal edit nama dan kategori skill
+  // ==== Modal Edit ====
+  // Buka modal edit nama dan kategori skill.
+  // Parameter: skill = objek skill terpilih. onSubmit memanggil API.updateMasterSkill,
+  // lalu menutup modal + memuat ulang tabel. Nilai balik: -
   function openEditModal(skill) {
     UI.modal({
       title: "Edit Keterampilan",
@@ -104,6 +133,8 @@
         ]),
       ],
       submitLabel: "Simpan Perubahan",
+      // onSubmit: kumpulkan nilai form, validasi nama wajib, simpan ke API.
+      // Parameter: close = callback penutup modal. Beri false bila validasi/gagal, true bila sukses.
       onSubmit: async (close) => {
         const name = document.getElementById("edit-skill-name")?.value.trim();
         const category = document.getElementById("edit-skill-cat")?.value;
@@ -125,7 +156,9 @@
     });
   }
 
-  // Hapus skill via API (backend akan menolak jika skill masih dipakai)
+  // ==== Hapus Skill ====
+  // Hapus skill via API (backend akan menolak jika skill masih dipakai).
+  // Parameter: skill = objek skill terpilih. Minta konfirmasi lalu reload tabel. Nilai balik: -
   async function handleDelete(skill) {
     if (!confirm(`Hapus keterampilan "${skill.name}"?`)) return;
     try {
@@ -137,10 +170,13 @@
     }
   }
 
+  // ==== Inisialisasi & Binding Event ====
+  // Jalankan setelah DOM siap: muat data, pasang delegasi klik tabel, input filter, tombol tambah.
   document.addEventListener("DOMContentLoaded", () => {
     load();
 
-    // Event delegation tunggal pada tbody
+    // Event delegation tunggal pada tbody:
+    // satu listener menangani klik tombol edit/hapus via data-action + data-id.
     document.getElementById("skills-table-body")?.addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
@@ -149,6 +185,7 @@
       const s = allSkills.find((x) => x.id === id);
       if (!s) return;
 
+      // Routing aksi berdasarkan nilai data-action tombol.
       if (action === "edit") {
         openEditModal(s);
       } else if (action === "delete") {
@@ -156,10 +193,11 @@
       }
     });
 
+    // Bind filter: pencarian (input) dan kategori (change) memanggil applyFilter.
     document.getElementById("admin-search")?.addEventListener("input", applyFilter);
     document.getElementById("admin-cat-filter")?.addEventListener("change", applyFilter);
 
-    // Buka modal tambah master skill baru
+    // Buka modal tambah master skill baru.
     document.getElementById("btn-add-skill")?.addEventListener("click", () => {
       UI.modal({
         title: "Tambah Keterampilan",
@@ -176,6 +214,8 @@
           ]),
         ],
         submitLabel: "Simpan",
+        // onSubmit: kumpulkan nilai form, validasi nama wajib, simpan ke API.
+        // Parameter: close = callback penutup modal. false bila gagal, true bila sukses.
         onSubmit: async (close) => {
           const name = document.getElementById("f-name")?.value.trim();
           const category = document.getElementById("f-cat")?.value;

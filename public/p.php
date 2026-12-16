@@ -1,7 +1,22 @@
 <?php
-// public/p.php
-// Halaman Portofolio Publik Mahasiswa (FR-PUB-01)
-// URL: p.php?token=<public_token>
+// @frontend-doc
+// =============================================================================
+// p.php — Halaman portofolio publik mahasiswa (FR-PUB-01)
+// =============================================================================
+// Deskripsi : Menampilkan profil, daftar skill, dan evidence seorang mahasiswa
+//             secara publik lewat URL bertoken. Diakses tanpa login oleh HR,
+//             perekrut, atau siapa pun yang memegang link portofolio.
+// Role      : public
+// Dipanggil  : Diakses langsung via URL p.php?token=<public_token>
+// Bergantung : includes/config/app.php, includes/config/r2.php,
+//              includes/config/database.php, includes/layouts/head.php,
+//              public/css/style.css (via asset())
+// Catatan   : Hanya menampilkan profil dengan is_public = TRUE. Query ke tabel
+//             student_profiles, users, careers, user_skills, skills, evidence,
+//             evidence_skills. CSS inline khusus halaman ini ada di blok <style>.
+// =============================================================================
+
+// ==== Dependensi Bootstrap ====
 require_once __DIR__ . '/../includes/config/app.php';
 require_once __DIR__ . '/../includes/config/r2.php';
 require_once __DIR__ . '/../includes/config/database.php';
@@ -10,9 +25,11 @@ require_once __DIR__ . '/../includes/layouts/head.php';
 $page_title = 'Student Portfolio';
 $page_css = [];
 
+// ==== Validasi Parameter Token ====
 // Ambil token UUID portofolio publik dari query string (?token=)
 $token = $_GET['token'] ?? '';
 
+// Token kosong -> balas 400 dengan halaman error inline sederhana
 if (!$token) {
     http_response_code(400);
     echo "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Invalid Link</title></head><body>";
@@ -23,9 +40,11 @@ if (!$token) {
     exit;
 }
 
+// ==== Koneksi Database ====
 // Buka koneksi DB lalu cari profil mahasiswa yang mengaktifkan is_public = TRUE
 $pdo = get_db_connection();
 
+// Gagal koneksi -> balas 503 dengan halaman error inline
 if (!$pdo) {
     http_response_code(503);
     echo "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Service Unavailable</title></head><body>";
@@ -36,7 +55,8 @@ if (!$pdo) {
     exit;
 }
 
-// Cari profil mahasiswa berdasarkan public_token
+// ==== Query Profil Mahasiswa ====
+// Cari profil mahasiswa berdasarkan public_token, join ke users dan target career
 $stmt = $pdo->prepare('
     SELECT
         sp.user_id,
@@ -55,6 +75,7 @@ $stmt = $pdo->prepare('
 $stmt->execute([':token' => $token]);
 $profile = $stmt->fetch(PDO::FETCH_ASSOC);
 
+// ==== Halaman 404 Portofolio Tidak Ditemukan ====
 // Jika tidak ditemukan atau tidak publik
 if (!$profile || !$profile['is_public']) {
     http_response_code(404);
@@ -82,6 +103,7 @@ if (!$profile || !$profile['is_public']) {
     exit;
 }
 
+// ==== Ekstraksi Data Profil ====
 $user_id = (int)$profile['user_id'];
 $student_name = $profile['name'];
 $student_email = $profile['email'];
@@ -89,7 +111,8 @@ $student_avatar = $profile['avatar_url'] ?? '';
 $target_career = $profile['target_career_name'] ?? 'No Target Set';
 $target_career_desc = $profile['target_career_desc'] ?? '';
 
-// Ambil skills mahasiswa
+// ==== Query Skills Mahasiswa ====
+// Ambil skill berstatus confirmed, hitung jumlah evidence per skill, urut terkuat
 $stmt = $pdo->prepare('
     SELECT
         us.skill_id,
@@ -107,7 +130,8 @@ $stmt = $pdo->prepare('
 $stmt->execute([':user_id' => $user_id, ':status' => 'confirmed']);
 $skills = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Ambil evidence mahasiswa
+// ==== Query Evidence Mahasiswa ====
+// Ambil seluruh evidence milik mahasiswa, urut dari yang terbaru
 $stmt = $pdo->prepare('
     SELECT
         e.id,
@@ -124,6 +148,7 @@ $stmt->execute([':user_id' => $user_id]);
 $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 ?>
+<!-- ==== Dokumen HTML Portofolio ==== -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -131,11 +156,14 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($student_name) ?> - Portfolio | SkillBridge</title>
     <meta name="description" content="Public portfolio of <?= e($student_name) ?>">
+    <!-- ==== Font & Stylesheet ==== -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
+    <!-- ==== CSS Khusus Halaman Portofolio ==== -->
     <style>
+        /* ===== Header Profil ===== */
         .portfolio-header {
             background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
             color: white;
@@ -151,6 +179,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
             font-size: 18px;
             opacity: 0.9;
         }
+        /* ===== Section Umum ===== */
         .portfolio-section {
             max-width: 1000px;
             margin: 40px auto;
@@ -162,6 +191,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
             margin-bottom: 24px;
             color: var(--text-primary);
         }
+        /* ===== Kartu Skill ===== */
         .skill-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -201,6 +231,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
             background: var(--tint-yellow);
             color: var(--warning);
         }
+        /* ===== Kartu Evidence ===== */
         .evidence-list {
             display: grid;
             gap: 16px;
@@ -258,6 +289,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
         .evidence-card-link:hover {
             text-decoration: underline;
         }
+        /* ===== Footer ===== */
         .portfolio-footer {
             text-align: center;
             padding: 40px 20px;
@@ -267,6 +299,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </style>
 </head>
 <body>
+    <!-- ==== Header Profil Mahasiswa ==== -->
     <div class="portfolio-header">
         <?php if (!empty($student_avatar)): ?>
             <img src="<?= e(r2_display_url($student_avatar)) ?>" alt="<?= e($student_name) ?>"
@@ -280,6 +313,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
         </p>
     </div>
 
+    <!-- ==== Deskripsi Target Career ==== -->
     <?php if ($target_career_desc): ?>
     <div class="portfolio-section">
         <p style="text-align: center; font-size: 16px; color: var(--text-muted); max-width: 700px; margin: 0 auto;">
@@ -288,6 +322,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </div>
     <?php endif; ?>
 
+    <!-- ==== Section Skills Mahasiswa ==== -->
     <div class="portfolio-section">
         <h2>Skills (<?= count($skills) ?>)</h2>
         <?php if (empty($skills)): ?>
@@ -295,6 +330,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <?php else: ?>
             <div class="skill-grid">
                 <?php foreach ($skills as $skill):
+                    // Label kekuatan skill: "Strong" bila >= 2 evidence, selain itu "Growing"
                     $evidence_count = (int)$skill['evidence_count'];
                     $label = $evidence_count >= 2 ? 'Strong' : 'Growing';
                     $badge_class = $label === 'Strong' ? 'badge-strong' : 'badge-growing';
@@ -309,6 +345,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <?php endif; ?>
     </div>
 
+    <!-- ==== Section Evidence & Portfolio ==== -->
     <div class="portfolio-section">
         <h2>Evidence & Portfolio (<?= count($evidence) ?>)</h2>
         <?php if (empty($evidence)): ?>
@@ -316,6 +353,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <?php else: ?>
             <div class="evidence-list">
                 <?php foreach ($evidence as $ev):
+                    // Parse metadata JSON untuk deskripsi opsional; fallback teks default
                     $metadata = json_decode($ev['metadata'], true);
                     $description = $metadata['description'] ?? 'No description provided.';
                     $date = date('d M Y', strtotime($ev['created_at']));
@@ -342,6 +380,7 @@ $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <?php endif; ?>
     </div>
 
+    <!-- ==== Footer Portofolio ==== -->
     <div class="portfolio-footer">
         <p style="font-size: 14px; color: var(--text-muted);">Powered by <strong>SkillBridge</strong></p>
         <p style="margin-top: 8px;"><a href="<?= e(base_url('index.php')) ?>" class="btn btn-primary">Visit SkillBridge</a></p>

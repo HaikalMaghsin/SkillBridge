@@ -1,18 +1,32 @@
 <?php
-// public/login.php
-// Halaman Login Multi-Role (Mahasiswa, HR, Admin)
+// @frontend-doc
+// =============================================================================
+// login.php — Halaman login multi-role (mahasiswa, HR, admin)
+// =============================================================================
+// Deskripsi : Form autentikasi utama. Menangani POST login (form biasa / JSON),
+//             verifikasi CSRF, lalu redirect ke dashboard sesuai role pengguna.
+// Role      : public
+// Dipanggil  : Langsung via URL /login.php; layout dari includes/layouts/head.php
+// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
+//              public/js/ui.js, public/js/api.js, public/js/pages/login.js
+// Catatan   : Endpoint POST menerima application/json untuk API client; pengalih
+//             role demo hanya tampil saat demo_mode() (APP_DEMO=1) aktif.
+// =============================================================================
 require_once __DIR__ . '/../includes/auth/auth.php';
 
+// ==== Guard Autentikasi ====
 // Sudah login -> langsung ke dashboard role-nya
 if (is_logged_in()) {
     redirect_to_dashboard(get_user_role());
 }
 
+// ==== Konfigurasi Halaman ====
 $page_title = 'Login · SkillBridge';
 $role = 'public';
 $path_prefix = '';
 $error = '';
 
+// ==== Proses Login (POST: form / JSON) ====
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
     if (stripos($contentType, 'application/json') !== false) {
@@ -57,10 +71,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// ==== Render Layout (head) ====
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
     <main class="auth-main">
       <article class="auth-card card">
+        <!-- ==== Logo & Judul ==== -->
         <div class="auth-logo">
           <div style="width: 32px; height: 32px; border-radius: 8px; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 800">S</div>
           <span>SkillBridge</span>
@@ -69,12 +85,14 @@ require_once __DIR__ . '/../includes/layouts/head.php';
         <h1 style="font-size: 28px; font-weight: 700; text-align: center; margin-bottom: 8px">Welcome back</h1>
         <p style="text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 20px">Sign in to your account to continue building your portfolio.</p>
 
+        <!-- ==== Pesan Error ==== -->
         <?php if (!empty($error)): ?>
           <div style="background: #FEF2F2; color: #991B1B; border: 1px solid #F87171; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;">
             <?= e($error) ?>
           </div>
         <?php endif; ?>
 
+        <!-- ==== Akses Cepat Demo (hanya saat APP_DEMO=1) ==== -->
         <?php if (demo_mode()): ?>
         <!-- Pengalih role demo: hanya tampil saat APP_DEMO=1 -->
         <div style="background: var(--surface-subtle, #f8fafc); border: 1px dashed var(--border-light, #cbd5e1); border-radius: 8px; padding: 12px; margin-bottom: 20px;">
@@ -86,6 +104,8 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           </div>
         </div>
         <script>
+          // Isi otomatis field email & password dari tombol demo.
+          // Parameter: email (string), pass (string).
           function setDemo(email, pass) {
             document.getElementById('email').value = email;
             document.getElementById('password').value = pass;
@@ -93,6 +113,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
         </script>
         <?php endif; ?>
 
+        <!-- ==== Form Login ==== -->
         <form id="login-form" method="POST" action="<?= e(base_url('login.php')) ?>" style="display: grid; gap: 16px">
           <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>" />
 
@@ -118,11 +139,13 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <button type="submit" class="btn btn-primary btn-block" style="height: 44px">Sign In</button>
         </form>
 
+        <!-- ==== Tautan Registrasi ==== -->
         <p style="text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 20px">
           Don't have an account?
           <a href="register.php" style="color: var(--primary); font-weight: 700; text-decoration: none">Register now</a>
         </p>
 
+        <!-- ==== Tautan Registrasi HR ==== -->
         <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-light, #e2e8f0); text-align: center;">
           <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Ingin bergabung sebagai mitra rekrutmen?</p>
           <a href="register-hr.php" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--primary); font-weight: 600; font-size: 13px; text-decoration: none;">
@@ -133,7 +156,10 @@ require_once __DIR__ . '/../includes/layouts/head.php';
       </article>
     </main>
 
+    <!-- ==== Script Halaman ==== -->
     <script>
+      // Toggle tipe input password <-> text dan tukar ikon mata.
+      // Parameter: inputId (id input), btn (tombol toggle, opsional).
       function togglePasswordVisibility(inputId, btn) {
         var input = null;
         if (btn && btn.closest) {

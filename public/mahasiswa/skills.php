@@ -1,8 +1,24 @@
 <?php
-// public/mahasiswa/skills.php
-// Halaman Daftar Keterampilan & Triangulasi Bukti Mahasiswa · SkillBridge
+// @frontend-doc
+// =============================================================================
+// skills.php — Halaman "My Skills" mahasiswa: target karier, skill terkuat,
+//             ringkasan bukti, dan simple skill gap.
+// =============================================================================
+// Deskripsi : Menampilkan profil keterampilan mahasiswa dalam satu halaman:
+//             Target career, Skills summary, Evidence summary, Simple skill gap.
+//             Keempat kartu kosong dan diisi oleh JS halaman (skills.js).
+// Role      : mahasiswa
+// Dipanggil  : direct route /mahasiswa/skills.php (setelah login)
+// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
+//              includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+//              public/js/ui.js, public/js/api.js, public/js/pages/skills.js
+// Catatan   : Wajib login role mahasiswa (check_auth). Kontainer data:
+//             #card-target, #skills-list, #card-evidence, #card-gap diisi JS.
+//             Tombol #btn-add-skill & badge #badge-strong dikelola skills.js.
+// =============================================================================
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
+// ==== Proteksi & Konfigurasi Halaman ====
 // Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
@@ -13,11 +29,13 @@ $path_prefix = '../';
 $nav_active = 'skills';
 $body_attrs = 'data-nav="skills"';
 
+// ==== Layout: Head & Header ====
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
+    <!-- ==== Page Head ==== -->
     <main class="container">
       <div class="page-head">
         <div class="page-head-left" style="max-width: 760px">
@@ -35,10 +53,11 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </button>
       </div>
 
+      <!-- ==== Grid Utama: 2 Kolom (kiri konten utama, kanan ringkasan) ==== -->
       <div class="skills-layout-grid" style="display: grid; grid-template-columns: 1fr 360px; gap: 24px">
-        <!-- Left Column -->
+        <!-- ==== Kolom Kiri: konten utama ==== -->
         <div style="display: grid; gap: 20px; align-content: start">
-          <!-- Target Career -->
+          <!-- ==== Kartu: Target Career ==== -->
           <article class="card-lg" style="display: grid; gap: 18px">
             <div style="display: flex; justify-content: space-between; align-items: flex-start">
               <h3>Target career</h3>
@@ -51,7 +70,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             <div id="card-target"></div>
           </article>
 
-          <!-- Skills Summary -->
+          <!-- ==== Kartu: Skills Summary ==== -->
           <article class="card-lg" style="display: grid; gap: 18px">
             <div style="display: flex; justify-content: space-between; align-items: flex-start">
               <div>
@@ -69,9 +88,9 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
           </article>
         </div>
 
-        <!-- Right Column -->
+        <!-- ==== Kolom Kanan: ringkasan bukti & gap ==== -->
         <div style="display: grid; gap: 20px; align-content: start">
-          <!-- Evidence Summary -->
+          <!-- ==== Kartu: Evidence Summary ==== -->
           <article class="card-lg" style="display: grid; gap: 18px">
             <div style="display: flex; justify-content: space-between; align-items: flex-start">
               <h3>Evidence summary</h3>
@@ -84,7 +103,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             <div id="card-evidence"></div>
           </article>
 
-          <!-- Simple Skill Gap -->
+          <!-- ==== Kartu: Simple Skill Gap ==== -->
           <article class="card-lg" style="display: grid; gap: 18px">
             <div style="display: flex; justify-content: space-between; align-items: flex-start">
               <h3>Simple skill gap</h3>
@@ -103,10 +122,14 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 
     
 
+    <!-- ==== Footer & Scripts ==== -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
+    <!-- UI helper -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
+    <!-- API client: endpoint skills mahasiswa -->
     <script src="<?= e(asset('js/api.js')) ?>"></script>
+    <!-- Logika halaman: render kartu target/skills/evidence/gap -->
     <script src="<?= e(asset('js/pages/skills.js')) ?>"></script>
   </body>
 </html>

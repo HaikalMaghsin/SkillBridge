@@ -1,8 +1,27 @@
+// @frontend-doc
+// =============================================================================
+// recruiter-candidate.js — Halaman detail kandidat untuk role recruiter (read-only)
+// =============================================================================
+// Deskripsi : Memuat & menampilkan profil publik kandidat, avatar, daftar skill
+//             yang sudah confirmed, dan tabel tautan evidence. Hanya baca (tanpa
+//             aksi tulis). Diakses HR/recruiter dari daftar kandidat.
+// Role      : hr
+// Dipanggil  : halaman recruiter candidate (PHP view yang memuat file ini)
+// Bergantung : UI (public/js/ui.js) untuk el/clear/toast/safeUrl;
+//              API.getRecruiterCandidate dari API client (public/js/api.js)
+// Catatan   : ID kandidat diambil dari query param ?id=. Data endpoint:
+//             candidate, skills[], evidence[]. Butuh kandidat terautentikasi.
+// =============================================================================
+
 // Detail Kandidat — read-only (profil publik, skill confirmed, evidence).
 const { el, clear } = UI;
 
+// ==== State / Init — ID kandidat dari query param ?id= ====
 const candidateId = Number(new URLSearchParams(window.location.search).get("id"));
 
+// ==== Helper: Tanggal Header ====
+// Menulis tanggal hari ini (format Indonesia) ke elemen #rec-today bila ada.
+// Tidak menerima parameter, tidak mengembalikan nilai.
 function renderDate() {
   const months = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -13,6 +32,9 @@ function renderDate() {
   if (today) today.textContent = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
 }
 
+// ==== Helper: Chip Skill ====
+// Membuat elemen chip skill (dot + label). Parameter: label nama skill.
+// Mengembalikan node <span class="rec-skill-chip">.
 function chip(label) {
   return el("span", { class: "rec-skill-chip" }, [
     el("span", { class: "rec-skill-dot" }),
@@ -21,11 +43,13 @@ function chip(label) {
 }
 
 // Render profil, avatar, daftar skill confirmed, dan tabel tautan evidence kandidat
+// Parameter: data { candidate, skills[], evidence[] }. Tidak mengembalikan nilai.
 function render(data) {
   const c = data.candidate || {};
   const skills = data.skills || [];
   const evidence = data.evidence || [];
 
+  // ==== Header & Profil Dasar ====
   document.title = `${c.name || "Kandidat"} · Detail Kandidat · SkillBridge`;
   document.getElementById("cand-title").textContent = c.name || "Detail Kandidat";
   document.getElementById("cand-target").textContent = c.target_role || "Belum Ditentukan";
@@ -33,6 +57,7 @@ function render(data) {
   document.getElementById("cand-role").textContent = c.target_role || "Belum Ditentukan";
   document.getElementById("cand-email").textContent = c.email || "—";
 
+  // ==== Avatar: gambar bila ada, fallback inisial nama ====
   const avatarWrap = document.getElementById("cand-avatar-wrap");
   if (avatarWrap) {
     clear(avatarWrap);
@@ -51,6 +76,7 @@ function render(data) {
     }
   }
 
+  // ==== Skill Confirmed: daftar chip + jumlah ====
   const skillWrap = document.getElementById("cand-skills");
   clear(skillWrap);
   if (!skills.length) {
@@ -61,6 +87,9 @@ function render(data) {
   document.getElementById("cand-skill-count").textContent =
     `${skills.length} skill confirmed`;
 
+  // ==== Evidence: tabel tautan (judul, tipe, link) ====
+  // URL difilter via UI.safeUrl; link dokumen khusus untuk skema http/https,
+  // tautan lain ditampilkan tanpa gaya tombol, URL tidak aman jadi teks "—".
   const body = document.getElementById("cand-evidence");
   clear(body);
   if (!evidence.length) {
@@ -69,6 +98,7 @@ function render(data) {
     ]));
   } else {
     for (const item of evidence) {
+      // Tentukan sel tautan: aman+http = tombol dokumen, aman = tautan biasa, lain = "—"
       const safe = UI.safeUrl(item.url);
       const isHttp = /^https?:\/\//i.test(item.url || "");
       let linkCell;
@@ -104,6 +134,9 @@ function render(data) {
 }
 
 // Ambil detail kandidat dari API berdasarkan query param ?id=
+// Mengecek validitas ID, memanggil API.getRecruiterCandidate, lalu render().
+// Menampilkan toast + pesan fallback bila ID tidak valid atau request gagal.
+// Tidak menerima parameter, tidak mengembalikan nilai.
 async function load() {
   renderDate();
   if (!candidateId) {
@@ -120,4 +153,6 @@ async function load() {
   }
 }
 
+// ==== Entry Point ====
+// Jalankan pemuatan data saat script dieksekusi.
 load();
