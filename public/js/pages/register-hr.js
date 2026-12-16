@@ -1,10 +1,28 @@
-// public/js/pages/register-hr.js
-// Validasi sisi klien untuk form registrasi perusahaan / HR partner
+// @frontend-doc
+// =============================================================================
+// register-hr.js — validasi klien form registrasi perusahaan / HR partner
+// =============================================================================
+// Deskripsi : Menangani submit form registrasi HR: cek field wajib terisi,
+//             validasi panjang kata sandi (min 8 karakter), dan toggle
+//             visibilitas kata sandi. Hanya validasi sisi klien; validasi
+//             final tetap dilakukan di server.
+// Role      : public
+// Dipanggil  : halaman registrasi HR (views/pages/register-hr.php / route terkait)
+// Bergantung : helper global UI.toast (opsional), window.togglePasswordVisibility (opsional)
+// Catatan   : Membutuhkan elemen #register-hr-form; jika tidak ada, script berhenti.
+//             Fallback alert() dipakai bila UI.toast tidak tersedia.
+// =============================================================================
 
+// ==== Inisialisasi Halaman ====
+// Menunggu DOM siap, mengambil form registrasi HR, lalu memasang handler.
+// Tidak melakukan apa pun bila form tidak ditemukan di halaman.
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("register-hr-form");
   if (!form) return;
 
+  // ==== Validasi Submit ====
+  // Handler submit: cek semua field wajib dan panjang kata sandi.
+  // Membatalkan submit (preventDefault) bila validasi gagal.
   form.addEventListener("submit", (e) => {
     const compName = form.company_name?.value.trim();
     const industry = form.industry?.value.trim();
@@ -12,6 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const email = form.email?.value.trim();
     const password = form.password?.value;
 
+    // Validasi field wajib: batalkan submit bila ada yang kosong.
     if (!compName || !industry || !name || !email || !password) {
       e.preventDefault();
       if (typeof UI !== "undefined" && UI.toast) {
@@ -22,6 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    // Validasi panjang kata sandi minimal 8 karakter.
     if (password.length < 8) {
       e.preventDefault();
       if (typeof UI !== "undefined" && UI.toast) {
@@ -32,6 +52,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // ==== Toggle Visibilitas Kata Sandi ====
+  // Tombol toggle password; pakai window.togglePasswordVisibility bila ada,
+  // jika tidak, lakukan toggle manual (type, ikon mata, atribut aksesibilitas).
   const toggleBtn = form.querySelector("[data-password-toggle], .password-toggle-btn");
   if (toggleBtn) {
     toggleBtn.addEventListener("click", (e) => {

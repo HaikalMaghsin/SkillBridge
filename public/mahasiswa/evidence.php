@@ -1,11 +1,26 @@
 <?php
-// public/mahasiswa/evidence.php
-// Halaman Portofolio Bukti Kompetensi (Evidence) Mahasiswa · SkillBridge
+// @frontend-doc
+// =============================================================================
+// evidence.php — Halaman portofolio bukti kompetensi mahasiswa
+// =============================================================================
+// Deskripsi : Halaman "Evidence" untuk mahasiswa: menampilkan ringkasan bukti
+//             kompetensi dan modal tambah/ubah bukti (CV, GitHub, portofolio,
+//             proyek, sertifikasi, asesmen). Modal diisi dinamis oleh evidence.js.
+// Role      : mahasiswa
+// Dipanggil  : route /mahasiswa/evidence.php (setelah login mahasiswa)
+// Bergantung : includes/auth/auth.php, includes/layouts/{head,mahasiswa_header,
+//              mahasiswa_footer}.php, public/css (style halaman), public/js/ui.js,
+//              public/js/api.js, public/js/pages/evidence.js, Mozilla PDF.js CDN
+// Catatan   : Proses simpan/unggah dilakukan oleh evidence.js via API; PDF.js
+//             dipakai untuk pratinjau berkas PDF. Modal ditampilkan dinamis.
+// =============================================================================
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
+// ==== Proteksi Halaman ====
 // Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
+// ==== Konfigurasi Layout & Navigasi ====
 // Konfigurasi layout & navigasi aktif Evidence
 $page_title = 'Evidence · SkillBridge';
 $role = 'mahasiswa';
@@ -13,11 +28,14 @@ $path_prefix = '../';
 $nav_active = 'evidence';
 $body_attrs = 'data-nav="evidence"';
 
+// ==== Muat Layout (Head & Header Mahasiswa) ====
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
+    <!-- ==== Area Utama: Header Halaman & Ringkasan Bukti ==== -->
     <main class="container">
+      <!-- Header halaman + tombol tambah bukti -->
       <div class="page-head">
         <div class="page-head-left">
           <p class="eyebrow">Your career companion</p>
@@ -46,9 +64,11 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
       </article>
     </main>
 
+    <!-- ==== Modal Tambah/Edit Bukti Kompetensi ==== -->
     <!-- Add / Edit Evidence Modal (Sticky Header & Footer, Scrollable Body) -->
     <div id="modal-add-evidence" class="modal-overlay" style="display: none;">
       <div class="modal-card" onclick="event.stopPropagation()">
+        <!-- ==== Bagian Header Modal ==== -->
         <!-- Header -->
         <div class="modal-header">
           <div class="modal-header-content">
@@ -63,10 +83,12 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
           </button>
         </div>
 
+        <!-- ==== Form Bukti Kompetensi ==== -->
         <!-- Form Wrapper -->
         <form id="form-add-evidence" class="modal-form-wrapper">
           <!-- Scrollable Body -->
           <div class="modal-body">
+            <!-- ==== Pemilih Jenis Bukti ==== -->
             <!-- Jenis Bukti -->
             <div>
               <label style="display: block; font-size: 14px; font-weight: 600; color: #0F172A; margin-bottom: 10px">Jenis bukti</label>
@@ -114,12 +136,14 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             <!-- Input attachment tersimpan -->
             <input type="hidden" id="input-attachment" name="attachment">
 
+            <!-- ==== Judul Bukti ==== -->
             <!-- Judul Bukti -->
             <div>
               <label for="input-title" style="display: block; font-size: 14px; font-weight: 600; color: #0F172A; margin-bottom: 6px">Judul bukti</label>
               <input type="text" id="input-title" name="title" required style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #E2E8F0; border-radius: 8px; font-family: inherit; font-size: 14px; color: #0F172A; background: white" placeholder="Contoh: CV ATS - Full Stack Developer">
             </div>
 
+            <!-- ==== Ringkasan Kontribusi ==== -->
             <!-- Ringkasan Kontribusi -->
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px">
@@ -131,6 +155,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
               <textarea id="input-summary" name="summary" rows="3" style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #E2E8F0; border-radius: 8px; font-family: inherit; font-size: 14px; color: #0F172A; background: white; resize: vertical" placeholder="Jelaskan secara singkat apa yang kamu kerjakan, teknologi yang dipakai, dan hasilnya."></textarea>
             </div>
 
+            <!-- ==== Pemilih Skill (Search & Chips) ==== -->
             <!-- Skill Picker: Search & Chips Multi-select -->
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px">
@@ -153,6 +178,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
               <input type="hidden" id="input-skills" name="skills">
             </div>
 
+            <!-- ==== Level yang Ditunjukkan Bukti ==== -->
             <!-- Level Dropdown -->
             <div>
               <label for="input-level" style="display: block; font-size: 14px; font-weight: 600; color: #0F172A; margin-bottom: 6px">Level yang ditunjukkan bukti</label>
@@ -168,6 +194,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             </div>
           </div>
 
+          <!-- ==== Footer Modal (Aksi Simpan/Batal) ==== -->
           <!-- Sticky Modal Footer -->
           <div class="modal-footer">
             <button type="button" id="btn-cancel" class="btn btn-secondary">Batal</button>
@@ -177,8 +204,10 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
       </div>
     </div>
 
+<!-- ==== Footer Layout + Pemuatan Script ==== -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
+    <!-- ==== Library PDF.js (pratinjau berkas PDF) ==== -->
     <!-- Mozilla PDF.js v3.11.174 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
@@ -186,6 +215,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       }
     </script>
+    <!-- ==== Script Halaman (UI helper, API client, logika evidence) ==== -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
     <script src="<?= e(asset('js/api.js')) ?>"></script>
     <script src="<?= e(asset('js/pages/evidence.js')) ?>"></script>

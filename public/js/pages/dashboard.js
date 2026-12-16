@@ -1,8 +1,23 @@
-﻿// dashboard.js - Dynamic dashboard with HR pipeline notifications
+﻿// @frontend-doc
+// =============================================================================
+// dashboard.js — Render dinamis dashboard mahasiswa dan notifikasi pipeline HR
+// =============================================================================
+// Deskripsi : Mengisi kartu ringkasan dashboard mahasiswa (target karier, skill,
+//             skill gap, evidence) dan menampilkan status seleksi dari HR mitra
+//             beserta form respons mahasiswa (konfirmasi/reschedule).
+// Role      : mahasiswa
+// Dipanggil  : halaman dashboard mahasiswa (include layout mahasiswa)
+// Bergantung : public/js/ui.js (UI.el, UI.toast, UI.formatDate), API client (API.*),
+//             endpoint /api/pipeline-status.php, meta[name="csrf-token"], window.APP_BASE_URL
+// Catatan   : Data diambil paralel via Promise.all; panel pipeline disembunyikan
+//             bila kosong; respons pipeline mengirim token CSRF.
+// =============================================================================
 
+// IIFE utama: ambil data dashboard lalu render semua kartu
 (async () => {
   const { el } = UI;
 
+  // ============ Ambil Data Dashboard ============
   // Fetch semua data secara paralel
   const [careers, catalog, gap, evidence, mine, targetId, pipelines] = await Promise.all([
     API.getCareers(),
@@ -109,6 +124,7 @@
   // ============ Helper Functions ============
 
   // Muat ulang status lamaran/seleksi HR dan sembunyikan panel bila belum ada
+  // Parameter: - ; Return: Promise<void>
   async function refreshPipelines() {
     try {
       const pipelines = await (API.getPipelineStatus ? API.getPipelineStatus() : fetchPipelineStatus());
@@ -124,6 +140,7 @@
   }
 
   // Ambil daftar status pipeline kandidat milik mahasiswa dari backend
+  // Parameter: - ; Return: Promise<Array> daftar pipeline ([] bila gagal)
   async function fetchPipelineStatus() {
     try {
       const response = await fetch(`${window.APP_BASE_URL}/api/pipeline-status.php`);
@@ -136,6 +153,7 @@
   }
 
   // Render kartu notifikasi status seleksi HR (New, Shortlisted, Interview, Accepted, Rejected)
+  // Parameter: pipelines — array status pipeline kandidat ; Return: void (manipulasi DOM)
   function renderPipelineNotifications(pipelines) {
     const container = document.getElementById("pipeline-notifications");
     if (!container) return;
@@ -143,6 +161,7 @@
     container.style.display = "block";
 
     // Status config: icon, color, bg, border, label
+    // Peta status pipeline -> konfigurasi tampilan (ikon SVG, warna, latar, border, label)
     const statusConfig = {
       'New': {
         icon: `<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>`,
@@ -389,6 +408,8 @@
   }
 
   // Render tombol/form respons dua arah mahasiswa (konfirmasi hadir, reschedule, atau terima tawaran)
+  // Parameter: pipeline — data pipeline ; type — 'interview' | 'accepted'
+  // Return: HTMLElement wrapper berisi kontrol respons
   function renderStudentResponseArea(pipeline, type) {
     const wrapper = el("div", { style: "margin-top: 6px; border-top: 1px dashed #e2e8f0; padding-top: 12px" });
     const currentResp = pipeline.candidate_response || 'pending';
@@ -541,6 +562,8 @@
   }
 
   // Kirim respons mahasiswa ke API pipeline-status.php beserta token CSRF
+  // Parameter: pipelineId — id pipeline ; response — aksi respons ; replyNote — catatan (opsional)
+  // Return: Promise<Object> respons JSON dari server
   async function submitPipelineResponse(pipelineId, response, replyNote = '') {
     const base = (typeof window !== "undefined" && window.APP_BASE_URL !== undefined) ? window.APP_BASE_URL.replace(/\/+$/, "") : "";
     const meta = document.querySelector('meta[name="csrf-token"]');
@@ -568,6 +591,8 @@
     return await res.json();
   }
 
+// Ubah timestamp ISO menjadi teks waktu relatif berbahasa Indonesia
+  // Parameter: dateStr — string tanggal ; Return: string (mis. "3 jam lalu"), "" bila kosong
   function formatRelativeTime(dateStr) {
     if (!dateStr) return "";
     const date = new Date(dateStr);

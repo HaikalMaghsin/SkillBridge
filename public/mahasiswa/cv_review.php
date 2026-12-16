@@ -1,22 +1,40 @@
 <?php
-// public/mahasiswa/cv_review.php
-// Halaman Review & Konfirmasi Skill Hasil Ekstraksi CV (FR-MHS-05)
+// @frontend-doc
+// =============================================================================
+// cv_review.php — Review & konfirmasi skill hasil ekstraksi CV mahasiswa
+// =============================================================================
+// Deskripsi : Menampilkan skill yang terdeteksi dari CV yang baru diunggah dan
+//             meminta mahasiswa memilih skill yang akan ditambahkan ke profil.
+//             Bila tidak ada skill terdeteksi, seluruh katalog skill dimuat agar
+//             mahasiswa memilih secara manual.
+// Role      : mahasiswa
+// Dipanggil  : direct route mahasiswa/cv_review.php (setelah upload di mahasiswa/cv.php)
+// Bergantung : includes/auth/auth.php, includes/config/database.php,
+//             includes/layouts/head.php, mahasiswa_header.php, mahasiswa_footer.php,
+//             public/js/ui.js, public/js/api.js, public/js/pages/cv_review.js
+// Catatan   : Wajib ada $_SESSION['cv_upload_data']; bila kosong redirect ke cv.php.
+//             $_SESSION['cv_detected_skills'] opsional. Konfirmasi ditangani cv_review.js.
+// =============================================================================
+
+// ==== Bootstrap & Proteksi Halaman ====
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// Proteksi halaman: wajib login sebagai mahasiswa
+// Wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
-// Ambil daftar skill terdeteksi & info CV sementara dari session
+// ==== Ambil Data dari Session ====
+// Daftar skill terdeteksi & data CV sementara hasil upload sebelumnya
 $detected_skills = $_SESSION['cv_detected_skills'] ?? [];
 $cv_data = $_SESSION['cv_upload_data'] ?? null;
 
-// Kembalikan ke halaman upload bila belum ada data CV di session
+// Guard: kembalikan ke halaman upload bila sesi CV tidak ada
 if (!$cv_data) {
     header('Location: ' . base_url('mahasiswa/cv.php'));
     exit;
 }
 
-// Jika tidak ada detected skills, ambil katalog lengkap agar mahasiswa bisa memilih secara mandiri
+// ==== Fallback: Muat Katalog Lengkap ====
+// Bila tidak ada skill terdeteksi, ambil seluruh katalog agar mahasiswa memilih mandiri
 $manual_selection = false;
 if (empty($detected_skills)) {
     require_once __DIR__ . '/../../includes/config/database.php';
@@ -28,16 +46,21 @@ if (empty($detected_skills)) {
     }
 }
 
+// ==== Meta Halaman & Aset ====
+// Judul, nav aktif, CSS role, dan JS halaman yang dimuat oleh layout
 $page_title = 'Review CV Skills · SkillBridge';
 $active_nav = 'cv';
 $role_css = ['style.css'];
 $page_js = ['pages/cv_review.js'];
 
+// ==== Layout: Head & Header Mahasiswa ====
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
+<!-- ==== Konten Utama ==== -->
 <main class="student-main">
+  <!-- Header halaman: judul + subtitle sesuai mode deteksi/manual -->
   <header class="page-head">
     <div>
       <h1 class="page-title">Review Detected Skills</h1>
@@ -49,8 +72,9 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
     </div>
   </header>
 
+  <!-- ==== Card CV & Daftar Skill ==== -->
   <div class="page-content">
-    <!-- CV Info -->
+    <!-- Info CV: judul, link dokumen, badge jumlah skill -->
     <section class="card" style="max-width: 1000px; margin: 0 auto;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
         <div>
@@ -66,7 +90,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </span>
       </div>
 
-      <!-- Detected Skills List -->
+      <!-- Daftar skill: satu checkbox per skill, tercentang default saat mode deteksi -->
       <div id="detected-skills-list" style="display: grid; gap: 12px;">
         <?php foreach ($detected_skills as $skill): ?>
         <label class="skill-checkbox-item" data-skill-id="<?= (int)$skill['id'] ?>">
@@ -83,6 +107,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         <?php endforeach; ?>
       </div>
 
+      <!-- Tombol aksi: batal kembali ke cv.php, konfirmasi ditangani cv_review.js -->
       <div class="form-actions" style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border);">
         <button type="button" class="btn btn-secondary" onclick="window.location.href='<?= base_url('mahasiswa/cv.php') ?>'">
           Cancel
@@ -96,7 +121,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
       </div>
     </section>
 
-    <!-- Instructions -->
+    <!-- Instruksi: penjelasan alur setelah konfirmasi (evidensi, status, tautan) -->
     <section class="card" style="max-width: 1000px; margin: 32px auto 0;">
       <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px;">What Happens Next?</h3>
       <ul style="margin-left: 20px; line-height: 1.8; color: var(--text-muted);">
@@ -109,7 +134,9 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
   </div>
 </main>
 
+<!-- ==== Style Khusus Halaman (inline) ==== -->
 <style>
+/* ===== Item skill: kontainer checkbox per skill ===== */
 .skill-checkbox-item {
   display: flex;
   align-items: center;
@@ -155,6 +182,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
   transition: color 0.2s;
 }
 
+/* ===== State terpilih: ikon & border mengikuti checkbox ===== */
 .skill-checkbox-item:has(input:checked) .skill-checkbox-icon {
   color: var(--primary);
 }
@@ -165,8 +193,9 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 }
 </style>
 
+<!-- ==== Data CV untuk JS ==== -->
 <script>
-// Pass CV data to JavaScript
+// Ekspos data CV ke window.CV_DATA agar dibaca public/js/pages/cv_review.js
 window.CV_DATA = <?= json_encode([
     'title' => $cv_data['title'],
     'url' => $cv_data['url'],
@@ -174,8 +203,10 @@ window.CV_DATA = <?= json_encode([
 ]) ?>;
 </script>
 
+<!-- ==== Layout: Footer Mahasiswa & Script Halaman ==== -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
+    <!-- Script: helper UI, API client, lalu logika halaman cv_review -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
     <script src="<?= e(asset('js/api.js')) ?>"></script>
     <script src="<?= e(asset('js/pages/cv_review.js')) ?>"></script>

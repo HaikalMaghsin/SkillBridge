@@ -1,8 +1,22 @@
-// admin-users.js - manajemen pengguna (Admin Console)
-// Terhubung ke PostgreSQL via public/api/admin/users.php
+// @frontend-doc
+// =============================================================================
+// admin-users.js — Manajemen pengguna (daftar, tambah, edit, aktif/nonaktif)
+// =============================================================================
+// Deskripsi : Halaman Admin Console untuk mengelola akun pengguna. Memuat daftar
+//             mahasiswa, filter pencarian + status, tambah pengguna baru via modal,
+//             edit nama/email, serta toggle status aktif akun.
+// Role      : admin
+// Dipanggil  : halaman admin users (layout admin)
+// Bergantung : UI (el, clear, modal, toast, formatDate), API.getAdminUsers,
+//              API.createAdminUser, API.updateAdminUser, public/api/admin/users.php
+// Catatan   : allUsers di-cache di memori; setiap mutasi melakukan load() ulang.
+//             Password awal baru divalidasi 8-72 karakter di sisi klien.
+// =============================================================================
 
 document.addEventListener("DOMContentLoaded", () => {
   const { el, clear } = UI;
+
+  // ==== Konstanta & State ====
 
   // Mapping badge status aktif/non-aktif akun pengguna
   const STATUS = {
@@ -12,12 +26,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let allUsers = [];
 
+  // ==== Helper ====
+
   // Ambil maksimal 2 huruf inisial untuk avatar default pengguna
+  // Param: name (string) — nama lengkap; Return: string inisial uppercase (maks 2 huruf)
   function initials(name) {
     return name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   }
 
+  // ==== Pemuatan Data & Filter ====
+
   // Muat daftar pengguna mahasiswa dari API admin/users.php
+  // Param: - ; Return: Promise<void> — mengisi allUsers lalu memicu render
   async function load() {
     try {
       allUsers = await API.getAdminUsers();
@@ -28,6 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Filter daftar berdasarkan kata kunci pencarian (nama/email) dan status
+  // Param: - ; Return: void — membaca input filter lalu memanggil render(list)
   function applyFilter() {
     const q = (document.getElementById("user-search")?.value || "").toLowerCase();
     const status = document.getElementById("user-status-filter")?.value || "all";
@@ -40,7 +61,10 @@ document.addEventListener("DOMContentLoaded", () => {
     render(list);
   }
 
+  // ==== Render Tabel ====
+
   // Render baris tabel pengguna atau state kosong jika tidak ada hasil
+  // Param: list (Array) — pengguna hasil filter; Return: void
   function render(list) {
     const body = document.getElementById("users-table-body");
     if (!body) return;
@@ -99,7 +123,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // ==== Modal Edit Pengguna ====
+
   // Buka modal untuk mengedit nama dan email pengguna
+  // Param: u (object) — data pengguna {id, name, email}; Return: void
   function openEditModal(u) {
     UI.modal({
       title: "Edit Pengguna",
@@ -135,6 +162,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // ==== Handler Aksi Baris Tabel ====
+
   // Event delegation untuk tombol edit dan toggle aktif/non-aktif pada setiap baris
   document.getElementById("users-table-body")?.addEventListener("click", async (e) => {
     const btn = e.target.closest("button[data-action]");
@@ -160,8 +189,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // ==== Handler Filter ====
+
   document.getElementById("user-search")?.addEventListener("input", applyFilter);
   document.getElementById("user-status-filter")?.addEventListener("change", applyFilter);
+
+  // ==== Modal Tambah Pengguna ====
 
   // Modal tambah pengguna mahasiswa baru beserta validasi panjang password (8-72 karakter)
   document.getElementById("btn-add-user")?.addEventListener("click", () => {
@@ -222,5 +255,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // ==== Inisialisasi ====
+
+  // Muat data awal saat halaman siap
   load();
 });

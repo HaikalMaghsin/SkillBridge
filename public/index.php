@@ -1,16 +1,32 @@
 <?php
-// public/index.php
-// Landing Page Publik SkillBridge
+// @frontend-doc
+// =============================================================================
+// index.php — Landing page publik SkillBridge (halaman depan/beranda).
+// =============================================================================
+// Deskripsi : Halaman utama publik berisi hero + pencarian, penjelasan alur kerja,
+//             learning path unggulan, kategori skill, benefit, dan kartu insight.
+//             Semua tautan CTA mengarah ke area mahasiswa (belum ada login guard).
+// Role      : public
+// Dipanggil  : entry point web (URL root), dimuat langsung oleh web server/router.
+// Bergantung : includes/auth/auth.php, includes/layouts/head.php, public_header.php,
+//              public_footer.php; CSS landing (body_class "landing");
+//              JS public/js/ui.js dan public/js/landing.js.
+// Catatan   : Meng-include header/footer layout, bukan markup <html> mandiri.
+//             Endpoint JS: landing.js untuk hero search & tautan artikel insight.
+// =============================================================================
 require_once __DIR__ . '/../includes/auth/auth.php';
 
+// ==== Konfigurasi halaman (dibaca oleh head.php & public_header.php) ====
 $page_title = 'SkillBridge · Discover Your Skills. Build Your Future.';
 $role = 'public';
 $path_prefix = '';
 $body_class = 'landing';
 $nav_active = 'home';
 
+// ==== Render <head> + pembuka <body> (include layout) ====
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
+    <!-- Tautan lewati navigasi untuk aksesibilitas keyboard -->
     <a class="lp-skip-link" href="#main">Skip to content</a>
 
     <?php require_once __DIR__ . '/../includes/layouts/public_header.php'; ?>
@@ -18,10 +34,12 @@ require_once __DIR__ . '/../includes/layouts/head.php';
     <main id="main">
       <!-- ============ Hero ============ -->
       <section class="lp-hero" aria-labelledby="hero-title">
+        <!-- Ornamen orbit dekoratif di belakang hero -->
         <div class="lp-hero-orbit" aria-hidden="true">
           <img src="assets/landing/orbit.svg" alt="" width="1120" height="650" />
         </div>
 
+        <!-- Judul utama + deskripsi singkat -->
         <div class="lp-hero-intro">
           <p class="lp-promise">
             <img src="assets/landing/sparkles.svg" alt="" width="16" height="16" />
@@ -37,6 +55,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           </p>
         </div>
 
+        <!-- Form pencarian hero; handler di public/js/landing.js (id="hero-search") -->
         <form class="lp-search" id="hero-search" role="search">
           <label class="lp-search-field">
             <span class="visually-hidden">Search skills, courses, or career paths</span>
@@ -52,6 +71,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <button class="lp-btn lp-btn-accent" type="submit">Explore Opportunities</button>
         </form>
 
+        <!-- Chip skill populer sebagai pintasan ke halaman skills -->
         <div class="lp-popular">
           <span class="lp-popular-label">Start with a skill:</span>
           <a class="lp-chip" href="mahasiswa/skills.php">
@@ -68,6 +88,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           </a>
         </div>
 
+        <!-- Tiga kartu pratinjau fitur (skills, portfolio, career) -->
         <div class="lp-previews">
           <article class="lp-preview lp-preview--skills">
             <h3>Discover what you can build</h3>
@@ -137,6 +158,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <p class="lp-lead">Start where you are. Take the next step that feels right for you.</p>
         </div>
 
+        <!-- 4 langkah cara kerja SkillBridge; nomor via CSS counter -->
         <ol class="lp-steps" style="list-style: none; padding: 0; margin: 0">
           <li class="lp-step">
             <div class="lp-step-marker">
@@ -198,6 +220,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           </a>
         </div>
 
+        <!-- Grid 6 kartu learning path (konten statis/illustratif) -->
         <div class="lp-path-grid">
           <article class="lp-path-card">
             <div class="lp-path-identity">
@@ -369,6 +392,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <p class="lp-lead">Different interests. More possibilities. One place to begin.</p>
         </div>
 
+        <!-- Grid taksonomi kategori skill; tiap tile tautan ke halaman skills -->
         <div class="lp-cat-grid">
           <a class="lp-cat-tile is-featured" href="mahasiswa/skills.php">
             <img src="assets/landing/cat-pen-tool.svg" alt="" width="22" height="22" aria-hidden="true" />
@@ -439,6 +463,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <p class="lp-lead">A shared commitment to learning. A journey that is uniquely yours.</p>
         </div>
 
+        <!-- 3 kartu benefit "growing together"; tiap kartu berisi ilustrasi halo + art -->
         <div class="lp-benefits">
           <article class="lp-benefit">
             <div class="lp-benefit-art">
@@ -529,6 +554,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
             </p>
           </div>
 
+          <!-- Daftar checklist keunggulan; list-style di-reset inline -->
           <ul class="lp-checklist" style="list-style: none; padding: 0; margin: 0">
             <li class="lp-check">
               <img src="assets/landing/circle-check.svg" alt="" width="20" height="20" aria-hidden="true" />
@@ -545,6 +571,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           </ul>
         </div>
 
+        <!-- Diagram koneksi skill (murni dekoratif, dijelaskan via aria-label) -->
         <div class="lp-map" role="img" aria-label="Skills connect to learning, evidence, and a career target.">
           <img
             class="lp-map-orbit lp-map-orbit--inner"
@@ -604,6 +631,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
 
       <!-- ============ Next step invitations ============ -->
       <section class="lp-invitations" aria-label="Get started with SkillBridge">
+        <!-- Ajakan membuat akun/mulai belajar -->
         <article class="lp-invite lp-invite--pink">
           <img src="assets/landing/book-open-accent.svg" alt="" width="32" height="32" aria-hidden="true" />
           <h3>Ready to Grow Your Skills?</h3>
@@ -633,6 +661,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <p class="lp-lead">Ideas to help you build skills, make your work visible, and find your direction.</p>
         </div>
 
+        <!-- Grid 3 kartu insight; tautan Read More memakai data-article (ditangani landing.js) -->
         <div class="lp-resource-grid">
           <article class="lp-resource">
             <div class="lp-resource-thumb lp-resource-thumb--pink">
@@ -779,6 +808,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
 
     <?php require_once __DIR__ . '/../includes/layouts/public_footer.php'; ?>
 
+    <!-- ==== Script halaman: UI helper umum + logika landing ==== -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
     <script src="<?= e(asset('js/landing.js')) ?>"></script>
   </body>

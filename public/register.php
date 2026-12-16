@@ -1,22 +1,38 @@
 <?php
-// public/register.php
-// Halaman Registrasi Mahasiswa Baru
+// @frontend-doc
+// =============================================================================
+// register.php — Halaman registrasi akun mahasiswa baru
+// =============================================================================
+// Deskripsi : Form pendaftaran akun mahasiswa (nama, email, kata sandi). Validasi
+//             input, buat user + baris profil mahasiswa dalam satu transaksi,
+//             lalu auto-login bila sukses. Halaman publik SkillBridge.
+// Role      : public
+// Dipanggil  : Langsung via URL /register.php (tidak di-include file lain).
+// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
+//              js/ui.js, js/api.js, js/pages/register.js
+// Catatan   : POST divalidasi CSRF; bcrypt dibatasi 72 byte; email unik (kode PG 23505).
+// =============================================================================
 require_once __DIR__ . '/../includes/auth/auth.php';
 
+// ==== Guard sesi & metadata halaman ====
+// Alihkan pengguna yang sudah login ke dashboard sesuai perannya.
 if (is_logged_in()) {
     redirect_to_dashboard(get_user_role());
 }
 
-$page_title = 'Register · SkillBridge';
-$role = 'public';
-$path_prefix = '';
-$error = '';
+$page_title = 'Register · SkillBridge';  // judul tab dokumen
+$role = 'public';                        // akses publik
+$path_prefix = '';                       // halaman di root public/
+$error = '';                             // pesan error form (string kosong = tidak ada)
 
+// ==== Pemrosesan POST registrasi ====
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Ambil & normalisasi input: name dipangkas, email lowercase + dipangkas.
     $name = trim($_POST['name'] ?? '');
     $email = strtolower(trim($_POST['email'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
 
+    // Rantai validasi berurutan: CSRF, field kosong, panjang, format email, panjang sandi.
     if (!csrf_verify()) {
         $error = 'Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.';
     } elseif ($name === '' || $email === '' || $password === '') {
@@ -31,12 +47,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // bcrypt hanya memakai 72 byte pertama
         $error = 'Kata sandi maksimal 72 karakter.';
     } else {
+        // ==== Buat akun: transaksi insert user + profil ====
         $pdo = get_db_connection();
         if (!$pdo) {
             $error = 'Layanan pendaftaran sedang tidak tersedia. Coba lagi beberapa saat lagi.';
         } else {
             try {
                 $pdo->beginTransaction();
+                // password_hash: PASSWORD_DEFAULT (bcrypt). RETURNING id -> id user baru.
                 $ins = $pdo->prepare(
                     'INSERT INTO users (name, email, password_hash, role)
                      VALUES (:name, :email, :hash, :role) RETURNING id'
@@ -54,19 +72,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ->execute([':id' => $user_id]);
                 $pdo->commit();
 
+                // Setelah akun dibuat, coba auto-login lalu redirect ke dashboard.
                 $result = attempt_login($email, $password);
                 if ($result['success']) {
                     redirect_to_dashboard($result['role'], $path_prefix);
                 }
+                // Fallback bila auto-login gagal: kembali ke halaman login.
                 header('Location: ' . base_url('login.php'));
                 exit;
             } catch (PDOException $e) {
+                // Batalkan transaksi bila masih berjalan.
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
                 if ($e->getCode() === '23505') { // unique_violation (email)
                     $error = 'Email ini sudah terdaftar. Silakan login.';
                 } else {
+                    // Log detail server-side, tampilkan pesan generik ke pengguna.
                     error_log('Register error: ' . $e->getMessage());
                     $error = 'Terjadi kesalahan sistem saat mendaftar.';
                 }
@@ -75,10 +97,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Render layout header (head.php membuka <html>/<head>/<body>).
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
+    <!-- ==== Kartu Registrasi ==== -->
     <main class="auth-main">
       <article class="auth-card card">
+        <!-- ==== Logo & Judul ==== -->
         <div class="auth-logo">
           <div style="width: 32px; height: 32px; border-radius: 8px; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 800">S</div>
           <span>SkillBridge</span>
@@ -87,25 +112,30 @@ require_once __DIR__ . '/../includes/layouts/head.php';
         <h1 style="font-size: 28px; font-weight: 700; text-align: center; margin-bottom: 8px">Create account</h1>
         <p style="text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 24px">Start tracking your skills and building evidence.</p>
 
+        <!-- ==== Pesan Error Validasi ==== -->
         <?php if (!empty($error)): ?>
           <div style="background: #FEF2F2; color: #991B1B; border: 1px solid #F87171; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;">
             <?= e($error) ?>
           </div>
         <?php endif; ?>
 
+        <!-- ==== Form Registrasi (CSRF token + field nama/email/sandi) ==== -->
         <form id="register-form" method="POST" action="<?= e(base_url('register.php')) ?>" style="display: grid; gap: 16px">
           <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>" />
 
+          <!-- Field: Nama lengkap (nilai dipertahankan saat re-render) -->
           <div class="field">
             <label for="name">Full name</label>
             <input type="text" id="name" name="name" placeholder="Jhon Doe" required maxlength="100" autocomplete="name" value="<?= e($_POST['name'] ?? '') ?>" />
           </div>
 
+          <!-- Field: Email -->
           <div class="field">
             <label for="email">Email address</label>
             <input type="email" id="email" name="email" placeholder="you@example.com" required maxlength="150" autocomplete="email" value="<?= e($_POST['email'] ?? '') ?>" />
           </div>
 
+          <!-- Field: Kata sandi + tombol toggle visibilitas (ikon mata) -->
           <div class="field">
             <label for="password">Password</label>
             <div class="password-input-wrap" style="position: relative; display: flex; align-items: center; width: 100%;">
@@ -120,11 +150,13 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; height: 44px">Create Account</button>
         </form>
 
+        <!-- ==== Tautan ke halaman Login ==== -->
         <p style="text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 20px">
           Already have an account?
           <a href="login.php" style="color: var(--primary); font-weight: 700; text-decoration: none">Sign in</a>
         </p>
 
+        <!-- ==== Tautan registrasi HR / Perusahaan ==== -->
         <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-light, #e2e8f0); text-align: center;">
           <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">Merekrut talenta mahasiswa untuk perusahaan Anda?</p>
           <a href="register-hr.php" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--primary); font-weight: 700; font-size: 13px; text-decoration: none;">
@@ -135,20 +167,28 @@ require_once __DIR__ . '/../includes/layouts/head.php';
       </article>
     </main>
 
+    <!-- ==== Script inline: toggle visibilitas kata sandi ==== -->
     <script>
+      // Toggle tampil/sembunyi kata sandi pada input field.
+      // Param: inputId (id input fallback), btn (tombol toggle, sumber wrapper .password-input-wrap).
+      // Return: void.
       function togglePasswordVisibility(inputId, btn) {
         var input = null;
+        // Cari input di dalam wrapper tombol bila memungkinkan.
         if (btn && btn.closest) {
           var wrap = btn.closest('.password-input-wrap');
           if (wrap) input = wrap.querySelector('input');
         }
+        // Fallback: ambil input berdasarkan id.
         if (!input && inputId) {
           input = document.getElementById(inputId);
         }
         if (!input) return;
+        // Bolak-balik tipe input antara password <-> text.
         var isPassword = input.type === 'password';
         input.type = isPassword ? 'text' : 'password';
         if (btn) {
+          // Tukar ikon mata dan perbarui atribut aksesibilitas.
           var eye = btn.querySelector('.icon-eye');
           var eyeOff = btn.querySelector('.icon-eye-off');
           if (eye) eye.style.display = isPassword ? 'none' : 'block';
@@ -158,8 +198,10 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           btn.setAttribute('title', isPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
         }
       }
+      // Ekspos ke global agar dapat dipanggil dari atribut onclick.
       window.togglePasswordVisibility = togglePasswordVisibility;
     </script>
+    <!-- ==== Bundle script halaman ==== -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
     <script src="<?= e(asset('js/api.js')) ?>"></script>
     <script src="<?= e(asset('js/pages/register.js')) ?>"></script>

@@ -1,7 +1,20 @@
-// admin-settings.js - halaman pengaturan sistem (Admin Console)
-// Terhubung ke PostgreSQL untuk profil admin
+// @frontend-doc
+// =============================================================================
+// admin-settings.js — halaman pengaturan sistem (Admin Console)
+// =============================================================================
+// Deskripsi : Mengisi form profil admin dari API, menyimpan perubahan nama/email
+//             password ke /api/profile.php, dan menyimpan konfigurasi platform
+//             ke localStorage (belum persisten ke database).
+// Role      : admin
+// Dipanggil  : halaman admin settings (include layout admin)
+// Bergantung : window.APP_BASE_URL, UI.toast (public/js/ui.js), meta[name="csrf-token"]
+// Catatan   : /api/profile.php GET = baca profil, POST action=update_info = simpan profil.
+//             Konfigurasi platform masih placeholder lokal (key localStorage: sb.admin.config).
+// =============================================================================
 
+// ==== Bootstrap Halaman ====
 document.addEventListener("DOMContentLoaded", async () => {
+  // ==== Muat Profil Admin Awal ====
   // Muat profil admin aktif dari API untuk mengisi form awal
   try {
     const response = await fetch(`${window.APP_BASE_URL}/api/profile.php`, {
@@ -22,7 +35,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error('Error loading admin profile:', err);
   }
 
+  // ==== Form Profil Admin ====
   // Handler simpan perubahan nama, email, dan password admin ke database (/api/profile.php)
+  // Parameter: event submit form; Efek: POST action=update_info lalu reload halaman.
   const formProfile = document.getElementById("form-admin-profile");
   if (formProfile) {
     formProfile.addEventListener("submit", async (e) => {
@@ -71,13 +86,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  // ==== Form Konfigurasi Platform ====
   // Handler konfigurasi platform (untuk fase mendatang - saat ini hanya UI)
+  // Simpan: site_name, max_evidence, default_visibility, registration_open ke localStorage.
   const formConfig = document.getElementById("form-platform-config");
   if (formConfig) {
     formConfig.addEventListener("submit", (e) => {
       e.preventDefault();
 
-      // Simpan sementara ke localStorage (untuk fase mendatang akan ke DB)
+      // Simpan sementara ke localStorage (untuk fase mendatang akan ke DB) — key: sb.admin.config
       const config = {
         site_name: formConfig.site_name.value.trim(),
         max_evidence: Number(formConfig.max_evidence.value),
@@ -89,7 +106,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       UI.toast("Konfigurasi platform disimpan (lokal)");
     });
 
-    // Load saved config if any
+    // Load saved config if any — pulihkan isi form dari localStorage (diabaikan bila JSON rusak)
     const saved = localStorage.getItem("sb.admin.config");
     if (saved) {
       try {

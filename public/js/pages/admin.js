@@ -1,9 +1,22 @@
-// admin.js - render dashboard admin (Admin Console)
-// Terhubung ke PostgreSQL untuk statistik real-time
+// @frontend-doc
+// =============================================================================
+// admin.js — render dashboard Admin Console (statistik + panel aktivitas)
+// =============================================================================
+// Deskripsi : Skrip halaman dashboard admin. Mengambil statistik real-time dari
+//             API, merender kartu statistik, lalu mengisi panel aktivitas sistem
+//             dan aktivitas admin (data masih statis untuk fase mendatang).
+// Role      : admin
+// Dipanggil  : halaman dashboard admin (include layout admin)
+// Bergantung : public/js/ui.js (UI.el, UI.clear, UI.toast), window.APP_BASE_URL,
+//              meta[name="csrf-token"]
+// Catatan   : endpoint GET /api/admin/stats.php; header X-CSRF-Token wajib.
+// =============================================================================
 
+// IIFE async: seluruh render dashboard dijalankan sekali saat skrip dimuat.
 (async () => {
   const { el } = UI;
 
+  // ==== Statistik Real-time ====
   // ---- Render kartu statistik real-time dari PostgreSQL ----
   try {
     const response = await fetch(`${window.APP_BASE_URL}/api/admin/stats.php`, {
@@ -62,6 +75,7 @@
         },
       ];
 
+      // Render tiap kartu statistik ke grid (label, nilai terformat, konteks).
       for (const c of cards) {
         grid.append(
           el("div", { class: "admin-stat-card" }, [
@@ -79,15 +93,19 @@
     UI.toast('Gagal memuat statistik', 'error');
   }
 
+  // ==== Aktivitas Sistem ====
   // ---- Recent Activity (untuk fase mendatang - saat ini static) ----
+  // Baris placeholder; nanti diganti data log aktivitas dari API.
   const systemRows = [
     { time: "Baru saja", text: "Sistem siap digunakan", cat: "Sistem" },
     { time: "—", text: "Log aktivitas akan muncul di sini", cat: "Info" },
   ];
 
+  // Wadah panel aktivitas sistem; render hanya jika elemen ada di halaman.
   const sysBody = document.getElementById("system-activity-body");
   if (sysBody) {
     UI.clear(sysBody);
+    // Render satu baris aktivitas: waktu, teks, dan badge kategori.
     for (const r of systemRows) {
       sysBody.append(
         el("div", { class: "admin-row" }, [
@@ -101,7 +119,9 @@
     }
   }
 
+  // ==== Aktivitas Admin ====
   // ---- Admin activity (untuk fase mendatang - saat ini static) ----
+  // Baris placeholder; nanti diganti data audit trail admin dari API.
   const adminRows = [
     {
       actor: "Administrator",
@@ -110,9 +130,11 @@
     },
   ];
 
+  // Wadah panel aktivitas admin; render hanya jika elemen ada di halaman.
   const admBody = document.getElementById("admin-activity-body");
   if (admBody) {
     UI.clear(admBody);
+    // Render satu baris aktivitas admin: aktor, detail, waktu.
     for (const r of adminRows) {
       admBody.append(
         el("div", { class: "admin-admin-row" }, [

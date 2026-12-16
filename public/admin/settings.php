@@ -1,11 +1,26 @@
 <?php
-// public/admin/settings.php
-// Halaman Pengaturan Sistem & Profil Admin · SkillBridge
+// @frontend-doc
+// =============================================================================
+// public/admin/settings.php — Halaman Pengaturan Sistem & Profil Admin
+// =============================================================================
+// Deskripsi : Halaman pengaturan untuk akun administrator dan konfigurasi umum
+//             platform (nama platform, batas evidence, visibilitas portofolio
+//             default, status pendaftaran pengguna). Bagian panel admin.
+// Role      : admin
+// Dipanggil  : Langsung via routing panel admin (public/admin/).
+// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
+//              includes/layouts/admin_sidebar.php, includes/layouts/admin_header.php,
+//              includes/layouts/admin_footer.php, public/js/pages/admin-settings.js
+// Catatan   : Dua form (profil admin & konfigurasi platform) disubmit oleh
+//             admin-settings.js ke endpoint API; pembatasan peran di sisi klien
+//             hanya prototipe, otorisasi wajib ditegakkan di server.
+// =============================================================================
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
 // Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
+// ==== Proteksi Halaman & Konfigurasi Layout ====
 // Konfigurasi layout & script halaman pengaturan
 $page_title = 'Pengaturan Sistem · SkillBridge';
 $role = 'admin';
@@ -15,6 +30,7 @@ $body_class = 'admin-body';
 $body_attrs = 'data-admin-page="settings"';
 $page_script = 'admin-settings.js';
 
+// ==== Include Layout (Head, Sidebar) ====
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
 ?>
@@ -24,6 +40,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
       <?php require_once __DIR__ . '/../../includes/layouts/admin_header.php'; ?>
 
       <main class="admin-page-content">
+      <!-- ==== Page Heading ==== -->
       <div class="admin-page-heading">
         <div>
           <p class="admin-eyebrow">Konfigurasi</p>
@@ -32,6 +49,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
         </div>
       </div>
 
+      <!-- ==== Kartu Profil Administrator ==== -->
       <!-- Profil administrator -->
       <div class="admin-card">
         <div class="admin-card-head">
@@ -51,6 +69,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
           </div>
           <div class="field">
             <label for="set-password">Password baru</label>
+            <!-- Input password + tombol toggle tampil/sembunyikan (JS: togglePasswordVisibility) -->
             <div class="password-input-wrap" style="position: relative; display: flex; align-items: center; width: 100%;">
               <input type="password" id="set-password" name="password" placeholder="Biarkan kosong jika tidak diubah" minlength="8" style="width: 100%; padding-right: 44px; box-sizing: border-box;" />
               <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('set-password', this)" data-password-toggle="set-password" aria-label="Tampilkan kata sandi" aria-pressed="false" title="Tampilkan kata sandi" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; margin: 0; border: none !important; outline: none !important; background: transparent !important; box-shadow: none !important; -webkit-appearance: none; appearance: none; cursor: pointer; color: #64748b; z-index: 2; border-radius: 6px;">
@@ -62,10 +81,12 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
           </div>
         </form>
         <div class="row-end" style="display:flex;justify-content:flex-end">
+          <!-- Submit form profil admin (terhubung via atribut form) -->
           <button class="btn btn-primary" type="submit" form="form-admin-profile">Simpan Perubahan</button>
         </div>
       </div>
 
+      <!-- ==== Kartu Konfigurasi Platform ==== -->
       <!-- Konfigurasi platform -->
       <div class="admin-card">
         <div class="admin-card-head">
@@ -96,10 +117,12 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
           </div>
         </form>
         <div style="display:flex;justify-content:flex-end">
+          <!-- Submit form konfigurasi platform (terhubung via atribut form) -->
           <button class="btn btn-primary" type="submit" form="form-platform-config">Simpan Konfigurasi</button>
         </div>
       </div>
 
+      <!-- ==== Info Keamanan ==== -->
       <!-- Info keamanan -->
       <div class="admin-welcome-strip">
         <div class="admin-welcome-icon">
@@ -117,7 +140,12 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
     </main>
 
     <script>
-      // Toggle tampil/sembunyikan kata sandi pada input password profil admin
+      // ==== Script Inline: Toggle Visibilitas Password ====
+      // togglePasswordVisibility(inputId, btn): tukar tipe input antara password/teks.
+      // - inputId : string id input target (fallback bila tombol tak punya wrapper)
+      // - btn     : elemen tombol toggle; dipakai mencari input di .password-input-wrap
+      // - return  : void
+      // Memperbarui ikon mata, aria-pressed, aria-label, dan title tombol.
       function togglePasswordVisibility(inputId, btn) {
         var input = null;
         if (btn && btn.closest) {
@@ -142,4 +170,5 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
       }
       window.togglePasswordVisibility = togglePasswordVisibility;
     </script>
-<?php require_once __DIR__ . '/../../includes/layouts/admin_footer.php'; ?>
+<?php // ==== Include Footer Layout ====
+require_once __DIR__ . '/../../includes/layouts/admin_footer.php'; ?>

@@ -1,8 +1,22 @@
-// admin-vacancies.js - manajemen lowongan kerja (Admin Console)
-// Terhubung ke PostgreSQL untuk moderasi lowongan
+// @frontend-doc
+// =============================================================================
+// admin-vacancies.js — Manajemen/moderasi lowongan kerja di Admin Console
+// =============================================================================
+// Deskripsi : Mengelola daftar seluruh lowongan lintas perusahaan: memuat data,
+//             memfilter berdasarkan kata kunci & status, lalu menampilkan tabel
+//             dengan aksi ubah status (siklik) dan hapus permanen.
+// Role      : admin
+// Dipanggil  : Halaman Admin Lowongan (layout admin di includes/layouts/)
+// Bergantung : public/js/ui.js (UI), window.APP_BASE_URL, meta[name=csrf-token],
+//              api/admin/vacancies.php (GET/PUT/DELETE)
+// Catatan   : Siklus status: active -> inactive -> closed -> active. Aksi PUT/DELETE
+//             butuh header X-CSRF-Token. Body tabel: #vacancies-table-body.
+// =============================================================================
 
 (async () => {
   const { el, clear } = UI;
+
+  // ==== Konstanta & State ====
 
   // Mapping tampilan badge status lowongan
   const STATUS_MAP = {
@@ -13,7 +27,10 @@
 
   let allVacancies = [];
 
+  // ==== Data Loading ====
+
   // Ambil daftar seluruh lowongan lintas perusahaan dari endpoint moderasi admin
+  // Params: - ; Return: Promise<void> (mengisi allVacancies lalu render via applyFilter)
   async function load() {
     try {
       const response = await fetch(`${window.APP_BASE_URL}/api/admin/vacancies.php`, {
@@ -31,7 +48,10 @@
     applyFilter();
   }
 
+  // ==== Filter & Render ====
+
   // Filter lowongan berdasarkan judul/perusahaan/kategori serta status
+  // Params: - ; Return: void (memanggil render dengan hasil filter)
   function applyFilter() {
     const q = (document.getElementById("vacancy-search")?.value || "").toLowerCase();
     const status = document.getElementById("vacancy-status-filter")?.value || "all";
@@ -49,6 +69,7 @@
   }
 
   // Render daftar lowongan ke tabel beserta tombol toggle status dan hapus
+  // Params: list (Array lowongan hasil filter) ; Return: void
   function render(list) {
     const body = document.getElementById("vacancies-table-body");
     if (!body) return;
@@ -109,6 +130,10 @@
     }
   }
 
+  // ==== Inisialisasi & Event Handler ====
+
+  // Bootstrap: muat data lalu pasang handler filter & aksi moderasi
+  // Params: - ; Return: void
   document.addEventListener("DOMContentLoaded", () => {
     load();
 

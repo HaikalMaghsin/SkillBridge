@@ -1,11 +1,29 @@
 <?php
-// public/mahasiswa/career.php
-// Halaman Pemilihan Target Karier & Lowongan Relevan · SkillBridge
+// @frontend-doc
+// =============================================================================
+// career.php — Halaman pemilihan target karier & lowongan relevan
+// =============================================================================
+// Deskripsi : Menampilkan grid role karier untuk dipilih, header target aktif
+//             beserta chip required skills, daftar lowongan yang cocok, serta
+//             dua modal (detail lowongan + pemilihan role). Semua data diisi
+//             oleh JS dari API; markup awal kosong/tersembunyi.
+// Role      : mahasiswa
+// Dipanggil  : direct request (routing mahasiswa) — /public/mahasiswa/career.php
+// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
+//              includes/layouts/mahasiswa_header.php,
+//              includes/layouts/mahasiswa_footer.php,
+//              js/ui.js, js/api.js, js/pages/career.js
+// Catatan   : Endpoint API & pengisian konten ditangani js/pages/career.js.
+//             id elemen (target-*, vacancies-*, modal-*) adalah kontrak dengan
+//             JS; jangan ubah id/atribut tanpa menyesuaikan JS terkait.
+// =============================================================================
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
+// ==== Proteksi Akses ====
 // Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
+// ==== Konfigurasi Layout & Navigasi ====
 // Konfigurasi layout & navigasi aktif Career Target
 $page_title = 'Career Target · SkillBridge';
 $role = 'mahasiswa';
@@ -13,12 +31,14 @@ $path_prefix = '../';
 $nav_active = 'career';
 $body_attrs = 'data-nav="career"';
 
+// ==== Include Layout ====
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
     <main class="container">
+      <!-- ==== Page Head ==== -->
       <!-- Page Head -->
       <div class="page-head">
         <div class="page-head-left">
@@ -28,6 +48,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </div>
       </div>
 
+      <!-- ==== STATE 1: Current Target Header ==== -->
       <!-- STATE 1: Current Target Header (shown when target is set) -->
       <div id="current-target-header" style="display: none">
         <div style="background: var(--surface); border: 1px solid var(--border-light); border-radius: 16px; padding: 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: start; gap: 24px">
@@ -52,6 +73,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </div>
       </div>
 
+      <!-- ==== STATE 1: Vacancies Section ==== -->
       <!-- STATE 1: Vacancies Section (shown when target is set) -->
       <div id="vacancies-container" style="display: none">
         <h3 style="font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 16px">Lowongan & Kebutuhan Industri Sekitar</h3>
@@ -66,14 +88,17 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </div>
       </div>
 
+      <!-- ==== STATE 2: Career Grid ==== -->
       <!-- STATE 2: Career Grid (shown when no target OR hidden when target exists) -->
       <div class="career-grid" id="career-grid"></div>
     </main>
 
+    <!-- ==== Modal: Vacancy Detail ==== -->
     <!-- Modal: Vacancy Detail -->
     <div id="vacancy-detail-modal" style="display: none; position: fixed; inset: 0; z-index: 1000; padding: 24px; align-items: center; justify-content: center; overscroll-behavior: contain">
       <div style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(3px)" id="vacancy-modal-backdrop"></div>
       <div style="position: relative; z-index: 1; width: 100%; max-width: 900px; max-height: calc(100dvh - 48px); display: flex; flex-direction: column; background: var(--surface); border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2); overflow: hidden">
+          <!-- ==== Modal Header ==== -->
           <!-- Modal Header -->
           <div style="display: flex; justify-content: space-between; align-items: start; padding: 32px 32px 24px; border-bottom: 1px solid var(--border-light); flex-shrink: 0">
             <div style="flex: 1; min-width: 0">
@@ -103,8 +128,10 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             </button>
           </div>
 
+          <!-- ==== Modal Body ==== -->
           <!-- Modal Body -->
           <div style="padding: 32px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain">
+            <!-- ==== Company Profile ==== -->
             <!-- Company Profile -->
             <section style="margin-bottom: 32px">
               <h3 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px">
@@ -120,18 +147,21 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
               </div>
             </section>
 
+            <!-- ==== Job Description ==== -->
             <!-- Job Description -->
             <section style="margin-bottom: 32px">
               <h3 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px">Deskripsi Pekerjaan</h3>
               <p id="modal-job-desc" style="font-size: 14px; line-height: 1.6; color: var(--text-secondary); white-space: pre-line"></p>
             </section>
 
+            <!-- ==== Requirements ==== -->
             <!-- Requirements -->
             <section style="margin-bottom: 32px">
               <h3 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px">Kualifikasi</h3>
               <p id="modal-requirements" style="font-size: 14px; line-height: 1.6; color: var(--text-secondary); white-space: pre-line"></p>
             </section>
 
+            <!-- ==== Skills Match Analysis ==== -->
             <!-- Skills Match Analysis -->
             <section>
               <h3 style="font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 16px">Analisis Kecocokan Skill</h3>
@@ -160,6 +190,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             </section>
           </div>
 
+          <!-- ==== Modal Footer Actions ==== -->
           <!-- Modal Footer Actions -->
           <div style="padding: 24px 32px; border-top: 1px solid var(--border-light); background: var(--surface-secondary); display: flex; gap: 12px; justify-content: flex-end; flex-shrink: 0">
             <button id="modal-btn-focus-gap" class="btn btn-primary" style="gap: 6px">
@@ -179,6 +210,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </div>
     </div>
 
+    <!-- ==== Modal: Role Selection ==== -->
     <!-- Modal: Role Selection -->
     <div id="role-selection-modal" style="display: none; position: fixed; inset: 0; z-index: 1000; padding: 24px; align-items: center; justify-content: center; overscroll-behavior: contain">
       <div style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(2px)" id="modal-backdrop"></div>
@@ -202,6 +234,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 
     
 
+<!-- ==== Footer & Scripts ==== -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
