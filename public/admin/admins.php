@@ -1,11 +1,27 @@
 <?php
-// public/admin/admins.php
-// Halaman Manajemen Akun Administrator · SkillBridge
+// @frontend-doc
+// =============================================================================
+// admins.php — Halaman Manajemen Akun Administrator
+// =============================================================================
+// Deskripsi : Halaman admin untuk mengelola akun Admin Job dan Admin SkillBridge.
+//             Menampilkan tabel administrator dengan pencarian nama/email dan
+//             filter status (aktif/non-aktif). Baris tabel diisi dinamis via JS.
+// Role      : admin
+// Dipanggil  : akses langsung /public/admin/admins.php (routing halaman admin)
+// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
+//              admin_sidebar.php, admin_header.php, admin_footer.php,
+//              public/js/pages/admin-admins.js
+// Catatan   : $body_attrs "data-admin-page=admins" memicu inisialisasi JS halaman.
+//             Data tabel dimuat dari endpoint API (lihat admin-admins.js).
+// =============================================================================
+
+// ==== Bootstrap: Autentikasi & Proteksi Halaman ====
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
 // Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
+// ==== Konfigurasi Layout & Script Halaman ====
 // Konfigurasi layout & script halaman daftar admin
 $page_title = 'Manajemen Administrator · SkillBridge';
 $role = 'admin';
@@ -15,6 +31,7 @@ $body_class = 'admin-body';
 $body_attrs = 'data-admin-page="admins"';
 $page_script = 'admin-admins.js';
 
+// ==== Include Layout (head + sidebar) ====
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
 ?>
@@ -24,6 +41,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
       <?php require_once __DIR__ . '/../../includes/layouts/admin_header.php'; ?>
 
       <main class="admin-page-content">
+      <!-- ==== Judul Halaman ==== -->
       <div class="admin-page-heading">
         <div>
           <p class="admin-eyebrow">Administrator</p>
@@ -33,6 +51,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
         </div>
       </div>
 
+      <!-- ==== Toolbar: Pencarian & Filter Status ==== -->
       <div class="admin-toolbar">
         <div class="admin-search"><input type="text" id="admin-search" placeholder="Cari nama atau email..." /></div>
         <select id="admin-status-filter" class="admin-select">
@@ -42,6 +61,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
         </select>
       </div>
 
+      <!-- ==== Tabel Administrator ==== -->
       <div class="admin-card">
         <div class="admin-table-wrap table-responsive">
           <table class="admin-table">
@@ -54,6 +74,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
                 <th class="admin-text-end">Aksi</th>
               </tr>
             </thead>
+            <!-- Body diisi dinamis oleh admin-admins.js -->
             <tbody id="admins-table-body">
             </tbody>
           </table>

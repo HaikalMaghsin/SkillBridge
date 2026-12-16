@@ -1,15 +1,31 @@
 <?php
-// includes/layouts/admin_header.php
-// Header Konsol Admin Platform
+// @frontend-doc
+// =============================================================================
+// admin_header.php — Header konsol admin (bar atas panel admin)
+// =============================================================================
+// Deskripsi : Menyusun bar header admin: tombol hamburger sidebar, judul halaman,
+//             badge "Admin", serta identitas user login (nama, label role, avatar).
+//             Dipakai di seluruh halaman panel admin.
+// Role      : admin
+// Dipanggil  : include dari halaman admin (menyertakan file ini setelah set
+//             $admin_header_title bila ingin judul kustom).
+// Bergantung : config/app.php (current_user, e), config/r2.php (r2_display_url);
+//             CSS .admin-header* & .admin-avatar.
+// Catatan   : $admin_header_title opsional (default "Admin SkillBridge"). Avatar
+//             pakai URL R2 bila ada, fallback ke inisial; onerror jatuh ke inisial.
+// =============================================================================
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/r2.php';
 
+// ==== Data User & Judul ====
 // Ambil data user login untuk menampilkan nama, label role, dan avatar di pojok kanan atas
 $user = current_user() ?? [];
+// Judul header: pakai $admin_header_title dari halaman pemanggil bila ada, else default
 $admin_header_title = $admin_header_title ?? 'Admin SkillBridge';
 ?>
-<!-- Header Admin -->
+<!-- ==== Header Admin ==== -->
 <header class="admin-header">
+  <!-- Kiri: toggle sidebar, ikon perisai, judul halaman, badge Admin -->
   <div class="admin-header-left">
     <!-- Hamburger button for Off-canvas Sidebar Mobile/Tablet -->
     <button type="button" class="sidebar-toggle" aria-label="Buka navigasi sidebar" data-toggle-sidebar>
@@ -19,11 +35,14 @@ $admin_header_title = $admin_header_title ?? 'Admin SkillBridge';
     <span class="admin-header-title"><?= htmlspecialchars($admin_header_title) ?></span>
     <span class="admin-badge-pill">Admin</span>
   </div>
+  <!-- Kanan: identitas user login (teks nama/role + avatar) -->
   <div class="admin-header-right">
+    <!-- Teks profil: nama & label role user -->
     <div class="admin-header-profile-text">
       <span class="admin-header-name"><?= htmlspecialchars($user['name'] ?? 'Aditya Pratama') ?></span>
       <span class="admin-header-role"><?= htmlspecialchars($user['role_label'] ?? 'Admin utama · Dilindungi') ?></span>
     </div>
+    <!-- Avatar: gambar dari R2 bila ada, else inisial; onerror ganti ke inisial -->
     <div class="admin-avatar" style="overflow: hidden; display: flex; align-items: center; justify-content: center;">
       <?php if (!empty($user['avatar_url'])): ?>
         <img src="<?= e(r2_display_url($user['avatar_url'])) ?>" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;" onerror="this.style.display='none'; this.parentElement.textContent='<?= e($user['initials'] ?? 'AP') ?>';">

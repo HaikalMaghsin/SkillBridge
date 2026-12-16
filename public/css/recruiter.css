@@ -1,3 +1,20 @@
+/* @frontend-doc
+   =============================================================================
+   recruiter.css — Gaya Panel Recruiter SkillBridge
+   =============================================================================
+   Deskripsi : Stylesheet panel Recruiter: variabel alias, sidebar, header workspace,
+               kartu statistik, tabel (tim/kandidat/role), form, mapping skill,
+               settings, pagination, dan aturan responsive.
+               Layout & komponen memakai token :root dari style.css (dimuat lebih dulu).
+               Class berawalan rec- agar tidak bentrok dengan .admin-* (Owner Console).
+   Role      : hr
+   Dipanggil : halaman recruiter-*.php melalui layout recruiter di includes/layouts/
+   Bergantung : public/css/style.css (token :root) | -
+   Catatan   : Breakpoint responsive 1279 / 1023 / 767 / 520 / 380 px.
+               Sidebar menjadi off-canvas (.is-open) di bawah 1024 px.
+   ============================================================================= */
+
+/* ===== Token Recruiter (alias ke palet style.css) ===== */
 /* ============ SkillBridge — Panel Recruiter ============ */
 /* Layout & komponen memakai token :root dari style.css (dimuat lebih dulu).
    Class berawalan rec- agar tidak bentrok dengan .admin-* (Owner Console). */
@@ -37,6 +54,7 @@
   --rec-amber-text: var(--amber-text);
 }
 
+/* ===== Body Halaman ===== */
 .rec-body {
   background: var(--rec-bg);
   min-height: 100vh;
@@ -106,6 +124,7 @@
   gap: 4px;
 }
 
+/* ===== Grup Navigasi Sidebar (details/summary) ===== */
 /* kategori nav (sub-heading) */
 .rec-nav-group {
   display: flex;
@@ -173,6 +192,7 @@
   color: var(--rec-primary);
 }
 
+/* ===== Item Navigasi Sidebar ===== */
 /* item nav */
 .rec-nav-item {
   position: relative;
@@ -205,6 +225,8 @@
   outline-offset: 2px;
 }
 
+/* ===== Kartu Konteks & Footer Logout Sidebar ===== */
+/* spacer mendorong blok konteks/logout ke dasar sidebar */
 .rec-sidebar-spacer {
   flex: 1;
   min-height: 40px;
@@ -272,6 +294,8 @@
   flex-direction: column;
 }
 
+/* ===== Header Workspace (sticky) ===== */
+/* identitas workspace di kiri, profil pengguna di kanan */
 .rec-header {
   height: 88px;
   background: var(--rec-surface);
@@ -830,6 +854,7 @@ table.rec-native-table .rec-col-actions {
   color: var(--rec-muted);
 }
 
+/* varian warna badge: indigo (netral/brand), amber (menunggu), gray (nonaktif), pink (bahaya) */
 .rec-badge--indigo { background: var(--rec-tint-indigo); color: var(--rec-primary-soft); }
 .rec-badge--amber { background: var(--rec-amber-bg); color: var(--rec-amber-text); }
 .rec-badge--gray { background: var(--rec-gray-bg); color: var(--rec-muted); }
@@ -1311,6 +1336,7 @@ table.rec-native-table tbody tr.rec-cand-row > td {
   color: var(--rec-pink-text);
 }
 
+/* lebar kolom tanggal pada tabel horizontal */
 .rec-col-date {
   width: 130px;
   flex-shrink: 0;

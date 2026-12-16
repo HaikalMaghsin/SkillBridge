@@ -1,3 +1,21 @@
+// @frontend-doc
+// =============================================================================
+// evidence.js — Bukti Kompetensi (Evidence) + Scan CV ATS otomatis
+// =============================================================================
+// Deskripsi : Mengelola daftar bukti kompetensi mahasiswa (grid kartu, tambah, edit,
+//             hapus) dan memindai PDF CV dengan Mozilla PDF.js untuk mendeteksi skill,
+//             ringkasan profil, serta level bukti secara otomatis sebelum disimpan.
+// Role      : mahasiswa
+// Dipanggil  : halaman Evidence (view evidence) via tag <script> halaman
+// Bergantung : public/js/ui.js (UI.el, UI.toast, UI.formatDate, UI.safeUrl),
+//              public/js/api.js (API.getEvidence, addEvidence, updateEvidence,
+//              removeEvidence, getSkillCatalog, getMySkills, getTargetCareer,
+//              getSkillGap, addMySkill), library Mozilla PDF.js (pdfjsLib),
+//              CSS halaman evidence (upload-dropzone, ats-feedback-box, skill-chip)
+// Catatan   : WAJIB dimuat setelah UI & API. Maksimal 6 skill per bukti. Berkas fisik
+//             dikirim multipart ke Cloudflare R2; fallback base64 untuk API non-multipart.
+//             Modal auto-terbuka bila URL memiliki ?skill_id=<id>.
+// =============================================================================
 // public/js/pages/evidence.js
 // Bukti Kompetensi (Evidence) Responsif Data & Scan CV ATS Otomatis · SkillBridge
 // Full implementation - Vanilla JS ES6+ - Strict Anti-XSS
@@ -29,6 +47,9 @@
   const skillCounter = document.getElementById("skill-selection-counter");
   const btnApplySummaryCv = document.getElementById("btn-apply-summary-cv");
 
+  // =========================================================================
+  // STATE HALAMAN
+  // =========================================================================
   // State
   let evidenceList = [];
   let catalog = [];
@@ -43,6 +64,9 @@
   let currentUploadedFileDataUrl = null;
   let detectedCvSummary = "";
 
+  // =========================================================================
+  // PERSIAPAN AWAL: KAMUS SINONIM, LOAD DATA, RENDER AWAL
+  // =========================================================================
   // Kamus Alias & Sinonim Cerdas untuk Pemindaian CV ATS
   const SKILL_SYNONYMS = {
     "JavaScript": [/\bjs\b/i, /\bjavascript\b/i, /\bes6\b/i, /\becmascript\b/i, /\bvanilla\s*js\b/i],
@@ -74,12 +98,15 @@
     "Data analysis": [/\bdata analysis\b/i, /\bdata analytics\b/i]
   };
 
-  // Helper Escape Regex
+  // =========================================================================
+  // 0. HELPER UMUM
+  // =========================================================================
+  // Escape karakter khusus regex agar nama skill aman dipakai di RegExp
   function escapeRegExp(string) {
     return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
-  // Load Data Awal
+  // Load Data Awal: evidence, katalog skill, skill milik user, target karier, dan skill gap
   try {
     const [fetchedEvidence, fetchedCatalog, fetchedMySkills, fetchedTargetId, fetchedGap] = await Promise.all([
       API.getEvidence().catch(() => []),
@@ -105,6 +132,7 @@
   }
 
   // Render Grid Utama
+  // Render awal: grid evidence, chip skill, dan field lampiran tipe default (CV)
   renderEvidenceGrid();
   renderSkillChips();
   renderAttachmentSection(currentType);
@@ -939,6 +967,7 @@
     updateCounter();
   }
 
+  // Sinkronkan highlight visual chip dengan state selectedSkillIds + perbarui counter
   function updateSelectedChipsUi() {
     skillsContainer.querySelectorAll(".skill-chip").forEach((chip) => {
       const id = parseInt(chip.dataset.skillId, 10);
@@ -951,6 +980,7 @@
     updateCounter();
   }
 
+  // Tampilkan jumlah skill terpilih dari batas maksimal 6
   function updateCounter() {
     skillCounter.textContent = `${selectedSkillIds.length} / 6 dipilih`;
   }
@@ -963,6 +993,8 @@
   // =========================================================================
   // 5. INTERAKSI TIPE BUKTI & MODAL
   // =========================================================================
+  // Handler pemilihan kartu tipe bukti: reset gaya semua opsi, tandai yang aktif,
+  // lalu render ulang field lampiran sesuai tipe terpilih
   typeGrid.querySelectorAll(".type-option").forEach((btn) => {
     btn.onclick = () => {
       typeGrid.querySelectorAll(".type-option").forEach((b) => {
@@ -1085,6 +1117,7 @@
     resetForm();
   }
 
+  // Reset form ke kondisi awal (tipe CV, skill kosong, lampiran bersih)
   function resetForm() {
     form.reset();
     editEvidenceId = null;
@@ -1114,6 +1147,7 @@
     updateCounter();
   }
 
+  // Binding penutup modal: tombol X, tombol Batal, klik backdrop, dan tombol Escape
   btnCloseModal.onclick = closeModal;
   btnCancel.onclick = closeModal;
   modal.onclick = (e) => {
@@ -1126,6 +1160,8 @@
   // =========================================================================
   // 6. FORM SUBMIT & AUTO-SYNC KE MY SKILLS
   // =========================================================================
+  // Handler submit form: validasi, susun payload, unggah multipart (R2) atau JSON,
+  // lalu sinkronkan skill baru ke My Skills dan render ulang grid
   form.onsubmit = async (e) => {
     e.preventDefault();
 
@@ -1322,7 +1358,8 @@
     }
   };
 
-  // Auto-open modal jika URL berisi parameter ?skill_id=...
+  // Auto-open modal jika URL berisi parameter ?skill_id=... (deep-link dari halaman skill)
+  // lalu tambahkan skill tersebut sebagai pilihan awal
   const urlParams = new URLSearchParams(window.location.search);
   const targetSkillId = urlParams.get("skill_id");
   if (targetSkillId) {

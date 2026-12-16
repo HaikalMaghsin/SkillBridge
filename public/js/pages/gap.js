@@ -1,4 +1,21 @@
+// @frontend-doc
+// =============================================================================
+// gap.js — Halaman Skill Gap (mode adaptif: karier umum atau lowongan tertentu)
+// =============================================================================
+// Deskripsi : Merender skill yang sudah dimiliki, skill yang perlu dieksplorasi,
+//             statistik ringkas, dan saran langkah berikutnya. Mendukung mode
+//             lowongan spesifik melalui parameter URL ?vacancy_id=.
+// Role      : mahasiswa
+// Dipanggil  : public/mahasiswa/gap.php
+// Bergantung : window.UI (el), window.API (getEvidence), public/api/gap.php,
+//              public/api/evidence.php, CSS .skill-row/.stat-tile/.badge-*
+// Catatan   : Butuh window.APP_BASE_URL untuk URL API absolut; struktur respons
+//             gap: { career, have[], explore[], context? }.
+// =============================================================================
+
 // gap.js - Skill Gap page dengan Mode Adaptif per Perusahaan
+
+// ==== Inisialisasi & Ikon Kategori ====
 
 (async () => {
   const { el } = UI;
@@ -15,10 +32,14 @@
   const CATEGORY_ICON_FALLBACK = `<path d="M4 6h16M4 12h16M4 18h10"/>`;
 
   // Ambil ikon SVG sesuai kategori skill (dengan ikon fallback standar)
+  // Param  : category (string) — nama kategori skill
+  // Return : string — markup <svg> inline
   function categoryIconSvg(category) {
     const path = CATEGORY_ICONS[category] || CATEGORY_ICON_FALLBACK;
     return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
   }
+
+  // ==== Parse Parameter URL & Fetch Data Gap ====
 
   // Check for vacancy_id in URL
   const urlParams = new URLSearchParams(window.location.search);
@@ -32,10 +53,13 @@
   const response = await fetch(gapUrl);
   const gap = await response.json();
 
+  // Guard: belum ada target karier → tampilkan ajakan memilih di career.php
   if (!gap.career) {
     document.body.innerHTML = `<main class="container"><p style="text-align: center; margin-top: 100px; color: var(--text-muted)">No target career set. <a href="career.php" style="color: var(--primary); font-weight: 600">Choose one</a>.</p></main>`;
     return;
   }
+
+  // ==== Context Info Mode Lowongan ====
 
   // Tampilkan context info jika mode vacancy
   const targetInfoEl = document.getElementById("target-info");
@@ -72,11 +96,15 @@
     );
   }
 
+  // ==== Header Target (Nama & Deskripsi Karier) ====
+
   // Target info
   targetInfoEl.append(
     el("h2", { style: "font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--text-primary)", text: gap.career.name }),
     el("p", { style: "font-size: 16px; line-height: 1.5; color: var(--text-muted); margin-top: 8px; opacity: 0.85", text: gap.career.description })
   );
+
+  // ==== Stat Tiles (Ringkasan Jumlah) ====
 
   // Stat tiles
   const evidence = await API.getEvidence();
@@ -96,6 +124,8 @@
     ])
   );
 
+  // ==== Daftar Skill Dimiliki ====
+
   // Skills you have
   const haveEl = document.getElementById("have-list");
   if (gap.have.length === 0) {
@@ -103,6 +133,8 @@
   } else {
     haveEl.append(el("div", { style: "display: flex; flex-direction: column" }, gap.have.map((s) => renderSkillRow(s, s.evidence_count, "have"))));
   }
+
+  // ==== Daftar Skill yang Perlu Dieksplorasi ====
 
   // Explore next dengan rekomendasi project
   const exploreEl = document.getElementById("explore-list");
@@ -113,6 +145,8 @@
       exploreEl.append(renderSkillRowWithProject(skill));
     }
   }
+
+  // ==== Kotak Langkah Berikutnya ====
 
   // Next step box
   const nextStepEl = document.getElementById("next-step-box");
@@ -139,7 +173,11 @@
     );
   }
 
+  // ==== Helper: Rekomendasi Proyek & Render Baris ====
+
   // Kembalikan ide proyek latihan singkat untuk menutup gap skill tertentu
+  // Param  : skillName (string) — nama skill yang belum dimiliki
+  // Return : string — deskripsi proyek latihan, atau teks generik bila tak ada mapping
   function getProjectRecommendation(skillName) {
     const recommendations = {
       'Laravel': 'Buat 1 project CRUD Laravel dengan autentikasi (login/register) + REST API, hosting di GitHub, lalu unggah ke Evidence.',
@@ -157,6 +195,8 @@
   }
 
   // Render baris skill yang belum dimiliki beserta kotak saran proyek latihannya
+  // Param  : skill (object) — { name, category }
+  // Return : HTMLElement — kartu skill + kotak rekomendasi proyek
   function renderSkillRowWithProject(skill) {
     const avatarContent = el("div", {
       style: "width: 38px; height: 38px; border-radius: 10px; background: var(--primary-dark); color: #fff; display: grid; place-items: center; flex-shrink: 0",
@@ -187,6 +227,10 @@
   }
 
   // Render baris skill generik (sudah dimiliki dengan jumlah evidence atau belum dimiliki)
+  // Param  : skill (object) — { name, category }
+  //          evidenceCount (number) — jumlah evidence; dipakai bila type "have"
+  //          type (string) — "have" | lainnya (badge "Not added")
+  // Return : HTMLElement — baris skill dengan avatar ikon + badge
   function renderSkillRow(skill, evidenceCount, type) {
     const avatarContent = el("div", {
       style: "width: 38px; height: 38px; border-radius: 10px; background: var(--primary-dark); color: #fff; display: grid; place-items: center; flex-shrink: 0",

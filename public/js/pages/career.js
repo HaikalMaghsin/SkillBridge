@@ -1,17 +1,35 @@
-// career.js - Career Target dengan 3-Tier Adaptive UX + Grid Card + Modal Detail
+// @frontend-doc
+// =============================================================================
+// career.js — Peta Target Karier & Lowongan dengan UX Adaptif 3-Tier
+// =============================================================================
+// Deskripsi : Mengelola halaman Target Karier mahasiswa. Menampilkan target
+//             karier aktif beserta grid lowongan (State 1) atau grid pilihan
+//             karier (State 2), lengkap dengan modal detail lowongan.
+// Role      : mahasiswa
+// Dipanggil  : public/mahasiswa/career.php (script js/pages/career.js)
+// Bergantung : js/ui.js (UI.el/clear/toast), js/api.js (API.getCareers/
+//             getSkillCatalog/getMySkills/getTargetCareer/setTarget),
+//             endpoint api/vacancies-by-career.php & api/express-interest.php
+// Catatan   : window.APP_BASE_URL & meta[name="csrf-token"] wajib ada.
+//             ID elemen DOM (grid, modal, dsb) dipasok oleh career.php.
+// =============================================================================
 
+// ==== Bootstrap & Data Awal ====
 (async () => {
   const { el, clear } = UI;
+  // Ambil data referensi sekaligus: daftar karier, katalog skill, skill milik user
   const [careers, catalog, mine] = await Promise.all([
     API.getCareers(),
     API.getSkillCatalog(),
     API.getMySkills()
   ]);
 
+  // Set id skill yang sudah dimiliki user, dipakai untuk menandai chip skill
   const mineSet = new Set(mine.map((s) => s.skill_id));
   let targetId = await API.getTargetCareer();
   let currentVacancy = null; // Store current vacancy for modal
 
+  // Ikon SVG per nama karier (fallback ke Backend Developer bila tidak cocok)
   const iconMap = {
     "Backend Developer": `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M6 8l2 2-2 2M10 12h4"/></svg>`,
     "Frontend Developer": `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 7h16"/></svg>`,
@@ -22,6 +40,7 @@
   await init();
 
   // Inisialisasi listener modal & tentukan tampilan awal (target aktif vs grid pilihan karier)
+  // Param: - | Balik: - (menampilkan State 1 bila targetId ada, selain itu State 2)
   async function init() {
     const btnChange = document.getElementById('btn-change-role');
     const modalClose = document.getElementById('modal-close-btn');
@@ -43,6 +62,8 @@
   }
 
   // ============ STATE 1: Show Current Target + Vacancies Grid ============
+  // Tampilkan target karier aktif (ikon, nama, deskripsi, chip skill) + lowongan
+  // Param: careerId — id karier target | Balik: - (fallback State 2 bila tak ditemukan)
   async function showState1(careerId) {
     const target = careers.find((c) => c.id === careerId);
     if (!target) {
@@ -70,6 +91,7 @@
   }
 
   // Ambil daftar lowongan aktif untuk target karier tertentu dari API
+  // Param: careerId — id karier | Balik: - (mengisi #vacancies-list atau #vacancies-empty)
   async function loadVacancies(careerId) {
     const listEl = document.getElementById('vacancies-list');
     const emptyEl = document.getElementById('vacancies-empty');
@@ -77,6 +99,7 @@
     clear(listEl);
 
     try {
+      // Endpoint mengembalikan array lowongan; status non-OK dianggap kosong
       const response = await fetch(`${window.APP_BASE_URL}/api/vacancies-by-career.php?career_id=${careerId}`);
       if (!response.ok) {
         listEl.style.display = 'none';
@@ -105,7 +128,10 @@
   }
 
   // ============ Render Vacancy Card (Grid Item) ============
+  // Bangun elemen kartu lowongan untuk grid; klik membuka modal detail
+  // Param: vacancy — objek lowongan (title, company, tier, skills, dll) | Balik: elemen <article>
   function renderVacancyCard(vacancy) {
+    // Warna badge per Tier (1-3), fallback Tier 3
     const tierColors = {
       1: { bg: 'var(--tint-green)', color: 'var(--success, #16a34a)' },
       2: { bg: 'var(--tint-yellow, #fefce8)', color: 'var(--warning, #ca8a04)' },
@@ -114,6 +140,7 @@
 
     const tierConfig = tierColors[vacancy.tier] || tierColors[3];
 
+    // Warna badge per jenis pekerjaan (job_type), fallback Full-time
     const jobTypeBadges = {
       'Internship': { bg: 'var(--tint-pink)', color: 'var(--accent)' },
       'Trainee Program': { bg: 'var(--tint-yellow, #fefce8)', color: 'var(--warning, #ca8a04)' },
@@ -188,6 +215,8 @@
   }
 
   // ============ Modal: Vacancy Detail ============
+  // Isi & tampilkan modal detail lowongan; tandai skill dimiliki vs skill gap
+  // Param: vacancy — objek lowongan lengkap (skills berisi flag owned) | Balik: -
   function openVacancyModal(vacancy) {
     currentVacancy = vacancy;
 
@@ -232,7 +261,7 @@
     document.getElementById('modal-job-desc').textContent = vacancy.description || 'Deskripsi pekerjaan tidak tersedia.';
     document.getElementById('modal-requirements').textContent = vacancy.requirements || 'Kualifikasi tidak tersedia.';
 
-    // Skills analysis
+    // Pecah skill jadi yang sudah dimiliki (owned) dan yang belum (gap), lalu render chip-nya
     const ownedSkills = vacancy.skills.filter(s => s.owned);
     const gapSkills = vacancy.skills.filter(s => !s.owned);
 
@@ -279,6 +308,7 @@
   }
 
   // Atur tombol modal lowongan secara adaptif sesuai Tier kecocokan skill (Tier 1, 2, atau 3)
+  // Param: vacancy — objek lowongan | Balik: - (memasang listener pada tombol modal)
   function setupModalActions(vacancy) {
     const btnFocusGap = document.getElementById('modal-btn-focus-gap');
     const btnExpressInterest = document.getElementById('modal-btn-express-interest');
@@ -317,6 +347,7 @@
   }
 
   // Minta konfirmasi tambahan bila mahasiswa ingin melamar lowongan Tier 3 (banyak skill gap)
+  // Param: vacancy — objek lowongan | Balik: -
   function confirmTier3Interest(vacancy) {
     const gapCount = vacancy.skills_total_count - vacancy.skills_owned_count;
     const confirmed = confirm(
@@ -331,6 +362,8 @@
   }
 
   // Kirim minat mahasiswa ke lowongan perusahaan (express-interest.php)
+  // Param: vacancyId — id lowongan, tier — Tier kecocokan (1-3) untuk pesan toast
+  // Balik: - (redirect ke dashboard mahasiswa 2 detik setelah berhasil)
   async function expressInterest(vacancyId, tier) {
     try {
       const response = await fetch(`${window.APP_BASE_URL}/api/express-interest.php`, {
@@ -364,6 +397,8 @@
     }
   }
 
+  // Tutup modal detail lowongan & lepas kelas modal-open dari <html>/<body>
+  // Param: - | Balik: -
   function hideVacancyModal() {
     document.getElementById('vacancy-detail-modal').style.display = 'none';
     document.documentElement.classList.remove('modal-open');
@@ -373,6 +408,8 @@
   }
 
   // ============ STATE 2: Show Career Grid (Initial or Modal) ============
+  // Tampilkan grid pilihan karier penuh sebagai layar awal (tanpa target aktif)
+  // Param: - | Balik: -
   function showState2Initial() {
     const gridEl = document.getElementById('career-grid');
     const headerEl = document.getElementById('current-target-header');
@@ -385,6 +422,8 @@
     renderCareerGrid('career-grid', false);
   }
 
+  // Buka grid pilihan karier di dalam modal "Ganti Role"
+  // Param: - | Balik: -
   function showState2Modal() {
     document.getElementById('role-selection-modal').style.display = 'flex';
     document.documentElement.classList.add('modal-open');
@@ -392,6 +431,8 @@
     renderCareerGrid('modal-career-grid', true);
   }
 
+  // Tutup modal pilihan role & lepas kelas modal-open
+  // Param: - | Balik: -
   function hideRoleModal() {
     document.getElementById('role-selection-modal').style.display = 'none';
     document.documentElement.classList.remove('modal-open');
@@ -399,6 +440,8 @@
     document.body.style.overflow = '';
   }
 
+  // Render daftar kartu karier ke container; karier target ditaruh paling depan
+  // Param: containerId — id elemen grid, isModal — true bila di dalam modal | Balik: -
   function renderCareerGrid(containerId, isModal) {
     const gridEl = document.getElementById(containerId);
     clear(gridEl);
@@ -414,6 +457,9 @@
     }
   }
 
+  // Bangun satu kartu karier: ikon, judul, deskripsi, chip skill, badge/CTA
+  // Param: career, isSelected — karier target aktif, isModal — render dalam modal
+  // Balik: elemen <article>
   function renderCareerCard(career, isSelected, isModal) {
     const icon = iconMap[career.name] || iconMap["Backend Developer"];
 
@@ -478,6 +524,7 @@
   }
 
   // Simpan target karier baru pilihan mahasiswa lalu tampilkan State 1
+  // Param: career — karier terpilih, isModal — true bila dipilih dari modal | Balik: -
   async function selectTarget(career, isModal) {
     try {
       await API.setTarget(career.id);
@@ -497,6 +544,8 @@
   }
 
   // ============ Helper Functions ============
+  // Bikin chip skill; warna berbeda bila skill sudah dimiliki user
+  // Param: skill — objek skill, owned — true bila user sudah punya | Balik: elemen <span>
   function renderSkillChip(skill, owned) {
     const color = owned ? "var(--accent)" : "var(--primary)";
     const bg = owned ? "var(--tint-pink)" : "var(--tint-indigo)";
@@ -509,6 +558,8 @@
     ]);
   }
 
+  // Alihkan ke halaman Skill Gap, difokuskan pada lowongan terpilih
+  // Param: vacancyId — id lowongan | Balik: -
   function focusToCompany(vacancyId) {
     window.location.href = `${window.APP_BASE_URL}/mahasiswa/gap.php?vacancy_id=${vacancyId}`;
   }

@@ -1,11 +1,25 @@
-// login.js - validasi sisi klien saja.
-// Pengiriman dilakukan oleh <form method="POST"> biasa ke login.php (PHP yang memverifikasi
-// CSRF dan kredensial), sehingga tidak ada preventDefault/fetch di sini.
+// @frontend-doc
+// =============================================================================
+// login.js — validasi sisi klien form login + toggle lihat kata sandi
+// =============================================================================
+// Deskripsi : Skrip halaman login. Memvalidasi email & kata sandi sudah terisi
+//             sebelum form dikirim, dan menangani tombol tampil/sembunyi kata
+//             sandi. Dipakai pada halaman login publik SkillBridge.
+// Role      : public
+// Dipanggil  : dimuat oleh halaman login (layout auth/login)
+// Bergantung : UI.toast (public/js), elemen form#login-form, input#password
+// Catatan   : Tidak mencegah submit; verifikasi CSRF + kredensial dilakukan
+//             server-side oleh login.php. Toggle butuh [data-password-toggle].
+// =============================================================================
 
+// ==== Inisialisasi Halaman Login ====
+// Jalankan setelah DOM siap; berhenti bila form login tidak ada di halaman ini.
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("login-form");
   if (!form) return;
 
+  // ==== Validasi Submit ====
+  // Handler submit: pastikan email & kata sandi terisi; batalkan kirim + toast bila kosong.
   form.addEventListener("submit", (e) => {
     const email = form.email.value.trim();
     const password = form.password.value;
@@ -16,6 +30,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // ==== Toggle Tampil/Sembunyi Kata Sandi ====
+  // Tombol [data-password-toggle]: alihkan type input password<->text, tukar ikon
+  // mata, dan perbarui aria-pressed/aria-label/title untuk aksesibilitas.
   const toggleBtn = form.querySelector("[data-password-toggle]");
   if (toggleBtn) {
     toggleBtn.addEventListener("click", (e) => {

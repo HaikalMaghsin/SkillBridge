@@ -1,11 +1,26 @@
 <?php
-// public/admin/users.php
-// Halaman Manajemen Pengguna (Mahasiswa) · SkillBridge
+// @frontend-doc
+// =============================================================================
+// users.php — Halaman manajemen pengguna (mahasiswa/fresh graduate) admin
+// =============================================================================
+// Deskripsi : Menampilkan daftar pengguna dalam tabel dengan pencarian, filter
+//             status, dan tombol tambah pengguna. Baris tabel diisi via fetch
+//             oleh admin-users.js.
+// Role      : admin
+// Dipanggil  : route langsung /admin/users.php
+// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
+//              admin_sidebar.php, admin_header.php, admin_footer.php,
+//              public/js/pages/admin-users.js
+// Catatan   : tbody #users-table-body diisi dari API oleh page_script admin-users.js
+// =============================================================================
+
+// ==== Bootstrap & Proteksi Halaman ====
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
 // Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
+// ==== Konfigurasi Layout & Script ====
 // Konfigurasi layout & script halaman manajemen pengguna
 $page_title = 'Manajemen Pengguna · SkillBridge';
 $role = 'admin';
@@ -20,10 +35,13 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
 ?>
 
     <!-- ===== MAIN ===== -->
+    <!-- ==== Workspace Admin ==== -->
     <div class="admin-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/admin_header.php'; ?>
 
+      <!-- ==== Area Konten Halaman ==== -->
       <main class="admin-page-content">
+      <!-- ==== Judul Halaman ==== -->
       <div class="admin-page-heading">
         <div>
           <p class="admin-eyebrow">Pengguna</p>
@@ -33,6 +51,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
         </div>
       </div>
 
+      <!-- ==== Toolbar: Pencarian, Filter Status, Tambah Pengguna ==== -->
       <div class="admin-toolbar">
         <div class="admin-search">
           <input type="text" id="user-search" placeholder="Cari nama atau email..." />
@@ -51,6 +70,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
         </button>
       </div>
 
+      <!-- ==== Tabel Daftar Pengguna ==== -->
       <div class="admin-card">
         <div class="admin-table-wrap table-responsive">
           <table class="admin-table">
@@ -65,6 +85,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
                 <th class="admin-text-end">Aksi</th>
               </tr>
             </thead>
+            <!-- tbody diisi oleh admin-users.js -->
             <tbody id="users-table-body">
               <!-- filled by admin-users.js -->
             </tbody>

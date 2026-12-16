@@ -1,4 +1,20 @@
-// Pipeline Kandidat — tabel kandidat + search + filter + pagination.
+// @frontend-doc
+// =============================================================================
+// recruiter-candidates.js — Pipeline kandidat: tabel + search + filter + pagination
+// =============================================================================
+// Deskripsi : Mengisi tabel kandidat pada halaman recruiter: pencarian nama/skill,
+//             filter target role & jumlah evidence, pagination 4 baris per halaman,
+//             serta tanggal hari ini di header halaman.
+// Role      : hr
+// Dipanggil  : halaman recruiter (recruiter-candidates.php) setelah UI.js & API client
+// Bergantung : UI.el / UI.clear / UI.toast, API.getRecruiterRoles, API.getRecruiterCandidates,
+//             markup id rec-* di halaman, kelas CSS rec-*
+// Catatan   : Wajib ada elemen #rec-today, #rec-cand-search, #rec-cand-role,
+//             #rec-cand-evidence, #rec-cand-count, #rec-cand-shown, #rec-cand-page,
+//             #rec-cand-prev, #rec-cand-next, #rec-cand-body.
+// =============================================================================
+
+// ==== Dependensi & State ====
 const { el, clear } = UI;
 
 const PAGE_SIZE = 4;
@@ -6,6 +22,7 @@ const PAGE_SIZE = 4;
 let all = [];
 let page = 1;
 
+// Isi tanggal hari ini (format "d Bulan yyyy") ke elemen #rec-today. Tanpa parameter/return.
 function renderDate() {
   const months = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -16,11 +33,14 @@ function renderDate() {
     `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
 }
 
+// Buat elemen chip skill. Param: value (teks), variant (kelas modifier opsional). Return: elemen span.
 function chip(value, variant = "") {
   return el("span", { class: `rec-skill-chip rec-skill-chip--sm${variant ? " " + variant : ""}` }, value);
 }
 
+// ==== Filter Kandidat ====
 // Filter kandidat berdasarkan kata kunci nama/skill, target role, dan jumlah evidence
+// Param: - (membaca input #rec-cand-search/#rec-cand-role/#rec-cand-evidence). Return: array kandidat terfilter.
 function applyFilter() {
   const q = (document.getElementById("rec-cand-search")?.value || "").toLowerCase();
   const role = document.getElementById("rec-cand-role")?.value || "";
@@ -34,7 +54,9 @@ function applyFilter() {
   return list;
 }
 
+// ==== Dropdown Role ====
 // Isi opsi dropdown filter Target Role dari daftar lowongan perusahaan
+// Param: - . Return: Promise<void>. Sumber data: API.getRecruiterRoles().
 async function loadRoleOptions() {
   const roles = await API.getRecruiterRoles();
   const sel = document.getElementById("rec-cand-role");
@@ -45,7 +67,9 @@ async function loadRoleOptions() {
   }
 }
 
+// ==== Render Tabel ====
 // Render tabel kandidat terpaginasi (4 baris per halaman)
+// Param: - . Return: void. Efek: mengisi #rec-cand-body, counter, dan status tombol prev/next.
 function render() {
   const list = applyFilter();
   const total = list.length;
@@ -102,6 +126,7 @@ function render() {
   }
 }
 
+// Ambil inisial nama (maks 2 huruf kapital) untuk avatar. Param: name (string). Return: string.
 function initials(name) {
   return String(name || "")
     .split(" ")
@@ -111,7 +136,9 @@ function initials(name) {
     .toUpperCase();
 }
 
+// ==== Bootstrap & Event ====
 // Muat dropdown role dan daftar kandidat publik saat halaman dibuka
+// Param: - . Return: Promise<void>. Error ditangani via UI.toast.
 async function load() {
   renderDate();
   try {
@@ -123,8 +150,11 @@ async function load() {
   }
 }
 
+// ==== Debounce & Listener ====
+// Bungkus fn agar hanya dipanggil 250ms setelah input terakhir. Param: fn. Return: fungsi ter-debounce.
 const deb = (fn) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), 250); }; };
 
+// Listener: search (debounce) + semua filter/pagination reset halaman ke 1 lalu render ulang.
 document.getElementById("rec-cand-search").addEventListener("input", deb(() => { page = 1; render(); }));
 document.getElementById("rec-cand-role").addEventListener("change", () => { page = 1; render(); });
 document.getElementById("rec-cand-evidence").addEventListener("change", () => { page = 1; render(); });

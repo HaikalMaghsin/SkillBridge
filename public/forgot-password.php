@@ -1,15 +1,30 @@
 <?php
-// public/forgot-password.php
-// Halaman Permintaan Reset Kata Sandi untuk 3 Role (Mahasiswa, HR, Admin)
+// @frontend-doc
+// =============================================================================
+// forgot-password.php — Halaman permintaan tautan reset kata sandi (semua role)
+// =============================================================================
+// Deskripsi : Form input email untuk meminta tautan reset kata sandi. Berlaku untuk
+//             3 role (Mahasiswa, HR Mitra, Admin). Menampilkan pesan sukses/gagal dan
+//             link verifikasi langsung saat SMTP offline (mode pengujian lokal).
+// Role      : public
+// Dipanggil  : akses langsung via URL; memuat layout includes/layouts/head.php
+// Bergantung : includes/auth/auth.php, includes/auth/password_reset.php,
+//              includes/layouts/head.php, public/js/ui.js
+// Catatan   : POST divalidasi CSRF. Link preview hanya dirender bila mail_mode
+//             bernilai 'log' / 'fallback_log'. Proses reset via request_password_reset().
+// =============================================================================
 
+// ==== Bootstrap & Dependensi ====
 require_once __DIR__ . '/../includes/auth/auth.php';
 require_once __DIR__ . '/../includes/auth/password_reset.php';
 
+// ==== Guard Sesi: Redirect jika Sudah Login ====
 // Jika sudah login, langsung lempar ke dashboard role masing-masing
 if (is_logged_in()) {
     redirect_to_dashboard(get_user_role());
 }
 
+// ==== Inisialisasi Variabel Halaman ====
 $page_title = 'Lupa Kata Sandi · SkillBridge';
 $role = 'public';
 $error = '';
@@ -17,6 +32,7 @@ $success = '';
 $preview_link = '';
 $email_input = '';
 
+// ==== Pemrosesan Form POST: Permintaan Reset Kata Sandi ====
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_verify()) {
         $error = 'Sesi formulir telah kedaluwarsa. Silakan muat ulang halaman.';
@@ -41,6 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
+    <!-- ==== Kartu Autentikasi: Form Lupa Kata Sandi ==== -->
     <main class="auth-main">
       <article class="auth-card card" style="max-width: 460px;">
         <div class="auth-logo">
@@ -86,6 +103,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <?php endif; ?>
         <?php endif; ?>
 
+        <!-- ==== Form Permintaan Reset ==== -->
         <form method="POST" action="<?= e(base_url('forgot-password.php')) ?>" style="display: grid; gap: 18px">
           <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>" />
 
@@ -120,6 +138,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
       </article>
     </main>
 
+    <!-- ==== Script Halaman ==== -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
   </body>
 </html>

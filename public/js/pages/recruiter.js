@@ -1,5 +1,21 @@
-// Panel Perusahaan & Recruiter — dashboard utama.
+// @frontend-doc
+// =============================================================================
+// recruiter.js — dashboard panel Perusahaan & Recruiter (HR)
+// =============================================================================
+// Deskripsi : Mengisi dashboard HR: banner perusahaan, 5 kartu statistik, ringkasan
+//             tim recruiter, daftar target role, dan feed aktivitas terbaru. Seluruh
+//             data diambil dari endpoint API recruiter lalu dirender ke DOM.
+// Role      : hr
+// Dipanggil  : halaman dashboard recruiter via <script src=".../pages/recruiter.js">
+// Bergantung : public/js/ui.js (UI.el, UI.clear, UI.formatDateTime), API client (API.*),
+//              CSS kelas rec-* / rec-badge*
+// Catatan   : Membutuhkan elemen DOM ber-id rec-*, company-*, roles-*, team-*,
+//             hr-notif-badge. renderActivity menerima respons array maupun objek
+//             { activities, new_count }.
+// =============================================================================
 const { el, clear } = UI;
+
+// ==== Konstanta Badge & Label ====
 
 // Map status/role tim ke badge pill (selaras desain Figma)
 const STATUS_BADGE = {
@@ -30,7 +46,10 @@ const ACTIVITY_LABEL = {
   vacancy_created: "Target Role",
 };
 
+// ==== Helper ====
+
 // Ambil maksimal 2 huruf inisial untuk avatar anggota tim
+// Param: name — nama lengkap; Return: string inisial (<=2 huruf, uppercase)
 function initials(name) {
   return String(name || "")
     .split(" ")
@@ -40,7 +59,10 @@ function initials(name) {
     .toUpperCase();
 }
 
+// ==== Render Bagian Dashboard ====
+
 // Render nama dan status verifikasi perusahaan di banner atas dashboard
+// (company-title, company-badge, company-sub)
 async function renderCompany() {
   const data = await API.getRecruiterCompany();
   const c = data?.company;
@@ -54,6 +76,7 @@ async function renderCompany() {
 }
 
 // Muat metrik rekrutmen, daftar role, dan kandidat publik ke 5 kartu statistik
+// Gabung getRecruiterStats + getRecruiterRoles + getRecruiterCandidates; render ke #rec-stats-grid
 async function renderStats() {
   const [s, roles, candidates] = await Promise.all([
     API.getRecruiterStats(),
@@ -94,6 +117,7 @@ async function renderStats() {
 }
 
 // Render ringkasan 4 anggota tim recruiter teratas
+// Isi #team-summary (hitung aktif) + daftar baris ke #rec-team-body
 async function renderTeam() {
   const [team, roles] = await Promise.all([API.getRecruiterTeam(), API.getRecruiterRoles()]);
   const active = team.filter((t) => t.status === "active").length;
@@ -135,6 +159,7 @@ async function renderTeam() {
 }
 
 // Render daftar target role yang dibuka beserta skill kebutuhan dan jumlah kandidat
+// Isi #roles-summary, baris ke #rec-roles-body, footer ke #roles-footer
 async function renderRoles() {
   const roles = await API.getRecruiterRoles();
   document.getElementById("roles-summary").textContent = `Sorotan dari ${roles.length} target role yang dibuka`;
@@ -165,6 +190,7 @@ async function renderRoles() {
 }
 
 // Muat 4 aktivitas terbaru dan perbarui badge notifikasi pelamar baru di header
+// Terima respons array atau { activities, new_count }; perbarui #hr-notif-badge + #rec-activity-body
 async function renderActivity() {
   const res = await API.getRecruiterActivity();
   const items = Array.isArray(res) ? res : (res.activities || []);
@@ -212,6 +238,7 @@ async function renderActivity() {
 }
 
 // Tampilkan tanggal hari ini dalam format Indonesia
+// Isi #rec-today dengan "D Bulan YYYY" (nama bulan lokal)
 function renderDate() {
   const months = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -222,7 +249,10 @@ function renderDate() {
     `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
 }
 
+// ==== Inisialisasi ====
+
 // Muat seluruh panel dashboard HR secara paralel
+// (tiap sub-render dibungkus catch agar satu kegagalan tidak membatalkan sisanya)
 async function load() {
   renderDate();
   await Promise.allSettled([

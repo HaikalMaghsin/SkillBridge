@@ -1,12 +1,30 @@
-﻿// profile.js - My Profile page
+﻿// @frontend-doc
+// =============================================================================
+// profile.js — Halaman "My Profile" (profil mahasiswa)
+// =============================================================================
+// Deskripsi : Render profil mahasiswa (data akun + ringkasan portofolio) dan
+//             modal untuk edit data pribadi/akademik, ubah password, atur
+//             visibilitas portofolio, serta ganti foto avatar.
+// Role      : mahasiswa
+// Dipanggil  : halaman profil (public/profile.php) yang memuat modul ini
+// Bergantung : public/js/api.js (objek API.*), helper UI global (UI.el/clear/
+//              modal/toast), elemen DOM ber-id di markup profil
+// Catatan   : Semua data via API.* (endpoint /api/profile.php). Bila API gagal,
+//             loadProfile() jatuh ke data fallback. Foto di-crop persegi lalu
+//             dikompres WebP via Canvas sebelum diunggah.
+// =============================================================================
 
 (async () => {
   const { el } = UI;
 
-  // ---- Profile data (loaded from API backend) ----
+  // ==== State Profil ====
+  // Data profil aktif halaman; diisi loadProfile(), dipakai render() dan modal.
   let profile = {};
 
-  // Muat profil lengkap mahasiswa dari API /api/profile.php
+  // ==== Pemuatan Data Profil ====
+  // loadProfile — Muat profil lengkap mahasiswa dari API.getProfile (/api/profile.php)
+  // dan normalisasi field-nya. Parameter: - . Nilai balik: Promise<Object> profil;
+  // fallback data statis bila API gagal.
   async function loadProfile() {
     try {
       const data = await API.getProfile();
@@ -39,25 +57,29 @@
     }
   }
 
-  // Wait for profile to load
+  // Jalankan loadProfile() dan tunggu (top-level await) sebelum render berikutnya.
   await loadProfile();
 
-  // ---- Load dynamic counts ----
+  // ==== Pemuatan Data Dinamis (Paralel) ====
+  // Ambil karier, skill milik user, evidence, dan target career sekaligus.
   const [careers, mine, evidence, targetId] = await Promise.all([
     API.getCareers(),
     API.getMySkills(),
     API.getEvidence(),
     API.getTargetCareer()
   ]);
+  // Cocokkan id target career dengan daftar karier; null bila belum diset.
   const target = careers.find((c) => c.id === targetId) || null;
 
-  // ---- Render static fields ----
+  // ==== Helper Render & DOM ====
+  // Alias getElementById agar akses elemen lebih ringkas.
   const $ = (id) => document.getElementById(id);
 
-  // Mockup shows a user-round icon in the blue avatar circle; a chosen photo replaces it.
+  // Ikon SVG user default untuk lingkaran avatar biru; dipakai bila foto kosong/gagal.
   const USER_ICON = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`;
 
-  // Tampilkan foto avatar (atau ikon user default jika belum ada / gagal dimuat)
+  // renderAvatar — Tampilkan foto avatar (atau ikon user default jika belum ada /
+  // gagal dimuat). Parameter: -. Nilai balik: -.
   function renderAvatar() {
     const box = $("profile-avatar");
     UI.clear(box);
@@ -73,7 +95,9 @@
     }
   }
 
-  // Render ulang seluruh detail informasi pribadi, visibilitas, dan ringkasan portofolio
+  // render — Render ulang seluruh detail informasi pribadi, visibilitas, dan
+  // ringkasan portofolio (jumlah skill, evidence, target career). Parameter: -.
+  // Nilai balik: -.
   function render() {
     renderAvatar();
     $("profile-display-name").textContent = profile.name;
@@ -86,7 +110,8 @@
     $("detail-member-since").textContent = profile.memberSince;
     $("detail-visibility").textContent = profile.is_public ? "Public" : "Private";
 
-    // Portfolio overview counts (real data, not mockup numbers)
+    // ==== Ringkasan Portofolio (data nyata) ====
+    // Hitungan skill, evidence (dengan pluralisasi), dan nama target career.
     $("summary-skills").textContent = String(mine.length);
     $("summary-evidence").textContent = `${evidence.length} ${evidence.length === 1 ? "item" : "items"}`;
     $("summary-career").textContent = target ? target.name : "Not set";
@@ -94,14 +119,19 @@
 
   render();
 
-  // ---- Edit Profile (top button) -> opens personal info modal ----
+  // ==== Binding Tombol Aksi ====
+  // Dua tombol edit memakai handler yang sama (openEditPersonal);
+  // sisanya membuka modal password, visibilitas, dan foto.
   $("btn-edit-profile").addEventListener("click", openEditPersonal);
   $("btn-edit-personal").addEventListener("click", openEditPersonal);
   $("btn-change-password").addEventListener("click", openChangePassword);
   $("btn-visibility").addEventListener("click", openVisibility);
   $("btn-change-photo").addEventListener("click", openChangePhoto);
 
-  // ---- Modal: Edit Informasi Pribadi & Akademik Mahasiswa ----
+  // ==== Modal: Edit Informasi Pribadi & Akademik ====
+  // openEditPersonal — Bangun form field profil (nama, email, institusi, prodi,
+  // semester, lokasi) di modal, validasi input, kirim API.updateProfile, lalu
+  // update state lokal + render. Parameter: -. Nilai balik: -.
   function openEditPersonal() {
     const fields = [
       ["Full name", "edit-name", "text", profile.name],
@@ -126,9 +156,11 @@
       title: "Edit Personal Information",
       body,
       submitLabel: "Save changes",
+// Handler submit: baca tiap input, validasi, kirim ke backend, update state.
       onSubmit: async (close) => {
         errorEl.style.display = "none";
 
+        // Ambil nilai ter-trim dari tiap field input modal.
         const name = inputs["edit-name"].value.trim();
         const email = inputs["edit-email"].value.trim();
         const institution = inputs["edit-institution"].value.trim();
@@ -136,12 +168,14 @@
         const semester = parseInt(inputs["edit-semester"].value.trim(), 10) || 3;
         const location = inputs["edit-location"].value.trim();
 
+// Validasi: nama & email wajib diisi.
         if (!name || !email) {
           errorEl.textContent = "Name and email are required.";
           errorEl.style.display = "block";
           return false;
         }
 
+// Validasi: format email harus sesuai pola.
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           errorEl.textContent = "Enter a valid email address.";
           errorEl.style.display = "block";
@@ -149,7 +183,7 @@
         }
 
         try {
-          // Call backend API with all fields
+          // Kirim seluruh field ke backend /api/profile.php via API.updateProfile.
           await API.updateProfile({
             name,
             email,
@@ -159,7 +193,7 @@
             location
           });
 
-          // Update local state
+          // Sinkronkan state lokal dengan nilai yang berhasil disimpan.
           profile.name = name;
           profile.email = email;
           profile.institution = institution;
@@ -179,7 +213,10 @@
     });
   }
 
-  // ---- Modal: Ubah Password Akun ----
+  // ==== Modal: Ubah Password Akun ====
+  // openChangePassword — Modal ganti password (current/new/confirm) dengan
+  // validasi field wajib, panjang minimum 6, dan kecocokan; kirim
+  // API.changePassword. Parameter: -. Nilai balik: -.
   function openChangePassword() {
     const cur = el("input", { type: "password", id: "pw-current", required: "required" });
     const next = el("input", { type: "password", id: "pw-new", required: "required" });
@@ -195,21 +232,25 @@
         errorEl,
       ],
       submitLabel: "Update password",
+      // Handler submit: validasi field lalu panggil API.changePassword.
       onSubmit: async (close) => {
         errorEl.style.display = "none";
 
+        // Validasi: semua field password wajib diisi.
         if (!cur.value || !next.value) {
           errorEl.textContent = "Fill in all password fields.";
           errorEl.style.display = "block";
           return false;
         }
 
+// Validasi: password baru minimal 6 karakter.
         if (next.value.length < 6) {
           errorEl.textContent = "New password must be at least 6 characters.";
           errorEl.style.display = "block";
           return false;
         }
 
+// Validasi: konfirmasi harus sama dengan password baru.
         if (next.value !== confirm.value) {
           errorEl.textContent = "Passwords do not match.";
           errorEl.style.display = "block";
@@ -217,6 +258,7 @@
         }
 
         try {
+          // Kirim password lama & baru ke backend via API.changePassword.
           await API.changePassword(cur.value, next.value);
           UI.toast("Password updated successfully!");
           return true;
@@ -229,7 +271,10 @@
     });
   }
 
-  // ---- Modal: Pengaturan Visibilitas Portofolio Publik (Public / Private) ----
+  // ==== Modal: Pengaturan Visibilitas Portofolio Publik ====
+  // openVisibility — Pilih Public/Private via radio, simpan lewat
+  // API.updateVisibility; bila Public, tampilkan public_url hasil API.
+  // Parameter: -. Nilai balik: -.
   function openVisibility() {
     const current = profile.is_public ? "Public" : "Private";
     const options = [
@@ -265,14 +310,17 @@
       title: "Portfolio Visibility",
       body,
       submitLabel: "Save",
+      // Handler submit: ambil radio terpilih, simpan visibilitas via API.
       onSubmit: async () => {
         errorEl.style.display = "none";
 
+        // Radio terpilih -> [label, elemen]; false bila tak ada yang dipilih.
         const chosen = Object.entries(radios).find(([, r]) => r.checked);
         if (chosen) {
           const isPublic = chosen[0] === "Public";
 
           try {
+            // Simpan visibilitas; simpan public_url bila backend mengembalikannya.
             const result = await API.updateVisibility(isPublic);
 
             profile.is_public = isPublic;
@@ -299,7 +347,9 @@
     });
   }
 
-  // Crop gambar menjadi kotak di tengah lalu kompres ke WebP via HTML5 Canvas sebelum upload
+  // cropAndCompressImage — Crop gambar ke kotak tengah lalu kompres WebP lewat
+  // Canvas. Parameter: file (File), size (px, default 256), quality (0-1, default
+  // 0.85). Nilai balik: Promise<string> data URL WebP; reject bila baca/gambar gagal.
   function cropAndCompressImage(file, size = 256, quality = 0.85) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -329,7 +379,9 @@
     });
   }
 
-  // ---- Modal: Ganti Foto Profil (pilih file -> crop Canvas -> upload ke R2) ----
+  // ==== Modal: Ganti Foto Profil ====
+  // openChangePhoto — Pilih file (validasi <=8MB) -> crop+kompres Canvas -> upload
+  // via API.uploadAvatar; perbarui avatar halaman & navbar. Parameter: -. Nilai balik: -.
   function openChangePhoto() {
     const input = el("input", { type: "file", id: "photo-file", accept: "image/png,image/jpeg,image/webp" });
     const preview = el("div", {
@@ -339,10 +391,12 @@
     const errorEl = el("p", { class: "field-error", style: "display: none" });
     let preparedDataUrl = null;
 
+// Handler pilih file: validasi ukuran lalu siapkan preview hasil crop.
     input.addEventListener("change", async () => {
       const file = input.files && input.files[0];
       errorEl.style.display = "none";
       if (!file) return;
+      // Batas ukuran file 8 MB.
       if (file.size > 8 * 1024 * 1024) {
         errorEl.textContent = "Image must be under 8 MB.";
         errorEl.style.display = "block";
@@ -350,6 +404,7 @@
         return;
       }
       try {
+        // Crop+kompres ke 256px WebP, lalu tampilkan sebagai preview bundar.
         preparedDataUrl = await cropAndCompressImage(file, 256, 0.85);
         UI.clear(preview);
         preview.append(el("img", { src: preparedDataUrl, alt: "Preview", style: "width: 100%; height: 100%; object-fit: cover" }));
@@ -373,6 +428,7 @@
         errorEl,
       ],
       submitLabel: "Save photo",
+      // Handler submit: unggah avatar yang sudah disiapkan, lalu sinkronkan UI.
       onSubmit: async () => {
         if (!preparedDataUrl) {
           errorEl.textContent = "Pilih file gambar terlebih dahulu.";
@@ -381,11 +437,12 @@
         }
 
         try {
+          // Unggah data URL ke backend; simpan URL avatar hasil.
           const res = await API.uploadAvatar(preparedDataUrl);
           profile.photo = res.avatar_url;
           renderAvatar();
 
-          // Sync navbar avatar image
+          // Sinkronkan foto avatar di komponen navbar.
           const navAvatar = document.querySelector(".navbar-avatar");
           if (navAvatar) {
             navAvatar.innerHTML = `<img src="${res.avatar_url}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;" onerror="this.style.display='none';">`;

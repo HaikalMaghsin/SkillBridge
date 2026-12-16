@@ -1,24 +1,43 @@
-// public/js/pages/recruiter-team.js
-// Manajemen Recruiter & Karyawan · SkillBridge
+// @frontend-doc
+// =============================================================================
+// recruiter-team.js — Manajemen anggota tim recruiter (daftar, filter, role, status)
+// =============================================================================
+// Deskripsi : Halaman tim recruiter. Menampilkan kartu statistik, tabel anggota
+//             terpaginasi, filter pencarian/role/status, serta modal tambah
+//             anggota dan ubah role/status (aksi via API).
+// Role      : hr
+// Dipanggil  : dimuat via script tag pada halaman tim recruiter (layout HR)
+// Bergantung : UI (window.UI), API (window.API) — endpoint recruiter team
+// Catatan   : Bergantung elemen DOM ber-id rec-team-*, modal-add-member,
+//             modal-edit-role, form-add-member, form-edit-role.
+// =============================================================================
 
 const { el, clear } = UI;
 
+// ==== Konstanta & State ====
+// Peta status anggota ke kelas badge CSS.
 const STATUS_BADGE = {
   active: "rec-badge--indigo",
   inactive: "rec-badge--gray",
   pending: "rec-badge--pink",
 };
 
+// Peta status anggota ke label bahasa Indonesia.
 const STATUS_LABEL = {
   active: "Aktif",
   inactive: "Nonaktif",
   pending: "Pending"
 };
 
+// ==== Helper ====
+// Jumlah baris per halaman tabel anggota.
 const PAGE_SIZE = 8;
+// Cache seluruh anggota tim dari API (sebelum filter/paginasi).
 let allTeam = [];
+// Halaman tabel aktif (1-based).
 let page = 1;
 
+// Ambil inisial maksimal 2 huruf dari nama untuk avatar. Param: name. Return: string.
 function initials(name) {
   return String(name || "")
     .split(" ")
@@ -28,6 +47,7 @@ function initials(name) {
     .toUpperCase();
 }
 
+// Tanggal hari ini ke elemen #rec-today (format "D Bulan YYYY"). Tanpa return.
 function renderDate() {
   const months = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -40,7 +60,8 @@ function renderDate() {
   }
 }
 
-// Hitung dan render kartu statistik ringkasan tim recruiter
+// ==== Statistik ====
+// Hitung dan render kartu statistik ringkasan tim recruiter ke #rec-team-stats. Tanpa return.
 async function renderStats() {
   const team = allTeam;
   const grid = document.getElementById("rec-team-stats");
@@ -80,7 +101,8 @@ async function renderStats() {
   }
 }
 
-// Filter anggota tim berdasarkan kata kunci nama/email, peran, dan status
+// ==== Filter & Tabel ====
+// Filter anggota dari allTeam berdasarkan kata kunci nama/email, role, dan status. Return: array anggota.
 function applyFilter() {
   const q = (document.getElementById("rec-team-search")?.value || "").toLowerCase();
   const role = document.getElementById("rec-team-role-filter")?.value || "all";
@@ -94,7 +116,7 @@ function applyFilter() {
   });
 }
 
-// Render tabel daftar anggota tim terpaginasi beserta tombol ubah role, toggle status, dan hapus
+// Render tabel anggota terpaginasi + tombol aksi (ubah role, toggle status, hapus) + kontrol paginasi. Tanpa return.
 function render() {
   const list = applyFilter();
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
@@ -105,12 +127,13 @@ function render() {
   if (!tbody) return;
   clear(tbody);
 
+  // Kondisi kosong: tampilkan baris placeholder.
   if (slice.length === 0) {
     const td = el("td", { colspan: "5", class: "rec-empty", text: "Tidak ada anggota tim yang cocok dengan filter pencarian." });
     tbody.appendChild(el("tr", {}, [td]));
   } else {
     for (const m of slice) {
-      // Actions container
+      // Sel aksi: label "Akun Anda" untuk diri sendiri, atau tombol aksi untuk anggota lain.
       const actionsTd = el("td", { style: "text-align: right;" });
 
       if (m.is_self) {
@@ -159,6 +182,7 @@ function render() {
       }
 
       tbody.appendChild(
+        // Baris: nama+email (avatar), role, badge status, tanggal gabung, aksi.
         el("tr", {}, [
           el("td", {}, [
             el("div", { class: "rec-row-name" }, [
@@ -197,7 +221,8 @@ function render() {
   if (nextBtn) nextBtn.disabled = page >= totalPages;
 }
 
-// Quick toggle status
+// ==== Aksi Anggota ====
+// Quick toggle status: balik active/inactive lewat API setelah konfirmasi. Param: member. Return: Promise<void>.
 async function toggleMemberStatus(member) {
   const newStatus = (member.status === "active") ? "inactive" : "active";
   const actionText = (newStatus === "active") ? "mengaktifkan" : "menonaktifkan";
@@ -215,7 +240,7 @@ async function toggleMemberStatus(member) {
   }
 }
 
-// Delete member
+// Hapus anggota dari tim lewat API setelah konfirmasi. Param: member. Return: Promise<void>.
 async function deleteMember(member) {
   if (!confirm(`Hapus ${member.name} (${member.email}) dari tim perusahaan ini?`)) {
     return;
@@ -230,7 +255,8 @@ async function deleteMember(member) {
   }
 }
 
-// Modal Ubah Role & Status
+// ==== Modal ====
+// Buka modal ubah role/status, isi field dari data member. Param: member. Tanpa return.
 function openEditRoleModal(member) {
   const modal = document.getElementById("modal-edit-role");
   const idInput = document.getElementById("edit-member-id");
@@ -248,12 +274,13 @@ function openEditRoleModal(member) {
   modal.style.display = "flex";
 }
 
+// Tutup modal ubah role/status. Tanpa return.
 function closeEditRoleModal() {
   const modal = document.getElementById("modal-edit-role");
   if (modal) modal.style.display = "none";
 }
 
-// Modal Tambah Anggota
+// Buka modal tambah anggota dan reset form. Tanpa return.
 function openAddMemberModal() {
   const modal = document.getElementById("modal-add-member");
   const form = document.getElementById("form-add-member");
@@ -261,12 +288,14 @@ function openAddMemberModal() {
   if (modal) modal.style.display = "flex";
 }
 
+// Tutup modal tambah anggota. Tanpa return.
 function closeAddMemberModal() {
   const modal = document.getElementById("modal-add-member");
   if (modal) modal.style.display = "none";
 }
 
-// Inisialisasi event modal tambah anggota tim dan modal edit role/status
+// ==== Event Modal ====
+// Pasang semua listener modal tambah anggota & ubah role/status (open/close/submit). Tanpa return.
 function initModals() {
   // Trigger Tambah Anggota
   const btnOpenAdd = document.getElementById("btn-open-add-member");
@@ -284,6 +313,7 @@ function initModals() {
   if (formAdd) {
     formAdd.addEventListener("submit", async (e) => {
       e.preventDefault();
+      // Ambil nilai form; password opsional.
       const name = document.getElementById("add-member-name")?.value.trim() || "";
       const email = document.getElementById("add-member-email")?.value.trim() || "";
       const role_title = document.getElementById("add-member-role")?.value || "Recruiter";
@@ -331,6 +361,7 @@ function initModals() {
   if (formEdit) {
     formEdit.addEventListener("submit", async (e) => {
       e.preventDefault();
+      // Ambil id, role baru, dan status dari form.
       const id = parseInt(document.getElementById("edit-member-id")?.value, 10);
       const role_title = document.getElementById("edit-member-role")?.value || "Recruiter";
       const status = document.getElementById("edit-member-status")?.value || "active";
@@ -359,7 +390,8 @@ function initModals() {
   }
 }
 
-// Muat daftar anggota tim dari API dan render ulang statistik serta tabel
+// ==== Data & Bootstrap ====
+// Muat daftar anggota dari API, isi allTeam, render statistik & tabel. Tanpa return.
 async function load() {
   renderDate();
   try {
@@ -371,6 +403,7 @@ async function load() {
   }
 }
 
+// ==== Event Filter & Paginasi ====
 // Event filter & pagination
 const searchInput = document.getElementById("rec-team-search");
 if (searchInput) {
@@ -412,11 +445,13 @@ if (nextBtn) {
   });
 }
 
+// ==== Inisialisasi Halaman ====
+// Bootstrap saat DOM siap: pasang modal listener dan muat data.
 document.addEventListener("DOMContentLoaded", () => {
   initModals();
   load();
 });
 
-// Fallback execution
+// Fallback: jalankan jika DOMContentLoaded sudah lewat (script dimuat di akhir body).
 initModals();
 load();

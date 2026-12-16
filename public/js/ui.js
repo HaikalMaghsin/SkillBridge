@@ -1,12 +1,32 @@
+// @frontend-doc
+// =============================================================================
+// ui.js — helper DOM & UI bersama seluruh halaman
+// =============================================================================
+// Deskripsi : Menyediakan pembuat elemen (createElement/textContent, aman dari XSS),
+//             modal dengan focus trap, toast, navbar dinamis, toggle Drawer/Sidebar,
+//             toggle password, serta formatter tanggal. Di-expose global sebagai `window.UI`.
+// Role      : semua (dipakai halaman publik, mahasiswa, HR, admin)
+// Dipanggil  : di-include dari includes/layouts/ (layout utama & sidebar) di hampir semua halaman
+// Bergantung : public/css/ (kelas .navbar, .modal, .toast, .sidebar-*), window.APP_BASE_URL (opsional)
+// Catatan   : 1) Semua render WAJIB lewat helper `el` + textContent; `innerHTML` hanya untuk
+//                markup statis tepercaya, jangan dari data API/pengguna.
+//             2) `renderNavbar()` hanya jalan jika <body data-nav="..."> ada dan header.navbar
+//                belum di-render server. 3) Listener global dipasang sekali pada DOMContentLoaded.
+// =============================================================================
+
 // ui.js - helper DOM bersama. Semua render memakai createElement/textContent
 
 const UI = (() => {
+  // ==== Konfigurasi Dasar ====
+  // Ambil base URL aplikasi dari window.APP_BASE_URL (diset server). Return string tanpa
+  // trailing slash; "/" dan undefined dipetakan ke "" (root relatif).
   const getBaseUrl = () => {
     return (typeof window !== "undefined" && window.APP_BASE_URL !== undefined)
       ? (window.APP_BASE_URL === "/" ? "" : window.APP_BASE_URL.replace(/\/+$/, ""))
       : "";
   };
 
+  // Daftar menu navbar: key (cocok dengan data-nav), label tampilan, href relatif.
   const NAV_ITEMS = [
     { key: "dashboard", label: "Dashboard", href: "mahasiswa/dashboard.php" },
     { key: "career", label: "Career Target", href: "mahasiswa/career.php" },
@@ -16,10 +36,17 @@ const UI = (() => {
     { key: "profile", label: "Profile", href: "mahasiswa/profile.php" },
   ];
 
+  // ==== Konstanta SVG ====
+  // Namespace wajib untuk createElementNS; SVG_TAGS mendeteksi tag yang harus dibuat via NS.
   const SVG_NS = "http://www.w3.org/2000/svg";
   const SVG_TAGS = new Set(["svg", "path", "circle", "rect", "line", "polyline", "polygon", "g", "defs", "linearGradient", "stop"]);
 
-  // el("span", { class: "tag" }, ["PHP"]) -> <span class="tag">PHP</span>
+  // ==== Helper DOM ====
+  // el(tag, props, children) -> elemen DOM.
+  // props: class, text, onClick (listener click), innerHTML (HANYA markup statis tepercaya),
+  //        lainnya jadi setAttribute. children: Node/teks tunggal atau array (null diabaikan).
+  // Return: node hasil (SVG memakai namespace SVG).
+  // Contoh: el("span", { class: "tag" }, ["PHP"]) -> <span class="tag">PHP</span>
   function el(tag, props = {}, children = []) {
     const isSvg = SVG_TAGS.has(tag);
     const node = isSvg ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
@@ -42,11 +69,14 @@ const UI = (() => {
     return node;
   }
  
+  // clear(node) -> kosongkan seluruh anak node (delegasi ke removeChild berulang). Return node.
   function clear(node) {
     while (node.firstChild) node.removeChild(node.firstChild);
     return node;
   }
 
+  // safeUrl(url) -> normalisasi URL relatif/absolut dan tolak skema tak aman (javascript:, data:).
+  // Return: string href absolut (http/https) atau null bila tidak valid.
   function safeUrl(url) {
     try {
       const u = new URL(url, window.location.href);
@@ -56,16 +86,25 @@ const UI = (() => {
     }
   }
 
+  // ==== Notifikasi ====
+  // toast(message, type) -> tampilkan notifikasi melayang yang hilang otomatis (2,6 detik).
+  // type: "info" | "success" | "error" | dst (menentukan kelas CSS toast-<type>). Tanpa return.
   function toast(message, type = "info") {
     const box = el("div", { class: `toast toast-${type}`, role: "status", text: message });
     document.body.append(box);
     setTimeout(() => box.remove(), 2600);
   }
 
-  // modal({ id, title, body, submitLabel, onSubmit, footer }) -> dialog dengan focus trap.
+  // ==== Modal ====
+  // modal({ id, title, body, submitLabel, cancelLabel, onSubmit, footer }) -> dialog dengan focus trap.
+  // body: array/bila node isi modal. onSubmit(close, form): async, return false untuk menahan modal
+  // tetap terbuka (mis. validasi gagal). footer: fungsi(close) atau array node (default: cancel+submit).
+  // Escape/klik overlay = close(). Return: fungsi `close()` untuk menutup secara programatik.
   function modal({ id = null, title, body = [], submitLabel = "Save", cancelLabel = "Cancel", onSubmit, footer = null }) {
+    // Simpan fokus aktif agar bisa dikembalikan setelah modal ditutup.
     const previouslyFocused = document.activeElement;
 
+    // --- Kontrol footer & tombol close ---
     const cancelBtn = el("button", { type: "button", class: "btn btn-secondary", text: cancelLabel, onClick: () => close() });
     const submitBtn = submitLabel ? el("button", { type: "submit", class: "btn btn-accent", text: submitLabel }) : null;
     const closeIconBtn = el("button", {
@@ -76,6 +115,7 @@ const UI = (() => {
       onClick: () => close()
     });
 
+    // --- Struktur header & body ---
     const header = el("div", { class: "modal-header" }, [
       el("h3", { class: "modal-title", text: title }),
       closeIconBtn
@@ -83,6 +123,7 @@ const UI = (() => {
 
     const modalBody = el("div", { class: "modal-body" }, body);
     
+    // --- Footer: fungsi(close), array node, atau default cancel+submit ---
     let footerChildren = [];
     if (typeof footer === "function") {
       footerChildren = footer(close);
@@ -105,12 +146,15 @@ const UI = (() => {
 
     const overlay = el("div", { class: "modal-overlay is-open" }, [dialog]);
 
+    // ==== Modal: Focus Trap & Keyboard ====
+    // focusables() -> daftar elemen fokusable di dalam dialog yang tidak disabled.
     function focusables() {
       return [...dialog.querySelectorAll("button, input, select, textarea, a[href]")].filter(
         (node) => !node.disabled
       );
     }
 
+    // onKeydown(event) -> Escape menutup modal; Tab mengulang fokus (wrap) antar elemen pertama/terakhir.
     function onKeydown(event) {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -131,6 +175,8 @@ const UI = (() => {
       }
     }
 
+    // close() -> lepas listener, hapus overlay, buka kunci scroll (bila tak ada modal lain),
+    // dan kembalikan fokus ke elemen sebelumnya.
     function close() {
       document.removeEventListener("keydown", onKeydown);
       overlay.remove();
@@ -141,10 +187,12 @@ const UI = (() => {
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     }
 
+    // Klik di area overlay (bukan dialog) menutup modal.
     overlay.addEventListener("mousedown", (event) => {
       if (event.target === overlay) close();
     });
 
+    // Submit form modal: disable tombol selama proses, hormati onSubmit return false, tutup bila sukses.
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -175,6 +223,7 @@ const UI = (() => {
       }
     });
 
+    // --- Mount modal: pasang listener global, kunci scroll, sisipkan overlay, pindahkan fokus ---
     document.addEventListener("keydown", onKeydown);
     document.documentElement.classList.add("modal-open");
     document.body.classList.add("modal-open");
@@ -183,6 +232,9 @@ const UI = (() => {
     return close;
   }
 
+  // ==== Navbar Dinamis (fallback JS) ====
+  // renderNavbar() -> render navbar dari NAV_ITEMS bila server tidak merendernya. Tanpa return.
+  // Hanya berjalan saat <body> punya data-nav (lihat DOMContentLoaded). Item aktif ambil dari data-nav.
   function renderNavbar() {
     // Cegah render ulang jika navbar sudah di-render oleh server (PHP)
     if (document.querySelector("header.navbar")) return;
@@ -211,6 +263,7 @@ const UI = (() => {
       ]),
     ]);
 
+    // Blok profil user + tombol logout. Data di sini placeholder statis (server yang mengisi bila ada).
     const profile = el("div", { class: "navbar-profile" }, [
       el("div", { class: "navbar-profile-text" }, [
         el("div", { class: "navbar-profile-name", text: "Jhon Doe" }),
@@ -246,6 +299,9 @@ const UI = (() => {
     document.body.prepend(bar);
   }
 
+  // ==== Inisialisasi Global (sekali saat DOM siap) ====
+  // Pasang navbar dinamis bila perlu, lalu listener global (event delegation) untuk
+  // hamburger navbar, drawer sidebar HR/admin, dan toggle password.
   document.addEventListener("DOMContentLoaded", () => {
     if (document.body.dataset.nav !== undefined) renderNavbar();
 
@@ -289,6 +345,7 @@ const UI = (() => {
         return;
       }
 
+      // Toggle password: ubah type input + judul/aria (target via data-password-toggle atau input terdekat).
       const passToggle = e.target.closest("[data-password-toggle], .password-toggle-btn");
       if (passToggle) {
         e.preventDefault();
@@ -330,12 +387,16 @@ const UI = (() => {
     });
   });
 
+  // ==== Formatter Tanggal ====
+  // formatDate(iso) -> "12 Jan 2026" (locale en-GB), atau "" bila tanggal tidak valid.
   function formatDate(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
     return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   }
 
+  // formatDateTime(raw) -> "12 Jan 2026, 14:30" (id-ID, 24 jam) dari string tanggal DB.
+  // Kosong -> "—"; format non-ISO dikembalikan apa adanya; string dianggap waktu lokal bila tanpa zona.
   function formatDateTime(raw) {
     if (!raw) return "—";
     const str = String(raw).trim();

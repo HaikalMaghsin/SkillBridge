@@ -1,11 +1,26 @@
 <?php
-// public/admin/index.php
-// Halaman Dashboard Admin · SkillBridge
+// @frontend-doc
+// =============================================================================
+// index.php — Dashboard utama panel admin SkillBridge
+// =============================================================================
+// Deskripsi : Halaman dashboard admin berisi ringkasan platform, kartu statistik,
+//             panel aktivitas sistem, dan panel aktivitas administrasi. Kartu dan
+//             baris tabel yang dinamis diisi oleh admin.js lewat endpoint API.
+// Role      : admin
+// Dipanggil  : route langsung /public/admin/ (halaman utama panel admin)
+// Bergantung : includes/auth/auth.php; includes/layouts/head.php;
+//              includes/layouts/admin_sidebar.php; includes/layouts/admin_header.php;
+//              includes/layouts/admin_footer.php; public/js/pages/admin.js
+// Catatan   : Wajib login role 'admin' (check_auth). Elemen #admin-stats-grid,
+//             #system-activity-body, #admin-activity-body diisi admin.js.
+// =============================================================================
+// ==== Bootstrap & autentikasi ====
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
 // Pastikan hanya user login ber-role 'admin' yang bisa mengakses halaman ini
 check_auth('admin');
 
+// ==== Konfigurasi halaman & metadata layout ====
 // Siapkan metadata halaman dan script JS khusus dashboard
 $user = current_user();
 $page_title = 'Admin Dashboard · SkillBridge';
@@ -16,17 +31,20 @@ $body_class = 'admin-body';
 $body_attrs = 'data-admin-page="dashboard"';
 $page_script = 'admin.js';
 
+// ==== Render layout: head + sidebar admin ====
 // Render bagian <head> dan sidebar navigasi admin
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
 ?>
 
     <!-- ===== MAIN ===== -->
+    <!-- ==== Workspace admin: header + konten utama ==== -->
     <div class="admin-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/admin_header.php'; ?>
 
       <main class="admin-page-content">
 
+        <!-- ==== Judul halaman ==== -->
         <!-- Page heading -->
         <div class="admin-page-heading">
           <div>
@@ -36,6 +54,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
           </div>
         </div>
 
+        <!-- ==== Strip sambutan & status sistem ==== -->
         <!-- Welcome strip -->
         <div class="admin-welcome-strip">
           <div class="admin-welcome-icon">
@@ -48,14 +67,17 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
           <span class="admin-badge-pill">Aktif</span>
         </div>
 
+        <!-- ==== Statistik platform (5 kartu, diisi admin.js) ==== -->
         <!-- Platform statistics — 5 cards -->
         <div class="admin-stats-grid" id="admin-stats-grid">
           <!-- filled by admin.js -->
         </div>
 
+        <!-- ==== Ringkasan aktivitas (2 panel) ==== -->
         <!-- Activity overview — 2 panels -->
         <div class="admin-activity-grid">
 
+          <!-- ==== Panel: aktivitas sistem ==== -->
           <!-- System activity -->
           <div class="admin-card">
             <div class="admin-card-head">
@@ -77,6 +99,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
             </div>
           </div>
 
+          <!-- ==== Panel: aktivitas administrasi ==== -->
           <!-- Administrative activity -->
           <div class="admin-card">
             <div class="admin-card-head">
