@@ -1,10 +1,24 @@
 <?php
-// public/reset-password.php
-// Halaman Pembuatan Kata Sandi Baru Berdasarkan Token Verifikasi Email
+// @frontend-doc
+// =============================================================================
+// reset-password.php — Halaman pembuatan kata sandi baru via token reset
+// =============================================================================
+// Deskripsi : Halaman publik untuk mengatur kata sandi baru memakai token dari
+//             tautan reset email. Menampilkan form bila token valid, atau pesan
+//             sukses / token tidak valid. Form di-submit ke halaman ini sendiri.
+// Role      : public
+// Dipanggil  : diakses langsung via URL (tautan reset kata sandi dari email)
+// Bergantung : includes/auth/auth.php, includes/auth/password_reset.php,
+//              includes/layouts/head.php, js/ui.js
+// Catatan   : Token diambil dari GET/POST lalu diverifikasi verify_password_reset_token();
+//             penyimpanan via complete_password_reset(); CSRF wajib valid saat POST.
+// =============================================================================
 
+// ==== Bootstrap & Guard Sesi ====
 require_once __DIR__ . '/../includes/auth/auth.php';
 require_once __DIR__ . '/../includes/auth/password_reset.php';
 
+// Redirect pengguna yang sudah login; halaman ini hanya untuk tamu
 if (is_logged_in()) {
     redirect_to_dashboard(get_user_role());
 }
@@ -12,6 +26,8 @@ if (is_logged_in()) {
 $page_title = 'Atur Kata Sandi Baru · SkillBridge';
 $role = 'public';
 
+// ==== Resolusi Token & State Halaman ====
+// Token diambil dari query string atau hidden field POST
 $token = trim($_GET['token'] ?? $_POST['token'] ?? '');
 $verification = verify_password_reset_token($token);
 
@@ -19,6 +35,7 @@ $error = '';
 $success = false;
 $success_message = '';
 
+// ==== Proses Submit Form Reset ====
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_verify()) {
         $error = 'Sesi formulir telah kedaluwarsa. Silakan muat ulang halaman.';
@@ -40,8 +57,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
+    <!-- ==== Kartu Utama Halaman Reset ==== -->
     <main class="auth-main">
       <article class="auth-card card" style="max-width: 460px;">
+        <!-- ==== Header Logo ==== -->
         <div class="auth-logo">
           <div style="width: 32px; height: 32px; border-radius: 8px; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 800">S</div>
           <span>SkillBridge</span>
@@ -98,16 +117,20 @@ require_once __DIR__ . '/../includes/layouts/head.php';
             </span>
           </div>
 
+          <!-- Pesan Galat Validasi / Proses -->
           <?php if (!empty($error)): ?>
             <div style="background: #FEF2F2; color: #991B1B; border: 1px solid #F87171; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 18px;">
               <?= e($error) ?>
             </div>
           <?php endif; ?>
 
+          <!-- ==== Form Kata Sandi Baru ==== -->
           <form method="POST" action="<?= e(base_url('reset-password.php')) ?>" style="display: grid; gap: 16px">
+            <!-- Token CSRF & token reset dibawa ulang saat submit -->
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>" />
             <input type="hidden" name="token" value="<?= e($token) ?>" />
 
+            <!-- Field: Kata Sandi Baru -->
             <div class="field">
               <label for="new_password">Kata Sandi Baru</label>
               <div class="password-input-wrap" style="position: relative; display: flex; align-items: center; width: 100%;">
@@ -139,6 +162,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
               </div>
             </div>
 
+            <!-- Field: Konfirmasi Kata Sandi Baru -->
             <div class="field">
               <label for="confirm_password">Konfirmasi Kata Sandi Baru</label>
               <div class="password-input-wrap" style="position: relative; display: flex; align-items: center; width: 100%;">
@@ -177,7 +201,11 @@ require_once __DIR__ . '/../includes/layouts/head.php';
       </article>
     </main>
 
+    <!-- ==== Script Toggle Visibilitas Kata Sandi ==== -->
     <script>
+      // Membalik tampilan input password<->text beserta ikon mata & atribut ARIA.
+      // Params: inputId (id input fallback), btn (tombol toggle, sumber wrapper).
+      // Return: - (void).
       function togglePasswordVisibility(inputId, btn) {
         var input = null;
         if (btn && btn.closest) {

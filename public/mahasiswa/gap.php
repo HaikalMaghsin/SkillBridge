@@ -1,11 +1,26 @@
 <?php
-// public/mahasiswa/gap.php
-// Halaman Analisis Skill Gap Mahasiswa · SkillBridge
+// @frontend-doc
+// =============================================================================
+// gap.php — Halaman analisis Skill Gap mahasiswa (target vs skill dimiliki)
+// =============================================================================
+// Deskripsi : Menampilkan perbandingan antara target karier, skill yang sudah
+//             direkam (My Skills), dan skill yang perlu dipelajari berikutnya.
+//             Seluruh isi dinamis diisi oleh js/pages/gap.js via API.
+// Role      : mahasiswa
+// Dipanggil  : diakses langsung via URL public/mahasiswa/gap.php
+// Bergantung : js/ui.js, js/api.js, js/pages/gap.js, layout head + mahasiswa_header/footer
+// Catatan   : Data & rekomendasi dimuat endpoint API dari gap.js; container
+//             #target-info, #stat-tiles, #have-list, #explore-list, #next-step-box
+//             adalah titik render JS. Tidak ada query DB langsung di file ini.
+// =============================================================================
+
+// ==== Proteksi Akses ====
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
 // Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
+// ==== Konfigurasi Layout & Navigasi ====
 // Konfigurasi layout & navigasi aktif Skill Gap
 $page_title = 'Skill Gap · SkillBridge';
 $role = 'mahasiswa';
@@ -13,12 +28,15 @@ $path_prefix = '../';
 $nav_active = 'gap';
 $body_attrs = 'data-nav="gap"';
 
+// ==== Include Layout: Head + Header Mahasiswa ====
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
+    <!-- ==== Konten Utama: Skill Gap ==== -->
     <main class="container">
+      <!-- ==== Judul Halaman ==== -->
       <div class="page-head">
         <div class="page-head-left">
           <p class="eyebrow">Target comparison</p>
@@ -28,10 +46,13 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
       </div>
 
       <!-- Two columns: left (target + have) + right (explore) -->
+      <!-- ==== Grid Dua Kolom: Kiri (Target + Dimiliki) + Kanan (Eksplorasi) ==== -->
       <div class="gap-layout-grid" style="display: grid; grid-template-columns: 1fr 400px; gap: 24px; align-items: start">
         <!-- Left column -->
+        <!-- ==== Kolom Kiri ==== -->
         <div style="display: grid; gap: 24px">
           <!-- Target Career Tile -->
+          <!-- ==== Kartu Target Karier (info target + 3 stat tile) ==== -->
           <div class="card-lg" style="display: grid; gap: 20px">
             <div style="display: grid; gap: 8px">
               <p class="eyebrow">Target career</p>
@@ -41,6 +62,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
           </div>
 
           <!-- Skills You Already Have -->
+          <!-- ==== Kartu Skills You Already Have ==== -->
           <article class="card-lg" style="display: grid; gap: 18px">
             <div class="section-heading">
               <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2">
@@ -55,6 +77,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </div>
 
         <!-- Right column: What to Explore Next -->
+        <!-- ==== Kolom Kanan: What to Explore Next ==== -->
         <article class="card-lg" style="display: grid; gap: 18px; align-content: start">
           <div class="section-heading">
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2">
@@ -69,10 +92,11 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
       </div>
     </main>
 
-    
 
+    <!-- ==== Footer + Script Halaman ==== -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
+    <!-- ==== Script: UI helper, API client, logika halaman gap ==== -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
     <script src="<?= e(asset('js/api.js')) ?>"></script>
     <script src="<?= e(asset('js/pages/gap.js')) ?>"></script>

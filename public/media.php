@@ -1,10 +1,22 @@
 <?php
-// public/media.php
-// Proxy same-origin untuk objek Cloudflare R2 (avatars/evidence/cv).
-// Dipakai agar gambar/berkas tetap tampil walau domain publik r2.dev diblokir
-// oleh jaringan/ISP pengguna.
+// @frontend-doc
+// =============================================================================
+// media.php — Proxy same-origin objek Cloudflare R2 (avatars/evidence/cv)
+// =============================================================================
+// Deskripsi : Endpoint proxy yang mengalirkan objek dari bucket Cloudflare R2
+//             lewat domain aplikasi, dipakai di semua halaman yang menampilkan
+//             gambar/berkas (avatar, evidence, CV, logo perusahaan).
+// Role      : public (endpoint terbuka, tanpa sesi/auth)
+// Dipanggil  : diakses langsung via <img src="/media.php?key=..."> / <a href>
+// Bergantung : includes/config/r2.php (fungsi r2_get_object)
+// Catatan   : Menjaga tampilan aset walau domain r2.dev diblokir jaringan/ISP.
+//             Whitelist prefix + cegah traversal sebagai pertahanan utama.
+//             Mendukung ETag/If-None-Match (304) untuk cache di browser.
+// =============================================================================
 require_once __DIR__ . '/../includes/config/r2.php';
 
+// ==== Parsing & Validasi Key ====
+// Ambil parameter key dari query string, buang slash di depan.
 $key = isset($_GET['key']) ? (string) $_GET['key'] : '';
 $key = ltrim($key, '/');
 
@@ -16,6 +28,7 @@ if ($key === '' || strpos($key, '..') !== false || !preg_match('#^[A-Za-z0-9._\-
     exit;
 }
 
+// ==== Whitelist Prefix yang Diizinkan ====
 $allowedPrefixes = ['avatars/', 'evidence/', 'cv/', 'company_logos/'];
 $allowed = false;
 foreach ($allowedPrefixes as $prefix) {
@@ -31,6 +44,7 @@ if (!$allowed) {
     exit;
 }
 
+// ==== Cache Browser (ETag / 304) ====
 // Cache di browser untuk mengurangi beban server.
 $etag = '"' . md5($key) . '"';
 if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim($_SERVER['HTTP_IF_NONE_MATCH']) === $etag) {
@@ -38,6 +52,7 @@ if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim($_SERVER['HTTP_IF_NONE_MATCH']
     exit;
 }
 
+// ==== Ambil Objek dari R2 ====
 $result = r2_get_object($key);
 if (empty($result['ok'])) {
     error_log('media.php fetch failed for ' . $key . ': ' . ($result['error'] ?? 'unknown'));
@@ -47,6 +62,8 @@ if (empty($result['ok'])) {
     exit;
 }
 
+// ==== Tentukan Content-Type & Kirim Respons ====
+// Ambil isi body, petakan ekstensi ke MIME, lalu stream isi ke klien.
 $body = (string) $result['body'];
 $ext = strtolower(pathinfo($key, PATHINFO_EXTENSION));
 $contentTypes = [

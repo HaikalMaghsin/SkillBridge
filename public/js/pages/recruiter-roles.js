@@ -1,14 +1,30 @@
-// public/js/pages/recruiter-roles.js
-// Target Role & Kebutuhan Skill — kartu role + CRUD modal + mapping skill dua-panel.
+// @frontend-doc
+// =============================================================================
+// recruiter-roles.js — Target Role & Kebutuhan Skill: kartu role + CRUD modal + mapping skill dua-panel
+// =============================================================================
+// Deskripsi : Skrip halaman recruiter-roles.php. Mengelola daftar lowongan (target
+//             role) recruiter: render grid kartu, modal tambah/edit, hapus, dan panel
+//             benchmark skill dua kolom (skill terhubung vs katalog skill read-only).
+// Role      : hr
+// Dipanggil  : recruiter-roles.php (script halaman)
+// Bergantung : UI (el, clear, toast) dari public/js/ui.js; API dari public/js/api.js;
+//              CSS class rec-* dari public/css/
+// Catatan   : Endpoint API: getRecruiterRoles, getSkillCatalog, getCareers,
+//             createRecruiterRole, updateRecruiterRole, deleteRecruiterRole.
+//             Panel mapping bersifat read-only; skill terhubung diturunkan dari nama
+//             skill role yang dicocokkan ke katalog.
+// =============================================================================
 const { el, clear } = UI;
 
+// ==== State Global ====
 let allRoles = [];
 let selectedRoleId = null;
 let catalogSkills = [];
 let connectedIds = new Set();
 let careersList = [];
 
-// DOM Elements
+// ==== Referensi DOM ====
+// Elemen modal form lowongan dan input di dalamnya (di-query sekali saat load).
 const modalRole = document.getElementById("modal-role");
 const modalRoleTitle = document.getElementById("modal-role-title");
 const formRole = document.getElementById("form-role");
@@ -25,6 +41,8 @@ const roleInputDesc = document.getElementById("role-input-desc");
 const roleInputReq = document.getElementById("role-input-req");
 const rolesSummary = document.getElementById("roles-summary");
 
+// ==== Helper Render ====
+// Isi tanggal hari ini (format "D Bulan YYYY") ke elemen #rec-today bila ada. Tanpa parameter/return.
 function renderDate() {
   const months = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -37,6 +55,7 @@ function renderDate() {
   }
 }
 
+// Buat chip label skill (dot + teks). Parameter: label (string). Return: elemen span .rec-skill-chip.
 function chip(label) {
   return el("span", { class: "rec-skill-chip" }, [
     el("span", { class: "rec-skill-dot" }),
@@ -44,6 +63,7 @@ function chip(label) {
   ]);
 }
 
+// ==== Modal Tambah/Edit Lowongan ====
 // Isi pilihan jalur karier master pada form modal tambah/edit lowongan
 function populateCareerDropdown() {
   if (!roleInputCareer) return;
@@ -57,6 +77,7 @@ function populateCareerDropdown() {
 }
 
 // Reset dan buka modal untuk membuat lowongan baru
+// Buka modal dalam mode tambah: kosongkan semua input dan set judul modal. Tanpa parameter/return.
 function openCreateModal() {
   if (!modalRole) return;
   roleInputId.value = "";
@@ -70,6 +91,7 @@ function openCreateModal() {
 }
 
 // Isi form modal dengan data lowongan yang dipilih untuk diedit
+// Buka modal dalam mode edit dan isi form dari objek role. Parameter: role (objek lowongan). Tanpa return.
 function openEditModal(role) {
   if (!modalRole) return;
   roleInputId.value = role.id;
@@ -82,17 +104,21 @@ function openEditModal(role) {
   modalRole.style.display = "block";
 }
 
+// Sembunyikan modal lowongan. Tanpa parameter/return.
 function closeModal() {
   if (modalRole) modalRole.style.display = "none";
 }
 
+// ==== Event Listener Modal ====
 // Modal Listeners
 if (btnCreateRole) btnCreateRole.addEventListener("click", openCreateModal);
 if (btnCloseModal) btnCloseModal.addEventListener("click", closeModal);
 if (backdropModal) backdropModal.addEventListener("click", closeModal);
 if (btnCancelRole) btnCancelRole.addEventListener("click", closeModal);
 
+// ==== Submit Form (Create / Edit) ====
 // Form Submit (Create / Edit)
+// Handler submit: validasi judul, panggil API create/update sesuai ada-tidaknya id, lalu reload data.
 if (formRole) {
   formRole.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -138,6 +164,7 @@ if (formRole) {
   });
 }
 
+// ==== Grid Kartu Lowongan ====
 // Render grid kartu lowongan aktif lengkap dengan tombol edit, hapus, dan lihat pelamar
 function renderCards() {
   const wrap = document.getElementById("rec-role-cards");
@@ -250,6 +277,7 @@ function renderCards() {
   }
 }
 
+// ==== Seleksi Role & Panel Mapping Skill ====
 // Tandai lowongan terpilih dan tampilkan skill terkait pada panel mapping di bawahnya
 function selectRole(id) {
   selectedRoleId = id;
@@ -312,6 +340,7 @@ function renderMapping(role) {
   const count = el("p", { class: "rec-mapping-count", id: "rec-skill-count" });
   right.append(count);
 
+  // Render ulang daftar katalog skill sesuai kata kunci pencarian; tandai skill yang sudah terhubung. Tanpa parameter/return.
   function renderCatalog() {
     const q = (document.getElementById("rec-skill-search")?.value || "").toLowerCase();
     clear(catList);
@@ -342,6 +371,7 @@ function renderMapping(role) {
   document.getElementById("rec-skill-search").addEventListener("input", renderCatalog);
 }
 
+// ==== Bootstrap Halaman ====
 // Muat daftar lowongan, katalog skill, dan daftar karier master secara paralel
 async function load() {
   renderDate();
@@ -369,4 +399,5 @@ async function load() {
   selectRole(selectedRoleId);
 }
 
+// Titik masuk: jalankan load saat skrip dimuat.
 load();

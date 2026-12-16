@@ -1,5 +1,19 @@
-// admin-careers.js - manajemen target karier master (Owner Console)
-// Terhubung ke PostgreSQL via public/api/admin/master.php dengan integrasi skill mapping langsung
+// @frontend-doc
+// =============================================================================
+// admin-careers.js — manajemen target karier master (Owner Console)
+// =============================================================================
+// Deskripsi : Menampilkan tabel target karier dengan pencarian, membuka modal
+//             tambah/edit karier beserta pemilih chip keterampilan wajib, dan
+//             menghapus karier. Dipakai pada halaman admin careers.
+// Role      : admin
+// Dipanggil  : halaman admin careers (dimuat sebagai script halaman admin)
+// Bergantung : public/js/core/ui.js (UI), public/js/core/api.js (API),
+//              public/api/admin/master.php (endpoint master careers & skill catalog)
+// Catatan   : Membutuhkan elemen #careers-table-body, #admin-search, #btn-add-career.
+//             Hapus karier ditolak backend bila masih dipakai mahasiswa/lowongan.
+// =============================================================================
+
+// ==== Bootstrap modul (IIFE async) ====
 
 (async () => {
   const { el, clear } = UI;
@@ -7,7 +21,11 @@
   let allCareers = [];
   let catalogSkills = [];
 
-  // Muat daftar target karier dan katalog master skill secara paralel
+  // ==== Pemuatan & Filter Data ====
+
+  // Muat daftar target karier dan katalog master skill secara paralel.
+  // Tanpa parameter; mengisi allCareers & catalogSkills lalu memicu applyFilter().
+  // Tidak mengembalikan nilai; error ditelan dan data direset ke array kosong.
   async function load() {
     try {
       const [careersRes, catalogRes] = await Promise.all([
@@ -24,7 +42,11 @@
     applyFilter();
   }
 
-  // Filter karier berdasarkan nama, deskripsi, atau nama skill terkait
+  // ==== Filter & Render ====
+
+  // Filter karier berdasarkan nama, deskripsi, atau nama skill terkait.
+  // Membaca nilai dari #admin-search; tanpa parameter & tanpa nilai balik,
+  // hasil filter diteruskan ke render().
   function applyFilter() {
     const q = (document.getElementById("admin-search")?.value || "").toLowerCase().trim();
     const list = allCareers.filter((c) => {
@@ -37,7 +59,11 @@
     render(list);
   }
 
-  // Render tabel target karier beserta chip skill yang dibutuhkan (maks 5 tampil)
+  // ==== Render Tabel ====
+
+  // Render tabel target karier beserta chip skill yang dibutuhkan (maks 5 tampil).
+  // Parameter list: array karier yang sudah difilter. Tanpa nilai balik.
+  // Menulis ke #careers-table-body; menampilkan baris kosong bila list kosong.
   function render(list) {
     const body = document.getElementById("careers-table-body");
     if (!body) return;
@@ -84,7 +110,11 @@
     }
   }
 
-  // Buka modal tambah/edit target karier sekaligus pemilih chip skill wajib
+  // ==== Modal Tambah/Edit Karier ====
+
+  // Buka modal tambah/edit target karier sekaligus pemilih chip skill wajib.
+  // Parameter career: objek karier untuk mode edit, atau null/undefined untuk tambah.
+  // Tanpa nilai balik; menutup modal & memuat ulang data saat submit sukses.
   function openCareerModal(career = null) {
     const isEdit = Boolean(career);
     const selectedSkillIds = new Set();
@@ -99,6 +129,8 @@
         });
       }
     }
+
+    // ---- Elemen form modal ----
 
     // Modal elements
     const nameInput = el("input", {
@@ -135,12 +167,17 @@
       style: "max-height: 200px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc;"
     });
 
-    // Perbarui label jumlah skill terpilih
+    // ---- Helper picker keterampilan ----
+
+    // Perbarui label jumlah skill terpilih.
+    // Tanpa parameter & tanpa nilai balik.
     function updateCountText() {
       countBadge.textContent = `${selectedSkillIds.size} keterampilan dipilih`;
     }
 
-    // Render ulang chip skill di dalam picker berdasarkan kata kunci pencarian
+    // Render ulang chip skill di dalam picker berdasarkan kata kunci pencarian.
+    // Parameter filterQuery: string kata kunci (default ""). Tanpa nilai balik.
+    // Menandai chip terpilih dan menampilkan keterampilan tanpa hasil.
     function renderChips(filterQuery = "") {
       clear(pickerContainer);
       const q = filterQuery.toLowerCase().trim();
@@ -189,6 +226,8 @@
     // Initial chip rendering
     renderChips();
 
+    // ---- Konstruksi modal ----
+
     UI.modal({
       id: "modal-career",
       title: isEdit ? "Edit Target Karier" : "Tambah Target Karier",
@@ -212,6 +251,9 @@
         ])
       ],
       submitLabel: isEdit ? "Simpan Perubahan" : "Simpan Karier",
+      // Handler submit modal: validasi nama & minimal 1 skill, lalu create/update API.
+      // Parameter close: callback penutup modal. Mengembalikan true bila sukses,
+      // false bila validasi gagal (modal tetap terbuka).
       onSubmit: async (close) => {
         const name = nameInput.value.trim();
         const description = descTextarea.value.trim();
@@ -257,7 +299,10 @@
     });
   }
 
-  // Hapus target karier (backend menolak jika masih dipakai mahasiswa atau lowongan)
+  // ==== Hapus & Event Binding ====
+
+  // Hapus target karier (backend menolak jika masih dipakai mahasiswa atau lowongan).
+  // Parameter career: objek karier yang akan dihapus. Tanpa nilai balik.
   async function handleDelete(career) {
     if (!confirm(`Hapus target karier "${career.name}"?\nSemua relasi keterampilan untuk karier ini akan dihapus.`)) return;
     try {
@@ -269,6 +314,10 @@
     }
   }
 
+  // ==== Inisialisasi Halaman ====
+
+  // Pasang event listener setelah DOM siap: tabel (delegasi edit/hapus),
+  // input pencarian, dan tombol tambah karier. Tanpa parameter & nilai balik.
   document.addEventListener("DOMContentLoaded", () => {
     load();
 
