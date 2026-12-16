@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Dashboard | file=index.php | topik=admin-stats-grid, system-activity-body, admin-activity-body, statistik, aktivitas sistem, aktivitas admin, ringkasan platform, sidebar admin, check_auth, panel admin
 // =============================================================================
 // index.php — Dashboard utama panel admin SkillBridge
 // =============================================================================

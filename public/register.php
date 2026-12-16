@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Auth · Registrasi Mahasiswa | file=register.php | topik=registrasi, mahasiswa, nama, email, kata sandi, csrf, auto-login, validasi
 // =============================================================================
 // register.php — Halaman registrasi akun mahasiswa baru
 // =============================================================================

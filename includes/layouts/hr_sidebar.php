@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=hr | modul=Layout · Sidebar HR | file=hr_sidebar.php | topik=rec-sidebar, rec-nav-group, rec-nav-item, sidebar-backdrop, drawer mobile, accordion, rec-context, logout, rec-brand, active
 // =============================================================================
 // hr_sidebar.php — Sidebar navigasi konsol HR / Recruiter (desktop & mobile drawer)
 // =============================================================================

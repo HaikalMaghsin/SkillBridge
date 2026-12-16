@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Portofolio Publik | file=p.php | topik=skill, daftar skill, evidence, kartu evidence, profil mahasiswa, kategori skill, badge, token
 // =============================================================================
 // p.php — Halaman portofolio publik mahasiswa (FR-PUB-01)
 // =============================================================================

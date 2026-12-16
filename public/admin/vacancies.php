@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Moderasi Lowongan | file=vacancies.php | topik=vacancy-search, vacancy-status-filter, vacancies-table-body, admin-toolbar, admin-table, status aktif, perusahaan mitra, kuota
 // =============================================================================
 // vacancies.php — Halaman moderasi lowongan perusahaan (admin)
 // =============================================================================

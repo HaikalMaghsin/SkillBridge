@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Master Keterampilan | file=skills.php | topik=tambah keterampilan, cari keterampilan, filter kategori, tabel keterampilan, admin-search, admin-cat-filter, btn-add-skill, skills-table-body, toolbar
 // =============================================================================
 // skills.php — Halaman manajemen master keterampilan
 // =============================================================================

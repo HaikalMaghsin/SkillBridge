@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=hr | modul=Detail Kandidat | file=candidate.php | topik=skill confirmed, evidence, profil kandidat, cand-name, cand-skills, cand-evidence, cand-avatar, akses baca saja
 // =============================================================================
 // candidate.php — Detail profil publik kandidat (read-only) untuk HR
 // =============================================================================

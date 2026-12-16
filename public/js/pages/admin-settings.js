@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=admin | modul=Pengaturan Sistem | file=admin-settings.js | topik=form-admin-profile, form-platform-config, profile.php, localstorage, sb.admin.config, site_name, max_evidence, registration_open
 // =============================================================================
 // admin-settings.js — halaman pengaturan sistem (Admin Console)
 // =============================================================================

@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Upload CV | file=cv.php | topik=upload cv, ekstraksi skill, cv-upload-form, cv-title, cv-file, cv-url, cv-content, submit-btn, cloudflare r2, pdf
 // =============================================================================
 // cv.php — Halaman upload & ekstraksi skill dari CV mahasiswa
 // =============================================================================

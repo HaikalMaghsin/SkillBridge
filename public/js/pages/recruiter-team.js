@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=hr | modul=Manajemen Tim | file=recruiter-team.js | topik=rec-team-stats, rec-team-tbody, rec-team-search, rec-team-status-filter, modal-add-member, modal-edit-role, form-add-member, toggleMemberStatus, deleteMember, paginasi
 // =============================================================================
 // recruiter-team.js — Manajemen anggota tim recruiter (daftar, filter, role, status)
 // =============================================================================

@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=hr | modul=Pipeline Kandidat | file=candidates.php | topik=grid kandidat, modal detail, keputusan seleksi, catatan internal, skill match, filter status, portofolio, tier, kualifikasi, mahasiswa minat lowongan
 // =============================================================================
 // candidates.php — Pipeline & kualifikasi kandidat (grid + modal keputusan HR)
 // =============================================================================

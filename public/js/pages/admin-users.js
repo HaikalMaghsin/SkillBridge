@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=admin | modul=Manajemen Pengguna | file=admin-users.js | topik=mahasiswa, user-search, user-status-filter, users-table-body, btn-add-user, is_active, createadminuser, updateadminuser
 // =============================================================================
 // admin-users.js — Manajemen pengguna (daftar, tambah, edit, aktif/nonaktif)
 // =============================================================================

@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Skill Gap | file=gap.php | topik=skill gap, target karier, my skills, target-info, stat-tiles, have-list, explore-list, rekomendasi
 // =============================================================================
 // gap.php — Halaman analisis Skill Gap mahasiswa (target vs skill dimiliki)
 // =============================================================================

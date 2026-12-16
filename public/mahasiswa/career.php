@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Career Target | file=career.php | topik=career grid, target karier, chip skill, modal lowongan, express interest, focus gap, vacancies list, change role
 // =============================================================================
 // career.php — Halaman pemilihan target karier & lowongan relevan
 // =============================================================================

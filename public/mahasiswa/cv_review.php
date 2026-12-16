@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Review CV | file=cv_review.php | topik=detected-skills-list, skill-checkbox-item, confirm-btn, manual-selection, cv_upload_data, cv_detected_skills, katalog-skill, evidence
 // =============================================================================
 // cv_review.php — Review & konfirmasi skill hasil ekstraksi CV mahasiswa
 // =============================================================================

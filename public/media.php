@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Media: Proxy R2 | file=media.php | topik=proxy, cloudflare r2, avatar, evidence, cv, company logos, whitelist prefix, etag, cache browser, content-type
 // =============================================================================
 // media.php — Proxy same-origin objek Cloudflare R2 (avatars/evidence/cv)
 // =============================================================================

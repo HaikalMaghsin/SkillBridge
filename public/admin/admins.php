@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Manajemen Administrator | file=admins.php | topik=cari nama atau email, filter status, tabel administrator, admin-search, admin-status-filter, admins-table-body, aktif, non-aktif, admin-toolbar
 // =============================================================================
 // admins.php — Halaman Manajemen Akun Administrator
 // =============================================================================

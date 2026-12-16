@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=semua | modul=Inti · API Client | file=api.js | topik=fetchAPI, csrfToken, getSkillCatalog, getMySkills, getEvidence, getTargetCareer, pipeline-status, FormData, APP_BASE_URL
 // =============================================================================
 // api.js — Client REST API PHP backend, diekspos sebagai window.API
 // =============================================================================

@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=semua | modul=Inti · UI Helper | file=ui.js | topik=el, toast, modal, focus-trap, renderNavbar, formatDate, password-toggle, drawer-sidebar, safeUrl
 // =============================================================================
 // ui.js — helper DOM & UI bersama seluruh halaman
 // =============================================================================

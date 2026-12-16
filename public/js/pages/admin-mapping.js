@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=admin | modul=Mapping Karier-Skill | file=admin-mapping.js | topik=mapping-table-body, mapping-career-filter, admin-search, btn-add-mapping, career_skill_requirements, getcareerskillmapping, createcareerskillmapping, deletecareerskillmapping
 // =============================================================================
 // admin-mapping.js — kelola relasi karier <-> keterampilan di konsol admin
 // =============================================================================

@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=admin | modul=Target Karier | file=admin-careers.js | topik=careers-table-body, admin-search, btn-add-career, chip keterampilan, getmastercareers, getskillcatalog, createmastercareer, deletemastercareer
 // =============================================================================
 // admin-careers.js — manajemen target karier master (Owner Console)
 // =============================================================================

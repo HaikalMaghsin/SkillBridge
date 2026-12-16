@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Review CV | file=cv_review.js | topik=konfirmasi skill, skill terpilih, confirm btn, select all, skill ids, redirect skills, ekstraksi skill, cv data
 // =============================================================================
 // cv_review.js — Halaman review CV: konfirmasi skill hasil ekstraksi
 // =============================================================================

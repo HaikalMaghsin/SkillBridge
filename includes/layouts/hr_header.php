@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=hr | modul=Layout · Header HR | file=hr_header.php | topik=rec-header, sidebar-toggle, rec-workspace-title, rec-role-pill, hr-notif-link, hr-notif-badge, rec-avatar, notifikasi pelamar, toggle sidebar
 // =============================================================================
 // hr_header.php — Header konsol HR/Recruiter (nama perusahaan, profil, notifikasi)
 // =============================================================================

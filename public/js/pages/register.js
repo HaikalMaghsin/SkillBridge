@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=public | modul=Auth · Registrasi Mahasiswa | file=register.js | topik=form pendaftaran akun, validasi field wajib, panjang kata sandi minimal, toggle visibilitas sandi, password-toggle-btn, pesan kesalahan toast, fallback toggle manual, atribut aksesibilitas
 // =============================================================================
 // register.js — validasi sisi klien form pendaftaran akun.
 // =============================================================================

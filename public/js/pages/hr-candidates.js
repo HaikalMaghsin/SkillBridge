@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=hr | modul=Pipeline Kandidat | file=hr-candidates.js | topik=grid kartu pelamar, filter status, pencarian pelamar, modal rincian, shortlist, jadwal interview, terima pelamar, tolak pelamar, kecocokan skill
 // =============================================================================
 // hr-candidates.js — Manajemen kandidat HR: grid kartu + modal detail & keputusan
 // =============================================================================

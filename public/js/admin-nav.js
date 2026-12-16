@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=admin | modul=Inti · Nav Admin | file=admin-nav.js | topik=accordion sidebar, elemen details, grup aktif, data-nav, kelas active, domcontentloaded, fallback active, buka grup
 // =============================================================================
 // admin-nav.js — Accordion sidebar admin pakai <details> native; auto-buka grup halaman aktif.
 // =============================================================================

@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Layout · Header Mahasiswa | file=mahasiswa_header.php | topik=navbar, brand, menu navigasi, dashboard, career, skills, gap, profile, logout, avatar
 // =============================================================================
 // mahasiswa_header.php — Navbar atas (top navigation bar) area mahasiswa
 // =============================================================================

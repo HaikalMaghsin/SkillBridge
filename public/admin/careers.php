@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Target Karier | file=careers.php | topik=target karier, keterampilan, admin-search, btn-add-career, careers-table-body, admin-card, admin-page-heading, admin-toolbar
 // =============================================================================
 // careers.php — Halaman manajemen target karier & skill mapping (panel admin)
 // =============================================================================

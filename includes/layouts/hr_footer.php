@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=hr | modul=Layout · Footer HR | file=hr_footer.php | topik=footer konsol hr, rec-workspace, penutup body, loader script, page_script, ui.js, api.js, asset
 // =============================================================================
 // hr_footer.php — Penutup layout konsol HR (footer + loader script)
 // =============================================================================

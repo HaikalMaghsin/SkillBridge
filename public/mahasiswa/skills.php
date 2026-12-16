@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=mahasiswa | modul=My Skills | file=skills.php | topik=target career, tambah skill, skills summary, evidence summary, skill gap, card-target, skills-list, btn-add-skill
 // =============================================================================
 // skills.php — Halaman "My Skills" mahasiswa: target karier, skill terkuat,
 //             ringkasan bukti, dan simple skill gap.

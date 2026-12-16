@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=public | modul=Auth · Registrasi HR | file=register-hr.js | topik=form pendaftaran perusahaan, nama perusahaan, industri, validasi field wajib, panjang sandi delapan karakter, toggle visibilitas sandi, fallback alert, pesan kesalahan
 // =============================================================================
 // register-hr.js — validasi klien form registrasi perusahaan / HR partner
 // =============================================================================

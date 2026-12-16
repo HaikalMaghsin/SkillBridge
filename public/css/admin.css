@@ -12,6 +12,24 @@
      Toolbar ......... .admin-toolbar (search + filter + tombol)
      Responsive ...... 1279 / 1023 (drawer sidebar) / 767 / reduced-motion */
 
+/* @frontend-doc
+   @cari: role=admin | modul=Stylesheet · Admin | file=admin.css | topik=admin-sidebar, sidebar-toggle, admin-table, admin-stats-grid, admin-toolbar, admin-nav-item, sidebar-backdrop, off-canvas
+   =============================================================================
+   admin.css — Owner Console admin SkillBridge (layout + komponen panel admin)
+   =============================================================================
+   Deskripsi : Stylesheet panel admin: sidebar, header, kartu statistik, tabel data,
+               badge, toolbar, dan aturan responsive off-canvas. Dipakai semua
+               halaman admin/owner (dashboard, manajemen user, dsb).
+   Role      : admin
+   Dipanggil : include layout admin (includes/layouts/*) via <link> ke public/css/admin.css
+   Bergantung: public/css/style.css — token :root (--surface, --primary, --border, --bg,
+               --tint-*, --text-*, --row-hover, --nav-hover, --badge-border)
+   Catatan   : Breakpoint 1279px / 1023px / 767px. Di bawah 1024px sidebar menjadi
+               off-canvas drawer (kelas .is-open, dipicu tombol .sidebar-toggle).
+               Beberapa kelas dipakai lintas halaman admin.
+   =============================================================================
+*/
+
 /* ---- tokens admin: alias ke palet style.css ---- */
 :root {
   --admin-surface: var(--surface);

@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=semua | modul=Layout · Head Global | file=head.php | topik=meta, csrf token, toggle kata sandi, font inter, app_base_url, css role, body class, page_title, extra_head
 // =============================================================================
 // head.php — Head HTML bersama untuk seluruh role (Public, Mahasiswa, HR, Admin)
 // =============================================================================

@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=hr | modul=Dashboard | file=recruiter.js | topik=getRecruiterCompany, getRecruiterStats, company-title, company-badge, hr-notif-badge, rec-stats-grid, rec-team-body, rec-role-row, terverifikasi, rekrutmen
 // =============================================================================
 // recruiter.js — dashboard panel Perusahaan & Recruiter (HR)
 // =============================================================================

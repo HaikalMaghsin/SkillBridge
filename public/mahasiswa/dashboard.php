@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Dashboard | file=dashboard.php | topik=target karier, skill gap, bukti, card-skills, card-explore, card-evidence, card-target, pipeline-notifications, notifikasi hr, dashboard.js
 // =============================================================================
 // dashboard.php — Halaman dashboard utama mahasiswa
 // =============================================================================

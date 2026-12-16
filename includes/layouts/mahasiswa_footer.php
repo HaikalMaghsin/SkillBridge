@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Layout · Footer Mahasiswa | file=mahasiswa_footer.php | topik=app-footer, copyright, platform, penutup halaman, token warna, inline style, text muted, border light
 // =============================================================================
 // mahasiswa_footer.php — Penutup halaman (footer) area mahasiswa
 // =============================================================================

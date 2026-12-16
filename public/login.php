@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Auth · Login | file=login.php | topik=csrf, password, email, role, dashboard, demo, register, lupa password, toggle password, form
 // =============================================================================
 // login.php — Halaman login multi-role (mahasiswa, HR, admin)
 // =============================================================================

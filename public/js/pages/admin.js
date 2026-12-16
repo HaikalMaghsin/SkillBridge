@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=admin | modul=Dashboard | file=admin.js | topik=statistik, csrf-token, admin-stats-grid, system-activity-body, admin-activity-body, aktivitas sistem, fetch, app_base_url
 // =============================================================================
 // admin.js — render dashboard Admin Console (statistik + panel aktivitas)
 // =============================================================================
