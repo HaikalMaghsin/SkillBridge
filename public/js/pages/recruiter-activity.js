@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=hr | modul=Log Aktivitas | file=recruiter-activity.js | topik=rec-act-search, rec-act-type, rec-act-body, rec-act-count, getRecruiterActivity, candidate_shortlist, candidate_interview, vacancy_created, rec-badge--pink, filter
 // =============================================================================
 // recruiter-activity.js — Log aktivitas tim HR (daftar + filter tipe)
 // =============================================================================

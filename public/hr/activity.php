@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=hr | modul=Log Aktivitas | file=activity.php | topik=log aktivitas, recruiter, rec-act-body, filter jenis, peninjauan kandidat, interview, target role, baca saja, check_auth
 // =============================================================================
 // public/hr/activity.php — Halaman log aktivitas tim recruiter
 // =============================================================================

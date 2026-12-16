@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Layout · Header Admin | file=admin_header.php | topik=sidebar toggle, hamburger, admin header title, badge admin, avatar, current_user, r2_display_url, identitas user
 // =============================================================================
 // admin_header.php — Header konsol admin (bar atas panel admin)
 // =============================================================================

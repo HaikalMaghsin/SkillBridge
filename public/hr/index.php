@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=hr | modul=Dashboard | file=index.php | topik=profil perusahaan, metrik ringkas, tim recruiter, target role, skill mapping, aktivitas recruiter, check_auth, current_user_company, perusahaan terverifikasi
 // =============================================================================
 // public/hr/index.php — Dashboard utama Panel Perusahaan & Recruiter
 // =============================================================================

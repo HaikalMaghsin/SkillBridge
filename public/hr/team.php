@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=hr | modul=Manajemen Tim | file=team.php | topik=tim recruiter, tambah anggota, modal, ubah peran, edit status, filter role, search, statistik, pagination
 // =============================================================================
 // public/hr/team.php — Halaman manajemen anggota tim recruiter (role hr)
 // =============================================================================

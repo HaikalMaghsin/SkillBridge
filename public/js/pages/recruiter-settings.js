@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=hr | modul=Pengaturan & Perusahaan | file=recruiter-settings.js | topik=tab perusahaan, profil perusahaan, preferensi notifikasi, ganti kata sandi, unggah logo, kunci api, email pengujian, konfigurasi keamanan
 // =============================================================================
 // recruiter-settings.js — Logika halaman pengaturan akun Recruiter & perusahaan
 // =============================================================================

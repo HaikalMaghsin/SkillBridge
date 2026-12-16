@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Evidence | file=evidence.js | topik=bukti kompetensi, scan ats, pdfjs, dropzone unggah, skill chip, level bukti, feedback ats, ringkasan profil, edit bukti
 // =============================================================================
 // evidence.js — Bukti Kompetensi (Evidence) + Scan CV ATS otomatis
 // =============================================================================

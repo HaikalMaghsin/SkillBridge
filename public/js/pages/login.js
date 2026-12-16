@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=public | modul=Auth · Login | file=login.js | topik=form autentikasi, toggle kata sandi, wajib isi email, pesan kesalahan toast, ikon mata, aria-pressed, validasi submit, domcontentloaded
 // =============================================================================
 // login.js — validasi sisi klien form login + toggle lihat kata sandi
 // =============================================================================

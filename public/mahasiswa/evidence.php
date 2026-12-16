@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Evidence | file=evidence.php | topik=skill, bukti kompetensi, modal tambah bukti, unggah berkas, tautan hasil kerja, portofolio, sertifikasi, asesmen, pencarian skill, chip skill
 // =============================================================================
 // evidence.php — Halaman portofolio bukti kompetensi mahasiswa
 // =============================================================================

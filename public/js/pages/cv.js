@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Upload CV | file=cv.js | topik=cloudflare r2, base64, pdfjs, ekstraksi teks, form unggah, submit form, redirect review, upload-dropzone
 // =============================================================================
 // cv.js — Halaman upload CV (Cloudflare R2 + ekstraksi teks PDF.js)
 // =============================================================================

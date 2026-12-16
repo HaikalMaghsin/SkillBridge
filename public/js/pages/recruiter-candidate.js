@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=hr | modul=Detail Kandidat | file=recruiter-candidate.js | topik=cand-title, cand-avatar-wrap, cand-skills, cand-evidence, cand-skill-count, avatar_url, safeUrl, getRecruiterCandidate, rec-skill-dot, read-only
 // =============================================================================
 // recruiter-candidate.js — Halaman detail kandidat untuk role recruiter (read-only)
 // =============================================================================

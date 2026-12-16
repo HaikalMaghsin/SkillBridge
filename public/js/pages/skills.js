@@ -1,4 +1,5 @@
 ﻿// @frontend-doc
+// @cari: role=mahasiswa | modul=My Skills | file=skills.js | topik=triangulasi, katalog skill, modal detail, badge kuat, bukti pendukung, target karier, skill kustom, skill avatar
 // =============================================================================
 // skills.js — Halaman My Skills mahasiswa: daftar skill, bukti, dan skill gap
 // =============================================================================

@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=admin | modul=Moderasi Lowongan | file=admin-vacancies.js | topik=vacancy-search, vacancy-status-filter, vacancies-table-body, toggle-status, siklus status, active, inactive, closed
 // =============================================================================
 // admin-vacancies.js — Manajemen/moderasi lowongan kerja di Admin Console
 // =============================================================================

@@ -1,4 +1,5 @@
 ﻿// @frontend-doc
+// @cari: role=mahasiswa | modul=Profile | file=profile.js | topik=edit data pribadi, ubah password, visibilitas portofolio, avatar crop, webp, upload avatar, data akademik, fallback data
 // =============================================================================
 // profile.js — Halaman "My Profile" (profil mahasiswa)
 // =============================================================================

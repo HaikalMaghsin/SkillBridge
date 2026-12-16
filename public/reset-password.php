@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Auth · Reset Sandi | file=reset-password.php | topik=token, csrf, kata sandi baru, tautan email, verifikasi token, pesan sukses, formulir, redirect login
 // =============================================================================
 // reset-password.php — Halaman pembuatan kata sandi baru via token reset
 // =============================================================================

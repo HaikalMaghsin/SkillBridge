@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Auth · Registrasi HR | file=register-hr.php | topik=perusahaan, recruiter, csrf, form registrasi, industri, website, auto login, password
 // =============================================================================
 // register-hr.php — Halaman registrasi akun Perusahaan + Recruiter (HR Partner).
 // =============================================================================

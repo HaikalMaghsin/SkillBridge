@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Pengaturan Sistem | file=settings.php | topik=pengaturan sistem, profil admin, konfigurasi platform, sitename, max evidence, visibilitas default, registrasi, ganti password, form-admin-profile
 // =============================================================================
 // public/admin/settings.php — Halaman Pengaturan Sistem & Profil Admin
 // =============================================================================

@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Manajemen Pengguna | file=users.php | topik=pengguna, cari user, filter status, tambah pengguna, admin-table, user-search, btn-add-user, users-table-body, mahasiswa, fresh graduate
 // =============================================================================
 // users.php — Halaman manajemen pengguna (mahasiswa/fresh graduate) admin
 // =============================================================================

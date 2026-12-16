@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=hr | modul=Target Role & Lowongan | file=roles.php | topik=target role, lowongan, benchmark skill, mapping skill, modal role, form role, pelamar, kartu role
 // =============================================================================
 // roles.php — Halaman manajemen target role, lowongan & benchmark skill (HR)
 // =============================================================================

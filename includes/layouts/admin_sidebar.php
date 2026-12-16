@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Layout · Sidebar Admin | file=admin_sidebar.php | topik=sidebar, navigasi admin, drawer mobile, accordion, backdrop, logout, owner console, admin-nav, admin-page
 // =============================================================================
 // admin_sidebar.php — Sidebar navigasi konsol admin (desktop & mobile drawer)
 // =============================================================================

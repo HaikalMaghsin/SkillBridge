@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Layout · Footer Publik | file=public_footer.php | topik=lp-footer, lp-footer-nav, lp-footer-brand, navbar-brand, lp-footer-groups, lp-footer-legal, base_url, tautan navigasi, copyright, learning resources
 // =============================================================================
 // public_footer.php — footer publik untuk landing page & halaman publik
 // =============================================================================

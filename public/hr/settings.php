@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=hr | modul=Pengaturan & Perusahaan | file=settings.php | topik=profil, perusahaan, email, notifikasi, keamanan, password, api, logo, avatar, tab
 // =============================================================================
 // settings.php — Halaman pengaturan akun recruiter HR (profil, email, keamanan, API)
 // =============================================================================

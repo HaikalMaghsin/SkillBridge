@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Profile | file=profile.php | topik=avatar, detail-institution, portfolio-visibility, career-target, summary-skills, summary-evidence, member-since, btn-change-photo
 // =============================================================================
 // profile.php — Halaman profil pribadi, akademik & visibilitas publik mahasiswa
 // =============================================================================

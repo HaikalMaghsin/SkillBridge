@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=admin | modul=Master Keterampilan | file=admin-skills.js | topik=skills-table-body, admin-cat-filter, admin-search, btn-add-skill, kategori, createmasterskill, updatemasterskill, deletemasterskill
 // =============================================================================
 // admin-skills.js — Manajemen katalog master keterampilan (Admin Console)
 // =============================================================================

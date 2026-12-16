@@ -1,4 +1,5 @@
 ﻿// @frontend-doc
+// @cari: role=mahasiswa | modul=Dashboard | file=dashboard.js | topik=card-target, card-skills, card-evidence, pipeline-notifications, refreshPipelines, submitPipelineResponse, reschedule_requested, formatRelativeTime, Promise.all
 // =============================================================================
 // dashboard.js — Render dinamis dashboard mahasiswa dan notifikasi pipeline HR
 // =============================================================================

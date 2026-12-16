@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=semua | modul=Layout · Script Loader | file=scripts.php | topik=js global, page_js, asset, ui.js, api.js, admin-nav.js, script halaman, penutup body, variabel role
 // =============================================================================
 // scripts.php — Loader script global + script spesifik per halaman
 // =============================================================================

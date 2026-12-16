@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Auth · Logout | file=logout.php | topik=sesi, localStorage, redirect, base_url, keluar, beranda, profil, karier
 // =============================================================================
 // logout.php — Menghapus sesi pengguna lalu mengalihkan ke halaman beranda
 // =============================================================================

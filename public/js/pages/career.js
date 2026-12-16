@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Career Target | file=career.js | topik=lowongan, modal detail, tier adaptif, express interest, vacancy, chip skill, ganti peran, deskripsi perusahaan
 // =============================================================================
 // career.js — Peta Target Karier & Lowongan dengan UX Adaptif 3-Tier
 // =============================================================================

@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Auth · Lupa Sandi | file=forgot-password.php | topik=reset kata sandi, lupa sandi, input email, csrf, tautan reset, link verifikasi, smtp offline, request_password_reset, form email
 // =============================================================================
 // forgot-password.php — Halaman permintaan tautan reset kata sandi (semua role)
 // =============================================================================

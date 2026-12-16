@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Landing Page | file=index.php | topik=hero, hero-search, learning path, kategori skill, chip populer, lp-cat-tile, lp-benefit, cta mahasiswa
 // =============================================================================
 // index.php — Landing page publik SkillBridge (halaman depan/beranda).
 // =============================================================================

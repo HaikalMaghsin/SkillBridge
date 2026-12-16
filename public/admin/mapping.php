@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Mapping Karier-Skill | file=mapping.php | topik=redirect, legacy, pemetaan skill, target karier, careers, sesi admin, 302, bookmark
 // =============================================================================
 // mapping.php — redirect legacy halaman pemetaan skill ke admin/careers.php
 // =============================================================================

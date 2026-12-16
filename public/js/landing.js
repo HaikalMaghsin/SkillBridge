@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=public | modul=Landing Page | file=landing.js | topik=form pencarian hero, pengalihan ke skills, smooth scroll anchor, prefers-reduced-motion, normalisasi app_base_url, kunci query, masukan pencarian
 // =============================================================================
 // landing.js — interaksi minimal halaman landing publik (index.php)
 // =============================================================================

@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=hr | modul=Target Role & Lowongan | file=recruiter-roles.js | topik=modal-role, rec-role-cards, form-role, rec-mapping-panel, rec-skill-catalog, getSkillCatalog, createRecruiterRole, deleteRecruiterRole, careersList, benchmark
 // =============================================================================
 // recruiter-roles.js — Target Role & Kebutuhan Skill: kartu role + CRUD modal + mapping skill dua-panel
 // =============================================================================

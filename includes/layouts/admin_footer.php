@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=admin | modul=Layout · Footer Admin | file=admin_footer.php | topik=admin-workspace, ui.js, admin-nav.js, api.js, page_script, asset, hak cipta
 // =============================================================================
 // admin_footer.php — Footer & script loader konsol admin
 // =============================================================================

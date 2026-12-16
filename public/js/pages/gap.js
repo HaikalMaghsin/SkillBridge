@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=mahasiswa | modul=Skill Gap | file=gap.js | topik=mode lowongan, vacancy id, langkah berikutnya, statistik skill, skill dimiliki, perlu dieksplorasi, karier umum, adaptive mode
 // =============================================================================
 // gap.js — Halaman Skill Gap (mode adaptif: karier umum atau lowongan tertentu)
 // =============================================================================

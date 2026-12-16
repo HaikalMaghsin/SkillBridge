@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=hr | modul=Pipeline Kandidat | file=recruiter-candidates.js | topik=rec-cand-search, rec-cand-role, rec-cand-evidence, rec-cand-body, rec-cand-prev, matched_skills, gap_skills, evidence_count, debounce, paginasi
 // =============================================================================
 // recruiter-candidates.js — Pipeline kandidat: tabel + search + filter + pagination
 // =============================================================================

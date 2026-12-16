@@ -1,4 +1,5 @@
 // @frontend-doc
+// @cari: role=admin | modul=Manajemen Administrator | file=admin-admins.js | topik=admin-search, admin-status-filter, admins-table-body, role admin, toggle status, initials, formatdate, users.php
 // =============================================================================
 // admin-admins.js — Manajemen Akun Administrator
 // =============================================================================

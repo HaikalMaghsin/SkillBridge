@@ -1,5 +1,6 @@
 <?php
 // @frontend-doc
+// @cari: role=public | modul=Layout · Header Publik | file=public_header.php | topik=navbar, brand, hamburger, menu mobile, login, dashboard, logout, nav_active
 // =============================================================================
 // public_header.php — Header navigasi publik (landing & halaman publik)
 // =============================================================================
