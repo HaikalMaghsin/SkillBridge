@@ -1,14 +1,38 @@
 <?php
-// public/api/target.php
-// GET: Ambil target_career_id dari student_profiles
-// POST: Update target_career_id
+/*
+|==========================================================================
+| FITUR        : API Target Karier Aktif Mahasiswa (GET / POST)
+| ROLE         : Mahasiswa
+| LAYER        : Backend API
+| FILE         : public/api/target.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getTargetCareer, setTargetCareer/setTarget)
+|                -> dipakai oleh dashboard.js, career.js, gap.js, profile.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : student_profiles (SELECT, INSERT/UPDATE UPSERT), careers (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, header JSON, guard autentikasi & role mahasiswa
+|   2. Inisialisasi koneksi PDO PostgreSQL
+|   3. Handler GET — membaca target_career_id dari student_profiles
+|   4. Handler POST — verifikasi CSRF, validasi career_id, & UPSERT target karier
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Header JSON, & Guard Otorisasi Mahasiswa
+// Input   : Sesi aktif (is_logged_in, current_user)
+// Proses  : Mengatur Content-Type JSON, menolak request non-login (401) dan
+//           role selain 'mahasiswa' (403)
+// Output  : Variabel $user_id & $method tervalidasi (atau HTTP 401/403 + exit)
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -18,7 +42,6 @@ if (!is_logged_in()) {
 $user = current_user();
 $user_id = $user['id'];
 
-// Hanya mahasiswa yang boleh akses endpoint ini
 if ($user['role'] !== 'mahasiswa') {
     http_response_code(403);
     echo json_encode(['error' => 'Forbidden']);
@@ -27,6 +50,12 @@ if ($user['role'] !== 'mahasiswa') {
 
 $method = $_SERVER['REQUEST_METHOD'];
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Inisialisasi Koneksi Database PostgreSQL
+// Input   : get_db_connection()
+// Proses  : Memastikan instance PDO tersedia (503 jika database mati)
+// Output  : Instance PDO $pdo siap eksekusi query
+// ------------------------------------------------------------------------
 try {
     $pdo = get_db_connection();
 
@@ -36,7 +65,12 @@ try {
         exit;
     }
 
-    // GET: Ambil ID target karier aktif milik mahasiswa dari student_profiles
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler GET — Ambil Target Karier Aktif Mahasiswa
+    // Input   : $user_id dari sesi aktif
+    // Proses  : Query SELECT target_career_id FROM student_profiles WHERE user_id
+    // Output  : JSON { "target_career_id": int|null }
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT target_career_id
@@ -52,7 +86,14 @@ try {
         exit;
     }
 
-    // POST: Simpan atau perbarui target karier aktif (UPSERT ke student_profiles)
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Handler POST — Simpan / Perbarui Target Karier (UPSERT)
+    // Input   : JSON body { career_id } + header X-CSRF-Token
+    // Proses  : Verifikasi CSRF, validasi eksistensi career_id di tabel careers,
+    //           lalu eksekusi INSERT ... ON CONFLICT (user_id) DO UPDATE ke
+    //           student_profiles
+    // Output  : JSON { "success": true, "target_career_id": int, "message": ... }
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);

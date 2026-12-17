@@ -1,23 +1,33 @@
-// @frontend-doc
-// =============================================================================
-// admin-users.js — Manajemen pengguna (daftar, tambah, edit, aktif/nonaktif)
-// =============================================================================
-// Deskripsi : Halaman Admin Console untuk mengelola akun pengguna. Memuat daftar
-//             mahasiswa, filter pencarian + status, tambah pengguna baru via modal,
-//             edit nama/email, serta toggle status aktif akun.
-// Role      : admin
-// Dipanggil  : halaman admin users (layout admin)
-// Bergantung : UI (el, clear, modal, toast, formatDate), API.getAdminUsers,
-//              API.createAdminUser, API.updateAdminUser, public/api/admin/users.php
-// Catatan   : allUsers di-cache di memori; setiap mutasi melakukan load() ulang.
-//             Password awal baru divalidasi 8-72 karakter di sisi klien.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Controller Frontend Manajemen Pengguna Mahasiswa (Admin)
+| ROLE         : Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/admin-users.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/admin/users.php (melalui admin_footer.php)
+| MEMANGGIL    : public/js/api.js (getAdminUsers, createAdminUser,
+|                updateAdminUser), public/js/ui.js
+| TABEL DB     : Tidak langsung ke DB (via /api/admin/users.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konstanta status, state allUsers, & helper inisial avatar
+|   2. Pemuatan daftar pengguna dari API & filter pencarian/status
+|   3. Render baris tabel pengguna ke #users-table-body
+|   4. Modal edit pengguna & delegasi aksi baris (edit / toggle aktif-nonaktif)
+|   5. Binding filter, modal tambah pengguna baru, & pemuatan data awal
+|==========================================================================
+*/
 
 document.addEventListener("DOMContentLoaded", () => {
   const { el, clear } = UI;
 
-  // ==== Konstanta & State ====
-
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Konstanta Status, State Modul, & Helper Inisial
+  // Input   : Nama lengkap pengguna untuk helper initials()
+  // Proses  : Menyiapkan mapping badge STATUS, cache array allUsers, dan generator 2 huruf inisial
+  // Output  : Konstanta STATUS, state allUsers, dan fungsi initials()
+  // ------------------------------------------------------------------------
   // Mapping badge status aktif/non-aktif akun pengguna
   const STATUS = {
     active: { cls: "", label: "Aktif" },
@@ -34,10 +44,12 @@ document.addEventListener("DOMContentLoaded", () => {
     return name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   }
 
-  // ==== Pemuatan Data & Filter ====
-
-  // Muat daftar pengguna mahasiswa dari API admin/users.php
-  // Param: - ; Return: Promise<void> — mengisi allUsers lalu memicu render
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Pemuatan Data Pengguna & Filter Pencarian/Status
+  // Input   : API.getAdminUsers(), input #user-search, dan select #user-status-filter
+  // Proses  : Memuat daftar mahasiswa ke allUsers lalu menyaring berdasarkan nama/email dan status
+  // Output  : Daftar pengguna terfilter diteruskan ke render()
+  // ------------------------------------------------------------------------
   async function load() {
     try {
       allUsers = await API.getAdminUsers();
@@ -61,10 +73,12 @@ document.addEventListener("DOMContentLoaded", () => {
     render(list);
   }
 
-  // ==== Render Tabel ====
-
-  // Render baris tabel pengguna atau state kosong jika tidak ada hasil
-  // Param: list (Array) — pengguna hasil filter; Return: void
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Render Baris Tabel Pengguna
+  // Input   : Array list pengguna hasil filter
+  // Proses  : Mengosongkan #users-table-body lalu merender baris profil, target karier, skill, evidence, status, tanggal, dan tombol aksi
+  // Output  : Baris tabel pengguna (atau empty state) tampil di DOM
+  // ------------------------------------------------------------------------
   function render(list) {
     const body = document.getElementById("users-table-body");
     if (!body) return;
@@ -123,10 +137,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // ==== Modal Edit Pengguna ====
-
-  // Buka modal untuk mengedit nama dan email pengguna
-  // Param: u (object) — data pengguna {id, name, email}; Return: void
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Modal Edit Pengguna & Delegasi Aksi Baris Tabel
+  // Input   : Objek pengguna u dan event klik pada #users-table-body
+  // Proses  : Membuka modal ubah nama/email (API.updateAdminUser) serta menangani toggle aktif/non-aktif dengan konfirmasi
+  // Output  : Perubahan akun tersimpan di backend dan tabel dimuat ulang
+  // ------------------------------------------------------------------------
   function openEditModal(u) {
     UI.modal({
       title: "Edit Pengguna",
@@ -189,8 +205,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ==== Handler Filter ====
-
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Binding Filter, Modal Tambah Pengguna Baru, & Muat Data Awal
+  // Input   : Event input/change filter dan klik #btn-add-user
+  // Proses  : Memasang listener filter, membuka modal registrasi pengguna baru (validasi password 8-72), lalu memanggil load()
+  // Output  : Halaman manajemen pengguna terinisialisasi penuh
+  // ------------------------------------------------------------------------
   document.getElementById("user-search")?.addEventListener("input", applyFilter);
   document.getElementById("user-status-filter")?.addEventListener("change", applyFilter);
 

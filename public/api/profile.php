@@ -1,7 +1,35 @@
 <?php
-// public/api/profile.php
-// GET: Ambil profil pengguna aktif
-// POST: Update profil (info, password, visibility, upload avatar)
+/*
+|==========================================================================
+| FITUR        : API Profil Pengguna, Avatar R2, Ganti Sandi, & Visibilitas Publik
+| ROLE         : Shared: Mahasiswa/HR/Admin (khusus update_visibility: Mahasiswa)
+| LAYER        : Backend API
+| FILE         : public/api/profile.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getProfile, updateProfile, changePassword,
+|                updateVisibility, uploadAvatar, updateUserProfile, changeUserPassword)
+|                -> dipakai oleh profile.js & pengaturan profil HR/Admin
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php, includes/config/r2.php
+| TABEL DB     : users (SELECT, UPDATE),
+|                student_profiles (SELECT, INSERT/UPDATE UPSERT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, header JSON, guard login, & koneksi PDO PostgreSQL
+|   2. Handler GET — ambil data users + detail akademik/publik student_profiles
+|   3. Handler POST (update_info) — validasi CSRF/email unik, UPDATE users & student_profiles
+|   4. Handler POST (upload_avatar) — decode base64, upload ke R2, UPDATE avatar_url
+|   5. Handler POST (change_password) — verifikasi sandi lama & UPDATE password_hash
+|   6. Handler POST (update_visibility) — khusus mahasiswa: toggle is_public & public_token
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Login, & Koneksi Database
+// Input   : Sesi aktif (is_logged_in, current_user)
+// Proses  : Memastikan user sudah login (401) dan membuka koneksi PDO (503)
+// Output  : Variabel $user, $user_id, $method, dan $pdo siap dipakai
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
@@ -9,7 +37,6 @@ require_once __DIR__ . '/../../includes/config/r2.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -29,7 +56,13 @@ try {
         exit;
     }
 
-    // GET: Ambil data akun user dan detail akademik/publik student_profiles
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Handler GET — Ambil Profil Akun & Detail Akademik Mahasiswa
+    // Input   : $user_id dari sesi aktif
+    // Proses  : Mengambil data users (avatar dikonversi via r2_display_url);
+    //           khusus mahasiswa juga mengambil data student_profiles & public_url
+    // Output  : JSON objek profil lengkap
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $stmt = $pdo->prepare('SELECT id, name, email, role, avatar_url, created_at FROM users WHERE id = :user_id');
         $stmt->execute([':user_id' => $user_id]);
@@ -96,7 +129,13 @@ try {
             $action = 'update_info';
         }
 
-        // Update info (name, email, profiling, password)
+        // ------------------------------------------------------------------------
+        // [TAHAP 3] Handler POST (action=update_info) — Perbarui Profil & Akademik
+        // Input   : JSON { name, email, institution, study_program, semester, location, phone, bio, password? }
+        // Proses  : Cek email unik, UPDATE users (+ password bila dikirim), update
+        //           $_SESSION['user'], lalu UPSERT student_profiles khusus mahasiswa
+        // Output  : JSON { "success": true, "message": "Profile updated" }
+        // ------------------------------------------------------------------------
         if ($action === 'update_info') {
             $name = trim($input['name'] ?? '');
             $email = trim($input['email'] ?? '');
@@ -179,7 +218,13 @@ try {
             exit;
         }
 
-        // Upload avatar image
+        // ------------------------------------------------------------------------
+        // [TAHAP 4] Handler POST (action=upload_avatar) — Unggah Foto Avatar ke R2
+        // Input   : JSON { avatar_base64 }
+        // Proses  : Decode Data URI base64, upload ke R2 (key avatars/user_{id}_{ts}.{ext}),
+        //           UPDATE users.avatar_url & $_SESSION['user']['avatar_url']
+        // Output  : JSON { "success": true, "avatar_url": string, "storage": string }
+        // ------------------------------------------------------------------------
         if ($action === 'upload_avatar') {
             $raw = $input['avatar_base64'] ?? '';
             if (!$raw) {
@@ -221,7 +266,13 @@ try {
             exit;
         }
 
-        // Change password
+        // ------------------------------------------------------------------------
+        // [TAHAP 5] Handler POST (action=change_password) — Ubah Kata Sandi
+        // Input   : JSON { current_password, new_password }
+        // Proses  : Memverifikasi current_password terhadap hash di DB lalu
+        //           memperbarui users.password_hash dengan hash baru
+        // Output  : JSON { "success": true, "message": "Password changed" }
+        // ------------------------------------------------------------------------
         if ($action === 'change_password') {
             $current_password = $input['current_password'] ?? '';
             $new_password = $input['new_password'] ?? '';
@@ -259,7 +310,14 @@ try {
             exit;
         }
 
-        // Update visibility (mahasiswa only)
+        // ------------------------------------------------------------------------
+        // [TAHAP 6] Handler POST (action=update_visibility) — Visibilitas Publik
+        // Input   : JSON { is_public: bool } (khusus role mahasiswa)
+        // Proses  : Jika is_public=true, memastikan public_token tersedia lalu
+        //           UPSERT student_profiles dan mengembalikan public_url p.php?token=;
+        //           jika false, menonaktifkan is_public
+        // Output  : JSON { "success": true, "message": ..., "public_url"?: string }
+        // ------------------------------------------------------------------------
         if ($action === 'update_visibility') {
             if ($user['role'] !== 'mahasiswa') {
                 http_response_code(403);

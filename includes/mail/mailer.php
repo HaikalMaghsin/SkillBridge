@@ -1,20 +1,36 @@
 <?php
-// includes/mail/mailer.php
-// Layanan pengiriman email SkillBridge (SMTP Native murni tanpa dependensi eksternal + Dev Fallback)
+/*
+|==========================================================================
+| FITUR        : Layanan Pengiriman Email SMTP Native & Fallback Log Lokal
+| ROLE         : Shared: Mahasiswa/HR/Admin
+| LAYER        : Core/Auth
+| FILE         : includes/mail/mailer.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : includes/auth/password_reset.php
+| MEMANGGIL    : includes/config/app.php, includes/config/database.php,
+|                socket SMTP native (stream_socket_client)
+| TABEL DB     : mail_logs (CREATE TABLE IF NOT EXISTS, INSERT — mode fallback)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Dispatcher pengiriman email & penanganan fallback dev (send_email)
+|   2. Klien socket SMTP native RFC 5321 + STARTTLS/SSL (send_via_native_smtp)
+|   3. Pencatatan email fallback ke tabel mail_logs & file temp JSON (log_local_email)
+|==========================================================================
+*/
 
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/database.php';
 
-/**
- * Mengirim email menggunakan SMTP murni atau mencatat ke log lokal jika SMTP belum dikonfigurasi.
- *
- * @param string $to_email    Alamat email penerima
- * @param string $to_name     Nama penerima
- * @param string $subject     Subjek email
- * @param string $html_body   Konten email dalam format HTML
- * @param string $text_body   Konten alternatif plain text (opsional)
- * @return array ['success' => bool, 'mode' => 'smtp'|'log'|'fallback_log', 'message' => string, 'error' => ?string]
- */
+// ------------------------------------------------------------------------
+// [TAHAP 1] Dispatcher Pengiriman Email & Penanganan Fallback Mode Dev
+// Input   : string $to_email, $to_name, $subject, $html_body, $text_body;
+//           env SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SECURE,
+//           SMTP_FROM, SMTP_FROM_NAME
+// Proses  : Jika SMTP_HOST kosong, langsung mencatat ke log lokal; jika terisi,
+//           mencoba kirim via send_via_native_smtp() dan otomatis fallback ke
+//           log_local_email() bila koneksi SMTP gagal atau melempar Throwable
+// Output  : array ['success' => bool, 'mode' => 'smtp'|'log'|'fallback_log', 'message' => string, ...]
+// ------------------------------------------------------------------------
 function send_email($to_email, $to_name, $subject, $html_body, $text_body = '') {
     $smtp_host = getenv('SMTP_HOST') ?: '';
     $smtp_port = (int) (getenv('SMTP_PORT') ?: 587);
@@ -73,9 +89,15 @@ function send_email($to_email, $to_name, $subject, $html_body, $text_body = '') 
     }
 }
 
-/**
- * Socket client SMTP native murni (RFC 5321)
- */
+// ------------------------------------------------------------------------
+// [TAHAP 2] Klien Socket SMTP Native (RFC 5321) + STARTTLS/SSL & MIME
+// Input   : Kredensial SMTP ($host, $port, $user, $pass, $secure),
+//           identitas pengirim/penerima, subjek, dan konten HTML/teks
+// Proses  : Membuka socket TCP/SSL, menjalankan dialog EHLO, STARTTLS (jika
+//           TLS/port 587), AUTH LOGIN, MAIL FROM, RCPT TO, lalu mengirim
+//           payload MIME multipart/alternative (plain + HTML base64) dan QUIT
+// Output  : array ['success' => true] atau ['success' => false, 'error' => string]
+// ------------------------------------------------------------------------
 function send_via_native_smtp(
     $host,
     $port,
@@ -201,9 +223,14 @@ function send_via_native_smtp(
     }
 }
 
-/**
- * Mencatat isi email ke database dan file log temp untuk kemudahan pengujian di lokal/dev
- */
+// ------------------------------------------------------------------------
+// [TAHAP 3] Pencatatan Email Fallback ke DB (mail_logs) & File Temp JSON
+// Input   : string $to_email, $to_name, $subject, $html_body, $note
+// Proses  : Membuat tabel mail_logs bila belum ada lalu menyisipkan baris log
+//           ke PostgreSQL; sekaligus menyimpan 30 entri terbaru ke file JSON
+//           di direktori temp sistem (skillbridge_mail_logs.json)
+// Output  : array ['success' => true, 'mode' => 'log', 'message' => string, 'log_file' => string]
+// ------------------------------------------------------------------------
 function log_local_email($to_email, $to_name, $subject, $html_body, $note = '') {
     // 1. Simpan ke database jika koneksi tersedia
     try {

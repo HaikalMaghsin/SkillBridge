@@ -1,8 +1,36 @@
 <?php
-// public/api/admin/master.php
-// POST: Create master skill/career/mapping
-// PUT: Update master skill/career/mapping
-// DELETE: Delete master skill/career/mapping
+/*
+|==========================================================================
+| FITUR        : API CRUD Master Data (Skills, Careers, & Career-Skill Mapping)
+| ROLE         : Admin
+| LAYER        : Backend API
+| FILE         : public/api/admin/master.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (dipanggil oleh admin-skills.js,
+|                admin-careers.js, admin-mapping.js)
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : skills (SELECT/INSERT/UPDATE/DELETE),
+|                careers (SELECT/INSERT/UPDATE/DELETE),
+|                career_skill_requirements (SELECT/INSERT/DELETE),
+|                user_skills (SELECT), evidence_skills (SELECT),
+|                student_profiles (SELECT), job_vacancies (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard role admin, validasi method (POST/PUT/DELETE), & CSRF
+|   2. Koneksi PostgreSQL, parse payload JSON, & validasi tipe entity
+|   3. Handler CRUD entity 'skill' (POST/PUT/DELETE dengan usage guard)
+|   4. Handler CRUD entity 'career' (POST/PUT/DELETE transaksional + sync skill)
+|   5. Handler entity 'mapping' (POST/DELETE relasi karier-skill) & error handling
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Role Admin, Validasi Method, & Verifikasi CSRF
+// Input   : Sesi user login, HTTP method, dan header X-CSRF-Token
+// Proses  : Memastikan user login ber-role 'admin', method POST/PUT/DELETE, dan token CSRF valid
+// Output  : Lanjut ke koneksi DB atau keluar dengan HTTP 401/403/405 JSON
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
@@ -37,6 +65,12 @@ if (!csrf_verify()) {
     exit;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Koneksi PostgreSQL, Parse Payload JSON, & Validasi Entity
+// Input   : Body JSON request berisi field 'entity' ('skill' | 'career' | 'mapping')
+// Proses  : Membuka koneksi PDO dan memvalidasi nilai entity yang diizinkan
+// Output  : $pdo, $input, dan $entity tervalidasi atau HTTP 400/503 JSON
+// ------------------------------------------------------------------------
 try {
     $pdo = get_db_connection();
 
@@ -55,7 +89,12 @@ try {
         exit;
     }
 
-    // ========== SKILL: CRUD Master Keterampilan ==========
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler CRUD Entity 'skill' (POST / PUT / DELETE)
+    // Input   : $input (id, name, category, description)
+    // Proses  : Tambah skill baru (cek duplikat), perbarui skill, atau hapus skill (tolak HTTP 409 jika masih dipakai di user_skills/evidence_skills/career_skill_requirements)
+    // Output  : JSON status operasi CRUD skill
+    // ------------------------------------------------------------------------
     if ($entity === 'skill') {
         // Tambah skill baru ke katalog master
         if ($method === 'POST') {
@@ -171,7 +210,12 @@ try {
         }
     }
 
-    // ========== CAREER: CRUD Master Target Karier & Sinkronisasi Skill ==========
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Handler CRUD Entity 'career' (POST / PUT / DELETE Transaksional)
+    // Input   : $input (id, name, description, skill_ids[])
+    // Proses  : Tambah/ubah karier beserta sinkronisasi career_skill_requirements dalam transaksi PDO, atau hapus karier (tolak HTTP 409 jika dipakai mahasiswa/lowongan)
+    // Output  : JSON status operasi CRUD karier
+    // ------------------------------------------------------------------------
     if ($entity === 'career') {
         // Buat karier baru sekaligus mapping skill wajibnya dalam 1 transaksi
         if ($method === 'POST') {
@@ -359,7 +403,12 @@ try {
         }
     }
 
-    // ========== MAPPING: Tambah/Hapus Relasi Karier <-> Skill ==========
+    // ------------------------------------------------------------------------
+    // [TAHAP 5] Handler Entity 'mapping' (POST / DELETE) & Penanganan Error
+    // Input   : $input (career_id, skill_id, is_mandatory)
+    // Proses  : Menambah relasi career_skill_requirements (ON CONFLICT DO NOTHING), menghapus relasi, menolak PUT, atau menangkap exception ke HTTP 500
+    // Output  : JSON status operasi mapping atau pesan error
+    // ------------------------------------------------------------------------
     if ($entity === 'mapping') {
         // Tambahkan pasangan career_id dan skill_id (abaikan jika sudah ada)
         if ($method === 'POST') {

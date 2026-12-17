@@ -1,39 +1,52 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// evidence.php — Halaman portofolio bukti kompetensi mahasiswa
-// =============================================================================
-// Deskripsi : Halaman "Evidence" untuk mahasiswa: menampilkan ringkasan bukti
-//             kompetensi dan modal tambah/ubah bukti (CV, GitHub, portofolio,
-//             proyek, sertifikasi, asesmen). Modal diisi dinamis oleh evidence.js.
-// Role      : mahasiswa
-// Dipanggil  : route /mahasiswa/evidence.php (setelah login mahasiswa)
-// Bergantung : includes/auth/auth.php, includes/layouts/{head,mahasiswa_header,
-//              mahasiswa_footer}.php, public/css (style halaman), public/js/ui.js,
-//              public/js/api.js, public/js/pages/evidence.js, Mozilla PDF.js CDN
-// Catatan   : Proses simpan/unggah dilakukan oleh evidence.js via API; PDF.js
-//             dipakai untuk pratinjau berkas PDF. Modal ditampilkan dinamis.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Portofolio Bukti Kompetensi (Evidence) & Modal CV ATS
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/evidence.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /mahasiswa/evidence.php & menu Evidence
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+|                Mozilla PDF.js CDN, public/js/ui.js, api.js, pages/evidence.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via evidence.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role mahasiswa (check_auth), & metadata layout
+|   2. Render layout head & navbar mahasiswa
+|   3. Render area utama (grid evidence) & modal tambah/edit bukti 6 tipe
+|   4. Render footer mahasiswa, konfigurasi PDF.js worker, & bundle skrip
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role Mahasiswa, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('mahasiswa')
+// Proses  : Memproteksi halaman khusus mahasiswa dan menyiapkan variabel layout
+// Output  : Variabel $page_title, $role, $path_prefix, $nav_active, $body_attrs
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// ==== Proteksi Halaman ====
-// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
-// ==== Konfigurasi Layout & Navigasi ====
-// Konfigurasi layout & navigasi aktif Evidence
 $page_title = 'Evidence · SkillBridge';
 $role = 'mahasiswa';
 $path_prefix = '../';
 $nav_active = 'evidence';
 $body_attrs = 'data-nav="evidence"';
 
-// ==== Muat Layout (Head & Header Mahasiswa) ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Navbar Mahasiswa
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan mahasiswa_header.php
+// Output  : Struktur HTML awal + top navigation bar mahasiswa
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
-    <!-- ==== Area Utama: Header Halaman & Ringkasan Bukti ==== -->
+    <!-- [TAHAP 3] Render Area Utama Grid Evidence & Modal Tambah/Edit Bukti Kompetensi -->
     <main class="container">
       <!-- Header halaman + tombol tambah bukti -->
       <div class="page-head">
@@ -204,7 +217,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
       </div>
     </div>
 
-<!-- ==== Footer Layout + Pemuatan Script ==== -->
+<!-- [TAHAP 4] Render Footer Mahasiswa, Inisialisasi PDF.js CDN, & Bundle Skrip -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
     <!-- ==== Library PDF.js (pratinjau berkas PDF) ==== -->

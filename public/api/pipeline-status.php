@@ -1,7 +1,32 @@
 <?php
-// public/api/pipeline-status.php
-// GET: Ambil status pipeline kandidat untuk mahasiswa yang sedang login
-// POST: Mahasiswa mengirim respons konfirmasi kehadiran / reschedule / terima tawaran ke HR
+/*
+|==========================================================================
+| FITUR        : API Status Pipeline Rekrutmen & Respons Dua Arah Mahasiswa
+| ROLE         : Mahasiswa
+| LAYER        : Backend API
+| FILE         : public/api/pipeline-status.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getPipelineStatus, respondPipeline) &
+|                public/js/pages/dashboard.js (fetchPipelineStatus, submitPipelineResponse)
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php, includes/config/app.php
+| TABEL DB     : candidate_pipelines (SELECT, UPDATE), companies (SELECT),
+|                job_vacancies (SELECT), recruiter_activity_logs (INSERT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, header JSON, guard otorisasi mahasiswa, & koneksi PDO
+|   2. Handler GET — ambil seluruh status seleksi pipeline HR milik mahasiswa
+|   3. Handler POST — verifikasi CSRF, simpan respons mahasiswa, & tulis log aktivitas HR
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi Mahasiswa, & Koneksi Database
+// Input   : Sesi aktif (is_logged_in, current_user)
+// Proses  : Memastikan user login sebagai mahasiswa (401/403) dan membuka
+//           koneksi PostgreSQL (503 jika gagal)
+// Output  : Variabel $user_id, $method, dan $pdo siap dipakai
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
@@ -9,7 +34,6 @@ require_once __DIR__ . '/../../includes/config/app.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai mahasiswa
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -35,7 +59,13 @@ try {
         exit;
     }
 
-    // GET: Ambil seluruh status seleksi pipeline HR milik mahasiswa ini
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Handler GET — Ambil Daftar Status Pipeline Rekrutmen Mahasiswa
+    // Input   : $user_id dari sesi aktif
+    // Proses  : Join candidate_pipelines dengan companies & job_vacancies,
+    //           parse decision_payload JSON, lalu urutkan berdasarkan updated_at DESC
+    // Output  : JSON array status seleksi HR beserta decision_payload & respons
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT
@@ -88,7 +118,14 @@ try {
         exit;
     }
 
-    // POST: Simpan respons mahasiswa (confirmed / reschedule_requested / offer_accepted) dan catat ke log HR
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler POST — Simpan Respons Mahasiswa & Catat Log Aktivitas HR
+    // Input   : JSON { pipeline_id, response, reply_note } + header X-CSRF-Token
+    // Proses  : Verifikasi CSRF, validasi response ('confirmed'|'reschedule_requested'|
+    //           'offer_accepted'), UPDATE candidate_pipelines milik user, lalu
+    //           INSERT notifikasi ke recruiter_activity_logs
+    // Output  : JSON { "success": true, "message": ..., "candidate_response": ... }
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);

@@ -1,7 +1,34 @@
 <?php
-// public/api/hr/company.php
-// GET: Ambil profil perusahaan + metrik rekrutmen
-// POST: Update profil perusahaan & unggah logo
+/*
+|==========================================================================
+| FITUR        : API Profil Perusahaan, Metrik Rekrutmen, & Upload Logo (HR)
+| ROLE         : HR
+| LAYER        : Backend API
+| FILE         : public/api/hr/company.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getRecruiterCompany, updateRecruiterCompany,
+|                getRecruiterStats) -> recruiter.js, recruiter-settings.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php, includes/config/r2.php
+| TABEL DB     : companies (ALTER TABLE, SELECT, INSERT, UPDATE),
+|                company_recruiters (SELECT, INSERT/UPDATE UPSERT),
+|                job_vacancies (SELECT), candidate_pipelines (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard otorisasi HR, koneksi PDO, & pastikan kolom logo_url
+|   2. Helper closure $getOrCreateCompanyId (auto-provision perusahaan jika belum ada)
+|   3. Handler GET — ambil profil perusahaan + agregasi 5 metrik rekrutmen
+|   4. Handler POST — verifikasi CSRF, simpan logo (disk lokal + R2), & UPDATE companies
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi HR, Koneksi PDO, & Schema Guard logo_url
+// Input   : Sesi aktif (role === 'hr')
+// Proses  : Memastikan user login sebagai HR (401/403), membuka PDO (503),
+//           dan memastikan kolom companies.logo_url tersedia (IF NOT EXISTS)
+// Output  : Variabel $user_id, $method, dan $pdo siap dipakai
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
@@ -9,7 +36,6 @@ require_once __DIR__ . '/../../../includes/config/r2.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai HR
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -35,14 +61,19 @@ try {
         exit;
     }
 
-    // Pastikan kolom logo_url selalu ada di tabel companies
     try {
         $pdo->exec("ALTER TABLE companies ADD COLUMN IF NOT EXISTS logo_url text;");
     } catch (Throwable $t) {
         // Abaikan jika user DB tidak memiliki hak DDL
     }
 
-    // Ambil atau buat otomatis record perusahaan & relasi recruiter bila akun HR belum terhubung
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Helper Closure $getOrCreateCompanyId (Auto-Provision Perusahaan)
+    // Input   : $user_id & $user dari sesi
+    // Proses  : Mencari company_id di company_recruiters; jika belum terhubung,
+    //           mencari/membuat baris companies baru lalu menautkan user sebagai Lead Recruiter
+    // Output  : int $company_id aktif milik HR
+    // ------------------------------------------------------------------------
     $getOrCreateCompanyId = function() use ($pdo, $user_id, $user) {
         $stmt = $pdo->prepare('
             SELECT company_id
@@ -108,7 +139,13 @@ try {
         return $company_id;
     };
 
-    // GET: Ambil profil perusahaan + metrik
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler GET — Ambil Profil Perusahaan & Agregasi Metrik Rekrutmen
+    // Input   : $company_id dari $getOrCreateCompanyId()
+    // Proses  : Memuat data companies (logo via r2_display_url) serta menghitung
+    //           teamSize, openRoles, totalPositions, dan pipelineCandidates
+    // Output  : JSON { "company": {...}, "metrics": {...} }
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $company_id = $getOrCreateCompanyId();
 
@@ -192,7 +229,13 @@ try {
         exit;
     }
 
-    // POST: Simpan pembaruan profil perusahaan dan/atau logo (lokal + Cloudflare R2)
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Handler POST — Perbarui Profil Perusahaan & Upload Logo (Lokal + R2)
+    // Input   : JSON { name, industry, website, description, logo_base64? } + CSRF
+    // Proses  : Verifikasi CSRF, jika logo_base64 ada simpan ke disk lokal dan
+    //           unggah ke Cloudflare R2, UPDATE tabel companies, lalu sinkronkan sesi
+    // Output  : JSON { "success": true, "message": ..., "company": {...} }
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);

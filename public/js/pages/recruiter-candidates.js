@@ -1,20 +1,29 @@
-// @frontend-doc
-// =============================================================================
-// recruiter-candidates.js — Pipeline kandidat: tabel + search + filter + pagination
-// =============================================================================
-// Deskripsi : Mengisi tabel kandidat pada halaman recruiter: pencarian nama/skill,
-//             filter target role & jumlah evidence, pagination 4 baris per halaman,
-//             serta tanggal hari ini di header halaman.
-// Role      : hr
-// Dipanggil  : halaman recruiter (recruiter-candidates.php) setelah UI.js & API client
-// Bergantung : UI.el / UI.clear / UI.toast, API.getRecruiterRoles, API.getRecruiterCandidates,
-//             markup id rec-* di halaman, kelas CSS rec-*
-// Catatan   : Wajib ada elemen #rec-today, #rec-cand-search, #rec-cand-role,
-//             #rec-cand-evidence, #rec-cand-count, #rec-cand-shown, #rec-cand-page,
-//             #rec-cand-prev, #rec-cand-next, #rec-cand-body.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Tabel Pipeline Kandidat Terpaginasi & Filter (Varian Tabel HR)
+| ROLE         : HR
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/recruiter-candidates.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Varian halaman tabel kandidat recruiter (jika diaktifkan)
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.clear, UI.toast),
+|                public/js/api.js (getRecruiterRoles, getRecruiterCandidates)
+| TABEL DB     : Tidak langsung ke DB (via REST API HR)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. State paginasi (PAGE_SIZE=4) & helper tanggal + chip skill
+|   2. Filter sisi klien (nama/skill, target role, jumlah evidence) & dropdown role
+|   3. Render tabel kandidat terpaginasi + helper inisial avatar
+|   4. Bootstrap data awal (load) & event listener search (debounce 250ms) + paginasi
+|==========================================================================
+*/
 
-// ==== Dependensi & State ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] State Paginasi & Helper Tanggal / Chip Skill
+// Input   : Tanggal sistem & teks skill
+// Proses  : Menginisialisasi array all, page=1, serta helper renderDate() & chip()
+// Output  : State & helper siap dipakai filter dan render tabel
+// ------------------------------------------------------------------------
 const { el, clear } = UI;
 
 const PAGE_SIZE = 4;
@@ -38,9 +47,13 @@ function chip(value, variant = "") {
   return el("span", { class: `rec-skill-chip rec-skill-chip--sm${variant ? " " + variant : ""}` }, value);
 }
 
-// ==== Filter Kandidat ====
-// Filter kandidat berdasarkan kata kunci nama/skill, target role, dan jumlah evidence
-// Param: - (membaca input #rec-cand-search/#rec-cand-role/#rec-cand-evidence). Return: array kandidat terfilter.
+// ------------------------------------------------------------------------
+// [TAHAP 2] Filter Kandidat Sisi Klien & Pembuatan Opsi Dropdown Role
+// Input   : Input #rec-cand-search, #rec-cand-role, #rec-cand-evidence, API.getRecruiterRoles()
+// Proses  : Menyaring array all berdasarkan kata kunci, target role, dan batas
+//           evidence >=5/<5; mengisi dropdown filter role dari lowongan perusahaan
+// Output  : Array kandidat terfilter & dropdown role terisi
+// ------------------------------------------------------------------------
 function applyFilter() {
   const q = (document.getElementById("rec-cand-search")?.value || "").toLowerCase();
   const role = document.getElementById("rec-cand-role")?.value || "";
@@ -67,9 +80,13 @@ async function loadRoleOptions() {
   }
 }
 
-// ==== Render Tabel ====
-// Render tabel kandidat terpaginasi (4 baris per halaman)
-// Param: - . Return: void. Efek: mengisi #rec-cand-body, counter, dan status tombol prev/next.
+// ------------------------------------------------------------------------
+// [TAHAP 3] Render Tabel Kandidat Terpaginasi & Helper Inisial Avatar
+// Input   : Hasil applyFilter(), variabel page, PAGE_SIZE
+// Proses  : Menghitung slice halaman aktif, memperbarui counter/tombol prev-next,
+//           lalu merender baris <tr> kandidat ke #rec-cand-body
+// Output  : Tabel kandidat & indikator paginasi terbarui di DOM
+// ------------------------------------------------------------------------
 function render() {
   const list = applyFilter();
   const total = list.length;
@@ -136,9 +153,13 @@ function initials(name) {
     .toUpperCase();
 }
 
-// ==== Bootstrap & Event ====
-// Muat dropdown role dan daftar kandidat publik saat halaman dibuka
-// Param: - . Return: Promise<void>. Error ditangani via UI.toast.
+// ------------------------------------------------------------------------
+// [TAHAP 4] Bootstrap Data Awal & Event Listener Search (Debounce) / Paginasi
+// Input   : API.getRecruiterRoles(), API.getRecruiterCandidates(), event filter/klik
+// Proses  : Memuat data awal lalu memasang listener debounce 250ms pada search,
+//           change pada dropdown filter, dan klik tombol prev/next
+// Output  : Tabel kandidat interaktif siap dipakai
+// ------------------------------------------------------------------------
 async function load() {
   renderDate();
   try {

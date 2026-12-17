@@ -1,25 +1,34 @@
-// @frontend-doc
-// =============================================================================
-// evidence.js — Bukti Kompetensi (Evidence) + Scan CV ATS otomatis
-// =============================================================================
-// Deskripsi : Mengelola daftar bukti kompetensi mahasiswa (grid kartu, tambah, edit,
-//             hapus) dan memindai PDF CV dengan Mozilla PDF.js untuk mendeteksi skill,
-//             ringkasan profil, serta level bukti secara otomatis sebelum disimpan.
-// Role      : mahasiswa
-// Dipanggil  : halaman Evidence (view evidence) via tag <script> halaman
-// Bergantung : public/js/ui.js (UI.el, UI.toast, UI.formatDate, UI.safeUrl),
-//              public/js/api.js (API.getEvidence, addEvidence, updateEvidence,
-//              removeEvidence, getSkillCatalog, getMySkills, getTargetCareer,
-//              getSkillGap, addMySkill), library Mozilla PDF.js (pdfjsLib),
-//              CSS halaman evidence (upload-dropzone, ats-feedback-box, skill-chip)
-// Catatan   : WAJIB dimuat setelah UI & API. Maksimal 6 skill per bukti. Berkas fisik
-//             dikirim multipart ke Cloudflare R2; fallback base64 untuk API non-multipart.
-//             Modal auto-terbuka bila URL memiliki ?skill_id=<id>.
-// =============================================================================
-// public/js/pages/evidence.js
-// Bukti Kompetensi (Evidence) Responsif Data & Scan CV ATS Otomatis · SkillBridge
-// Full implementation - Vanilla JS ES6+ - Strict Anti-XSS
+/*
+|==========================================================================
+| FITUR        : Logika Halaman Evidence, Pemindai CV ATS (PDF.js), & Auto-Sync Skill
+| ROLE         : Mahasiswa
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/evidence.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/mahasiswa/evidence.php
+| MEMANGGIL    : public/js/ui.js, public/js/api.js (getEvidence, addEvidence,
+|                updateEvidence, removeEvidence, getSkillCatalog, getMySkills,
+|                getTargetCareer, getSkillGap, addMySkill), Mozilla PDF.js (pdfjsLib)
+| TABEL DB     : Tidak langsung ke DB (via REST API PHP & upload R2)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Seleksi elemen DOM, state halaman, kamus sinonim ATS, & pemuatan data paralel
+|   2. Render grid 2 kolom & kartu evidence (edit/hapus/tautan dokumen)
+|   3. Render field lampiran dinamis per tipe (CV PDF dropzone, URL, sertifikat)
+|   4. Mesin Scan CV ATS dengan PDF.js (rekonstruksi baris X/Y, section, level, match skill)
+|   5. Skill picker multi-select (maks 6 skill) dengan prioritas owned & filter cepat
+|   6. Interaksi modal tambah/edit/tutup, pilihan tipe bukti, & reset form
+|   7. Submit form (FormData R2 / JSON base64), auto-sync My Skills, & deep-link ?skill_id
+|==========================================================================
+*/
 
+// ------------------------------------------------------------------------
+// [TAHAP 1] Inisialisasi DOM, State, Kamus Sinonim ATS, & Load Data Paralel
+// Input   : Elemen DOM modal/grid & 5 endpoint API (evidence, catalog, my-skills, target, gap)
+// Proses  : Mengikat referensi elemen DOM, mendefinisikan SKILL_SYNONYMS,
+//           memuat data awal secara paralel, lalu menjalankan render awal
+// Output  : State awal halaman siap & grid/chip/lampiran default ter-render
+// ------------------------------------------------------------------------
 (async () => {
   const { el } = UI;
 
@@ -137,10 +146,13 @@
   renderSkillChips();
   renderAttachmentSection(currentType);
 
-  // =========================================================================
-  // 1. RENDER EVIDENCE CARDS & GRID
-  // =========================================================================
-  // Render seluruh kartu evidence pada grid 2 kolom (atau tampilkan empty state)
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Render Grid & Kartu Bukti Kompetensi (Evidence Cards)
+  // Input   : Array evidenceList & catalog
+  // Proses  : Merender empty state atau grid 2 kolom berisi kartu evidence
+  //           (badge tipe, level, ringkasan, chip skill, link dokumen, edit/hapus)
+  // Output  : Daftar kartu evidence tercetak di #evidence-grid
+  // ------------------------------------------------------------------------
   function renderEvidenceGrid() {
     countLabel.textContent = `${evidenceList.length} recent ${evidenceList.length === 1 ? "item" : "items"}`;
     gridEl.replaceChildren();
@@ -317,10 +329,14 @@
     return card;
   }
 
-  // =========================================================================
-  // 2. FIELD INPUT DINAMIS RESPONSIF TERHADAP JENIS BUKTI
-  // =========================================================================
-  // Render field lampiran dinamis (upload PDF CV, tautan GitHub/Portofolio, atau sertifikat)
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Render Field Lampiran Dinamis Sesuai Tipe Bukti
+  // Input   : string type ('cv'|'github'|'portfolio'|'project'|'certificate'|'assessment')
+  // Proses  : Merender dropzone PDF + kotak feedback ATS untuk CV, input URL
+  //           untuk github/portfolio/project, atau gabungan upload/URL untuk
+  //           certificate/assessment, serta menangani seleksi file PDF
+  // Output  : Kontrol input lampiran di #attachment-dynamic-section
+  // ------------------------------------------------------------------------
   function renderAttachmentSection(type, existingValue = null) {
     attachmentSection.replaceChildren();
 
@@ -544,11 +560,15 @@
     await extractAndMatchSkillsFromPdf(file);
   }
 
-  // =========================================================================
-  // 3. INTEGRASI PENUH SCAN CV ATS DENGAN MOZILLA PDF.JS
-  // =========================================================================
-
-  // Helper: Rekonstruksi teks berdasarkan koordinat X,Y (mengatasi font kerning PDF)
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Mesin Scan CV ATS dengan Mozilla PDF.js
+  // Input   : Objek File PDF yang dipilih/di-drop pengguna
+  // Proses  : Rekonstruksi baris berbasis koordinat X/Y (anti kerning bug),
+  //           defragmentasi kata, pemilahan section CV, ekstraksi ringkasan,
+  //           deteksi level bukti, pencocokan skill katalog/sinonim (prioritas
+  //           6 skill paling relevan target karier), dan render feedback ATS
+  // Output  : Auto-fill selectedSkillIds, summaryInput, levelSelect, & feedback box
+  // ------------------------------------------------------------------------
   function extractLinesFromPdfTextContent(textContent) {
     const items = textContent.items
       .filter(item => typeof item.str === 'string' && item.str.trim() && item.transform)
@@ -894,10 +914,13 @@
     }
   }
 
-  // =========================================================================
-  // 4. SKILL PICKER CERDAS & SEARCH RESPONSIF DATA
-  // =========================================================================
-  // Render chip skill pemilih (maks 6 skill per bukti) dengan skill milik user diprioritaskan di atas
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Skill Picker Multi-Select (Maks 6 Skill) & Pencarian Cepat
+  // Input   : catalog, mySkills, selectedSkillIds, kata kunci filter
+  // Proses  : Mengurutkan skill milik user di atas, merender chip interaktif
+  //           dengan batas maksimal 6 pilihan, dan menyinkronkan counter/UI
+  // Output  : Chip pemilih skill di #skills-container & hidden input #input-skills
+  // ------------------------------------------------------------------------
   function renderSkillChips(filterKeyword = "") {
     skillsContainer.replaceChildren();
 
@@ -990,11 +1013,13 @@
     renderSkillChips(e.target.value);
   };
 
-  // =========================================================================
-  // 5. INTERAKSI TIPE BUKTI & MODAL
-  // =========================================================================
-  // Handler pemilihan kartu tipe bukti: reset gaya semua opsi, tandai yang aktif,
-  // lalu render ulang field lampiran sesuai tipe terpilih
+  // ------------------------------------------------------------------------
+  // [TAHAP 6] Interaksi Tipe Bukti, Modal Tambah/Edit, & Reset Form
+  // Input   : Klik kartu tipe bukti, tombol tambah/edit/tutup, backdrop, Escape
+  // Proses  : Mengelola state modal tambah/edit evidence, pemulihan field saat
+  //           mode edit, serta pembersihan form lengkap saat modal ditutup
+  // Output  : Perubahan visibilitas modal dan state form aktif
+  // ------------------------------------------------------------------------
   typeGrid.querySelectorAll(".type-option").forEach((btn) => {
     btn.onclick = () => {
       typeGrid.querySelectorAll(".type-option").forEach((b) => {
@@ -1157,11 +1182,15 @@
     if (e.key === "Escape" && modal.style.display === "grid") closeModal();
   });
 
-  // =========================================================================
-  // 6. FORM SUBMIT & AUTO-SYNC KE MY SKILLS
-  // =========================================================================
-  // Handler submit form: validasi, susun payload, unggah multipart (R2) atau JSON,
-  // lalu sinkronkan skill baru ke My Skills dan render ulang grid
+  // ------------------------------------------------------------------------
+  // [TAHAP 7] Submit Form (Multipart R2 / JSON Base64), Auto-Sync My Skills, & Deep-Link
+  // Input   : Event submit #form-add-evidence & query string ?skill_id=<id>
+  // Proses  : Memvalidasi 1-6 skill dan judul, mengirim FormData ke R2 atau
+  //           payload JSON/base64 via API.addEvidence/updateEvidence, menyinkronkan
+  //           skill baru ke My Skills (API.addMySkill), lalu refresh grid tanpa reload;
+  //           serta auto-open modal bila URL membawa ?skill_id
+  // Output  : Bukti tersimpan di DB/R2, My Skills tersinkron, & grid diperbarui
+  // ------------------------------------------------------------------------
   form.onsubmit = async (e) => {
     e.preventDefault();
 

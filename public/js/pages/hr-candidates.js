@@ -1,20 +1,32 @@
-// @frontend-doc
-// =============================================================================
-// hr-candidates.js — Manajemen kandidat HR: grid kartu + modal detail & keputusan
-// =============================================================================
-// Deskripsi : Mengelola daftar pelamar pada halaman rekrutmen HR: memuat kandidat dari API,
-//             filter status & pencarian teks, serta modal detail berisi profil, skill,
-//             dan form keputusan (Shortlist / Interview / Accepted / Rejected).
-// Role      : hr
-// Dipanggil  : halaman HR (include layout HR / hr/candidates.php) via script tag
-// Bergantung : UI (public/js/ui.js), window.APP_BASE_URL, endpoint /api/hr/candidates.php
-// Catatan   : Butuh elemen DOM spesifik (status-filter, candidates-grid, empty-state,
-//             candidate-detail-modal, hr-decision-form-panel) dan meta[name="csrf-token"]
-//             untuk submit keputusan. Baca query param ?vacancy_id dan ?status saat init.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Manajemen Pipeline Kandidat HR (Grid, Modal Detail, & 4 Sub-Form Keputusan)
+| ROLE         : HR
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/hr-candidates.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/hr/candidates.php
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.clear, UI.toast),
+|                /api/hr/candidates.php (GET & POST + X-CSRF-Token)
+| TABEL DB     : Tidak langsung ke DB (via REST API HR)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. State global, konfigurasi badge status/tier, & inisialisasi filter/query param
+|   2. Pengambilan daftar kandidat (/api/hr/candidates.php) & render grid kartu
+|   3. Modal detail kandidat (profil, respons mahasiswa, skill, riwayat keputusan)
+|   4. Sub-form keputusan dinamis (Shortlisted, Interview Online/Offline, Accepted, Rejected)
+|   5. Pengiriman keputusan POST ber-CSRF, penutupan modal, & format waktu relatif
+|==========================================================================
+*/
 
 (async () => {
-  // ==== State & Konfigurasi Global ====
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] State Global, Peta Badge Status/Tier, & Inisialisasi Filter
+  // Input   : Query string (?vacancy_id, ?status), #status-filter, #candidate-search
+  // Proses  : Menyiapkan statusConfig & tierConfig, mengikat listener filter,
+  //           pencarian teks, dan tombol tutup modal, lalu memuat data awal
+  // Output  : Panggilan awal loadCandidates() sesuai parameter URL
+  // ------------------------------------------------------------------------
   const { el, clear } = UI;
 
   let allCandidates = [];      // cache seluruh kandidat untuk pencarian client-side
@@ -80,7 +92,13 @@
     await loadCandidates(initialStatus, vacancyId);
   }
 
-  // Render daftar kartu kandidat atau tampilkan empty state bila kosong
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Fetch Daftar Kandidat & Render Grid Kartu Pelamar
+  // Input   : Filter status, vacancyId, dan respons JSON /api/hr/candidates.php
+  // Proses  : Mengelola loading/empty state, memuat daftar kandidat, dan merender
+  //           tiap kartu lengkap dengan badge status, Tier, chip respons, & stat match
+  // Output  : Grid kartu kandidat tercetak di #candidates-grid
+  // ------------------------------------------------------------------------
   function renderCandidatesList(list) {
     const container = document.getElementById('candidates-grid');
     const emptyState = document.getElementById('empty-state');
@@ -225,8 +243,14 @@
     ]);
   }
 
-  // ==== Modal Detail & Keputusan Kandidat ====
-  // Buka modal detail kandidat dan tampilkan ringkasan profil, skill, serta aksi keputusan
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Modal Detail Kandidat & Pemasangan Listener Tombol Aksi
+  // Input   : Objek candidate yang diklik pada grid
+  // Proses  : Mengisi seluruh elemen modal (avatar, badge, banner respons
+  //           mahasiswa, daftar skill, riwayat keputusan, catatan), lalu mengikat
+  //           tombol portofolio dan 4 tombol pemicu sub-form keputusan
+  // Output  : Modal #candidate-detail-modal terbuka
+  // ------------------------------------------------------------------------
   function openCandidateModal(candidate) {
     currentCandidate = candidate;
 
@@ -426,8 +450,13 @@
     }
   }
 
-  // ==== Sub-form Keputusan (Shortlist / Interview / Accept / Reject) ====
-  // Tampilkan sub-form terstruktur sesuai status keputusan HR yang dipilih
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Render 4 Sub-Form Keputusan Terstruktur HR
+  // Input   : targetStatus ('Shortlisted'|'Interview'|'Accepted'|'Rejected') & candidate
+  // Proses  : Membangun sub-form spesifik beserta validasi wajib per status
+  //           (alasan shortlist, jadwal interview online/offline, offering, evaluasi tolak)
+  // Output  : Panel #hr-decision-form-panel terisi & fokus di-scroll ke pengguna
+  // ------------------------------------------------------------------------
   function openDecisionSubForm(targetStatus, candidate) {
     const panel = document.getElementById('hr-decision-form-panel');
     if (!panel) return;
@@ -937,7 +966,13 @@
     );
   }
 
-  // Kirim keputusan status pipeline dan decision_payload ke API hr/candidates.php
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Submit Keputusan POST Ber-CSRF, Tutup Modal, & Format Waktu Relatif
+  // Input   : newStatus, decisionPayload, #modal-notes, meta[name="csrf-token"]
+  // Proses  : Mengirim POST ke /api/hr/candidates.php, menutup modal, memuat
+  //           ulang daftar kandidat, serta memformat timestamp relatif Indonesia
+  // Output  : Status kandidat diperbarui di backend & grid di-refresh
+  // ------------------------------------------------------------------------
   async function submitHrDecision(newStatus, decisionPayload) {
     if (!currentCandidate) return;
 

@@ -1,36 +1,52 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// register-hr.php — Halaman registrasi akun Perusahaan + Recruiter (HR Partner).
-// =============================================================================
-// Deskripsi : Formulir pendaftaran mitra perusahaan; membuat atau memakai ulang
-//             data perusahaan lalu membuat akun user role 'hr' dan menautkannya
-//             sebagai recruiter. Bagian dari halaman publik "SkillBridge for
-//             Employers".
-// Role      : public (tamu; user yang sudah login otomatis di-redirect ke dashboard)
-// Dipanggil  : akses langsung via URL /register-hr.php
-// Bergantung : includes/auth/auth.php (auth, csrf, db), includes/layouts/head.php,
-//              JS ui.js, api.js, pages/register-hr.js
-// Catatan   : Submit POST → validasi CSRF + field, transaksi insert ke tabel
-//              companies, users, company_recruiters; auto-login bila sukses.
-// =============================================================================
-// public/register-hr.php
-// Halaman Registrasi Akun Perusahaan & Recruiter (HR Partner)
+/*
+|==========================================================================
+| FITUR        : Halaman Registrasi Akun Perusahaan & Recruiter (HR B2B)
+| ROLE         : HR (Publik / Tamu)
+| LAYER        : Page Shell
+| FILE         : public/register-hr.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /register-hr.php (tautan dari login/register)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/register-hr.js
+| TABEL DB     : users (SELECT, INSERT), companies (SELECT, INSERT),
+|                company_recruiters (INSERT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard redirect jika sudah login, & metadata halaman
+|   2. Pemrosesan & validasi input POST (data PIC + perusahaan, CSRF, format)
+|   3. Transaksi PDO pembuatan perusahaan/user HR/company_recruiters & auto-login
+|   4. Render layout head, form 2 fieldset (Perusahaan + PIC), & bundle skrip
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Sesi Sudah Login, & Metadata Halaman
+// Input   : Sesi aktif melalui is_logged_in()
+// Proses  : Mengalihkan user yang sudah login ke dashboard role-nya, lalu
+//           menyiapkan $page_title, $role, $path_prefix, $error, dan $success
+// Output  : Redirect (jika sudah login) atau state awal halaman registrasi HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/auth/auth.php';
 
-// ==== Guard: user yang sudah login tidak boleh membuka halaman ini ====
 if (is_logged_in()) {
     redirect_to_dashboard(get_user_role());
 }
 
-// ==== Variabel halaman untuk layout (head.php) ====
 $page_title = 'Daftar Akun Perusahaan · SkillBridge for Employers';
 $role = 'public';
 $path_prefix = '';
 $error = '';
 $success = '';
 
-// ==== Handler submit form registrasi HR (POST) ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Pemrosesan & Validasi Input POST Registrasi Perusahaan/HR
+// Input   : $_POST (name, email, role_title, password, company_name, industry,
+//           website, description) + token CSRF
+// Proses  : Menormalisasi input (default role_title, skema https:// website),
+//           memverifikasi CSRF, field wajib, batas panjang, format email, dan sandi 8-72
+// Output  : $error terisi bila invalid, atau lanjut ke transaksi Tahap 3
+// ------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 1. Ambil data Recruiter (PIC)
     $name         = trim($_POST['name'] ?? '');
@@ -70,7 +86,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (strlen($password) > 72) {
         $error = 'Kata sandi maksimal 72 karakter.';
     } else {
-        // ==== Proses simpan: mulai transaksi DB ====
+        // ------------------------------------------------------------------------
+        // [TAHAP 3] Transaksi PDO: Cek Email/Perusahaan, Insert User HR, & Auto-Login
+        // Input   : Data perusahaan & PIC yang sudah tervalidasi
+        // Proses  : Membuka transaksi PDO, cek email unik, pakai ulang/buat baris
+        //           companies, INSERT users (role='hr'), tautkan di company_recruiters,
+        //           commit, lalu auto-login via attempt_login()
+        // Output  : Redirect ke dashboard HR / login.php atau pesan $error
+        // ------------------------------------------------------------------------
         $pdo = get_db_connection();
         if (!$pdo) {
             $error = 'Layanan pendaftaran sedang tidak tersedia. Coba lagi beberapa saat lagi.';
@@ -158,7 +181,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ==== Render layout (head) lalu markup halaman ====
+// ------------------------------------------------------------------------
+// [TAHAP 4] Render Layout Head, Form 2 Fieldset (Perusahaan + PIC), & Bundle Skrip
+// Input   : $page_title, $error, csrf_token(), nilai $_POST sebelumnya
+// Proses  : Meng-include head.php lalu merender kartu form registrasi HR,
+//           skrip inline togglePasswordVisibility(), dan bundle ui/api/register-hr.js
+// Output  : Dokumen HTML halaman registrasi perusahaan/HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
     <!-- ==== Kartu utama: branding, judul, alert, form ==== -->

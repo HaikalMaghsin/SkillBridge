@@ -1,7 +1,36 @@
 <?php
-// public/api/hr/candidates.php
-// GET: Ambil list kandidat yang apply ke lowongan perusahaan HR
-// POST: Update status kandidat di pipeline
+/*
+|==========================================================================
+| FITUR        : API Pipeline Kandidat HR (Daftar + Tier Otomatis & Update Keputusan)
+| ROLE         : HR
+| LAYER        : Backend API
+| FILE         : public/api/hr/candidates.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getRecruiterCandidates),
+|                public/js/pages/hr-candidates.js, recruiter-candidates.js, recruiter.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php (POST),
+|                includes/config/database.php, app.php, r2.php
+| TABEL DB     : company_recruiters (SELECT), candidate_pipelines (SELECT, UPDATE),
+|                users (SELECT), student_profiles (SELECT), careers (SELECT),
+|                job_vacancies (SELECT), user_skills (SELECT), skills (SELECT),
+|                career_skill_requirements (SELECT), evidence (SELECT),
+|                recruiter_activity_logs (INSERT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, header JSON, & guard otorisasi role HR
+|   2. Handler GET — ambil pelamar perusahaan (filter status/vacancy_id), hitung
+|      kecocokan skill + Tier otomatis (1-3), jumlah evidence, & URL portofolio
+|   3. Handler POST — verifikasi CSRF, validasi decision_payload per status
+|      (Shortlisted/Interview/Accepted/Rejected), UPDATE pipeline, & tulis log HR
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap & Guard Otorisasi Role HR
+// Input   : Sesi aktif (is_logged_in, current_user)
+// Proses  : Mengatur Content-Type JSON dan menolak non-login (401) / non-HR (403)
+// Output  : Variabel $user tervalidasi sebagai HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
 require_once __DIR__ . '/../../../includes/config/app.php';
@@ -9,7 +38,6 @@ require_once __DIR__ . '/../../../includes/config/r2.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai HR
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -23,7 +51,14 @@ if ($user['role'] !== 'hr') {
     exit;
 }
 
-// GET: Ambil daftar pelamar perusahaan HR beserta kecocokan skill & perhitungan Tier
+// ------------------------------------------------------------------------
+// [TAHAP 2] Handler GET — Daftar Kandidat Pipeline, Skill Match, & Tier 1-3
+// Input   : $_GET['status'] (opsional), $_GET['vacancy_id'] (opsional)
+// Proses  : Resolusi company_id, query candidate_pipelines JOIN users/profiles/
+//           careers/vacancies, ambil skill confirmed & required skills, hitung
+//           Tier (>=70% Tier 1, >=40% Tier 2, <40% Tier 3), lalu format JSON
+// Output  : JSON array kandidat (flattened + nested candidate/vacancy)
+// ------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     try {
         $pdo = get_db_connection();
@@ -238,7 +273,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     exit;
 }
 
-// POST: Perbarui status seleksi kandidat di pipeline beserta payload keputusan (Shortlist/Interview/Accept/Reject)
+// ------------------------------------------------------------------------
+// [TAHAP 3] Handler POST — Update Status Seleksi & Payload Keputusan HR
+// Input   : JSON { pipeline_id?, user_id?, vacancy_id?, status, notes, decision_payload } + CSRF
+// Proses  : Verifikasi CSRF, validasi field wajib per status keputusan
+//           (Shortlisted/Interview/Accepted/Rejected), UPDATE candidate_pipelines
+//           (reset candidate_response='pending'), lalu catat recruiter_activity_logs
+// Output  : JSON { "success": true, "pipeline_id": int, "new_status": string }
+// ------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_once __DIR__ . '/../../../includes/auth/csrf.php';
 

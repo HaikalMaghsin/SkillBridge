@@ -1,29 +1,33 @@
-// @frontend-doc
-// =============================================================================
-// admin-nav.js — Accordion sidebar admin pakai <details> native; auto-buka grup halaman aktif.
-// =============================================================================
-// Deskripsi : Mengaktifkan perilaku accordion sidebar admin memakai elemen <details>
-//             native. Saat DOM siap, grup nav yang memuat halaman aktif otomatis
-//             dibuka; tanpa data-nav pada <body> fallback ke kelas .active.
-// Role      : admin
-// Dipanggil  : include layout sidebar admin, via <script src="/js/admin-nav.js">
-// Bergantung : CSS admin (kelas .admin-nav-group, .admin-nav-item, .admin-sidebar) | -
-// Catatan   : Butuh data-nav pada <body> dan pada tiap <a> untuk deteksi halaman aktif.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Navigasi Accordion Sidebar Admin
+| ROLE         : Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/admin-nav.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : includes/layouts/admin_footer.php (seluruh halaman admin)
+| MEMANGGIL    : DOM native (.admin-nav-group, .admin-nav-item, .admin-sidebar)
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Auto-buka grup accordion <details> yang memuat halaman aktif saat DOMContentLoaded
+|   2. Referensi elemen sidebar untuk mode chip-bar mobile
+|==========================================================================
+*/
 
-// ==== Handler: Buka Grup Nav yang Aktif (setelah DOMContentLoaded) ====
-// Tujuan : buka <details> .admin-nav-group yang berisi tautan halaman aktif.
-// Param  : - (event DOMContentLoaded). Return : -
+// ------------------------------------------------------------------------
+// [TAHAP 1] Auto-Buka Grup Accordion Sidebar yang Aktif
+// Input   : Event DOMContentLoaded, document.body.dataset.nav, kelas .active pada tautan
+// Proses  : Mengiterasi tiap <details class="admin-nav-group"> dan membuka grup yang memuat item aktif
+// Output  : Properti group.open = true pada grup navigasi halaman aktif
+// ------------------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
   const page = document.body.dataset.nav; // "dashboard" | "users" | ... | undefined
 
-  // ==== Iterasi tiap Grup Nav ====
-  // Tujuan : set group.open = true bila salah satu item di dalamnya aktif.
-  // Param  : group = elemen <details> .admin-nav-group. Return : -
+  // Iterasi tiap grup nav: set group.open = true bila salah satu item di dalamnya aktif.
   document.querySelectorAll(".admin-nav-group").forEach(group => {
     const links = group.querySelectorAll(".admin-nav-item");
-    // Tujuan : cek tiap tautan; buka grup bila cocok halaman aktif.
-    // Param  : a = elemen <a> .admin-nav-item. Return : -
+    // Cek tiap tautan; buka grup bila cocok halaman aktif.
     links.forEach(a => {
       // Mode tanpa data-nav: pakai kelas .active sebagai penanda halaman aktif.
       if (!page && a.classList.contains("active")) group.open = true;
@@ -32,7 +36,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
  
-  // ==== Chip-bar Mobile ====
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Referensi Sidebar untuk Mode Chip-Bar Mobile
+  // Input   : Elemen .admin-sidebar
+  // Proses  : Mengambil referensi DOM sidebar (interaksi scroll native pada <details>)
+  // Output  : Variabel mobileNav (tanpa listener tambahan)
+  // ------------------------------------------------------------------------
   // Mobile chip-bar: pastikan semua <a> terlihat (tekan sekali).
   const mobileNav = document.querySelector(".admin-sidebar");
   // Tidak perlu interaksi tambahan; <details> native sudah dapat dipindah di scroll.

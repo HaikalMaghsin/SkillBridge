@@ -1,25 +1,36 @@
-﻿// @frontend-doc
-// =============================================================================
-// skills.js — Halaman My Skills mahasiswa: daftar skill, bukti, dan skill gap
-// =============================================================================
-// Deskripsi : Mengisi kartu target karier, ringkasan bukti, daftar skill milik
-//             mahasiswa, serta saran skill gap. Menyediakan modal tambah skill
-//             (dari katalog atau kustom) dan modal detail keterampilan beserta
-//             bukti pendukung (triangulasi kompetensi).
-// Role      : mahasiswa
-// Dipanggil  : public/mahasiswa/skills.php (include layout mahasiswa)
-// Bergantung : public/js/ui.js (UI), public/js/api.js (API), CSS badge & skill-avatar
-// Catatan   : Data awal dimuat paralel: getCareers, getSkillCatalog, getSkillGap,
-//             getEvidence, getMySkills, getTargetCareer. Aksi tulis (tambah/hapus
-//             skill) memicu reload halaman agar badge & daftar ikut terbarui.
-// =============================================================================
+﻿/*
+|==========================================================================
+| FITUR        : Logika Halaman My Skills, Tambah Skill, & Triangulasi Bukti
+| ROLE         : Mahasiswa
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/skills.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/mahasiswa/skills.php
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.clear, UI.toast, UI.modal),
+|                public/js/api.js (API.getCareers, getSkillCatalog, getSkillGap,
+|                getEvidence, getMySkills, getTargetCareer, addSkill,
+|                addCustomSkill, removeMySkill)
+| TABEL DB     : Tidak langsung ke DB (via REST API PHP)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konstanta ikon kategori SVG & helper tile skillAvatar()
+|   2. Pengambilan paralel seluruh data awal halaman (Promise.all + fallback error)
+|   3. Render 4 kartu utama (Target Career, Skills Summary, Evidence, Skill Gap)
+|   4. Modal tambah skill (mode pilih katalog dengan pencarian & mode skill kustom)
+|   5. Helper render baris skill (renderSkillRow) & item saran gap (renderGapItem)
+|   6. Modal detail skill, penjelasan syarat triangulasi Strong/Growing, & hapus skill
+|==========================================================================
+*/
 
-// IIFE async: seluruh logika halaman dijalankan sekali setelah script dimuat.
 (async () => {
   const { el } = UI;
 
-  // ==== Konstanta Ikon Kategori ====
-  // Ikon per kategori (jalur geometris sederhana, bukan logo merek).
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Konstanta Ikon Kategori SVG & Helper Tile skillAvatar()
+  // Input   : Nama kategori skill & opsi ukuran/varian
+  // Proses  : Memetakan kategori ke ikon SVG geometris dan membangun elemen tile
+  // Output  : Helper categoryIconSvg() dan skillAvatar()
+  // ------------------------------------------------------------------------
   const CATEGORY_ICONS = {
     Programming: `<path d="M8 6 3 12l5 6M16 6l5 6-5 6"/>`,
     Database: `<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.66 3.58 3 8 3s8-1.34 8-3V6M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/>`,
@@ -52,7 +63,13 @@
       innerHTML: categoryIconSvg(skill.category),
     });
   }
-  // ==== Muat Data Awal ====
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Pengambilan Paralel Data Awal Halaman (Promise.all)
+  // Input   : 6 endpoint API (careers, catalog, gap, evidence, my-skills, target)
+  // Proses  : Mengambil data secara paralel; bila gagal menampilkan toast error
+  //           dan mengisi nilai fallback kosong agar halaman tidak crash
+  // Output  : Variabel careers, catalog, gap, evidence, mine, targetId, target
+  // ------------------------------------------------------------------------
   let careers, catalog, gap, evidence, mine, targetId;
 
   try {
@@ -79,8 +96,13 @@
 
   const target = careers.find((c) => c.id === targetId) || careers[0] || { name: 'No Career Selected', description: 'Please set your target career in Profile.' };
 
-  // ==== Render Kartu & Daftar ke DOM ====
-  // Card: Target Career
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Render 4 Kartu Utama Halaman My Skills ke DOM
+  // Input   : target, mine, catalog, evidence, gap
+  // Proses  : Mengisi #card-target, #badge-strong, #skills-list, #card-evidence,
+  //           dan #card-gap (maksimal 3 saran skill)
+  // Output  : Seluruh kartu ringkasan dan daftar skill ter-render di DOM
+  // ------------------------------------------------------------------------
   document.getElementById("card-target").append(
     el("h2", { style: "font-size: 36px; font-weight: 700; line-height: 1.1; color: var(--text-primary)", text: target.name }),
     el("p", { style: "font-size: 15px; line-height: 1.45; color: var(--text-muted); margin-top: 12px", text: target.description })
@@ -134,9 +156,14 @@
     gapEl.append(gapList);
   }
 
-  // ==== Handler Tombol & Modal ====
-  // Handler tombol Add skill: bersihkan overlay nyangkut lalu buka modal tambah.
-  // Add skill button handler
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Handler Tombol & Modal Tambah Skill (Katalog / Skill Kustom)
+  // Input   : Klik #btn-add-skill, pilihan skill katalog atau nama+kategori baru
+  // Proses  : Menampilkan UI.modal dengan 2 mode (From catalog dengan filter
+  //           pencarian real-time vs New skill dengan cek duplikat), lalu
+  //           menyimpan via API.addSkill / API.addCustomSkill dan reload halaman
+  // Output  : Skill baru tersimpan ke profil mahasiswa
+  // ------------------------------------------------------------------------
   document.getElementById("btn-add-skill").addEventListener("click", () => {
     // Safety: Remove any stuck overlays first
     document.querySelectorAll('.modal-overlay').forEach(el => el.remove());
@@ -320,12 +347,13 @@
     });
   }
 
-  // ==== Render Baris Skill ====
-  // Render kartu satu skill beserta jumlah bukti pendukung & badge Strong/Growing.
-  // @param {Object} skill - objek skill dari katalog (name, category)
-  // @param {number} evidenceCount - jumlah bukti pendukung tertaut
-  // @param {string} label - status skill: "Strong" | "Growing"
-  // @returns {HTMLElement} baris skill, klik membuka modal detail
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Helper Render Baris Skill & Item Saran Skill Gap
+  // Input   : objek skill, evidenceCount, label ('Strong'|'Growing')
+  // Proses  : Membangun kartu baris skill yang membuka modal detail saat diklik,
+  //           serta baris saran gap yang langsung memanggil API.addSkill() saat diklik
+  // Output  : Elemen DOM baris skill / item gap interaktif
+  // ------------------------------------------------------------------------
   function renderSkillRow(skill, evidenceCount, label) {
     const badgeClass = label === "Strong" ? "badge-strong" : "badge-growing";
 
@@ -387,11 +415,14 @@
     return row;
   }
 
-  // ==== Modal Detail Keterampilan & Bukti Pendukung (Triangulasi Kompetensi) ====
-  // Ambil data skill user dan semua evidence, tentukan status Strong/Growing
-  // berdasarkan aturan triangulasi, lalu tampilkan modal detail + bukti terkait.
-  // @param {Object} skill - objek skill (id, name, category)
-  // @returns {Promise<void>}
+  // ------------------------------------------------------------------------
+  // [TAHAP 6] Modal Detail Keterampilan, Triangulasi Bukti, & Hapus Skill
+  // Input   : objek skill terpilih
+  // Proses  : Mengambil ulang my-skills & evidence, mengevaluasi status
+  //           Strong/Growing beserta penjelasan syarat triangulasi, merender
+  //           daftar bukti terkait, dan menyediakan aksi hapus skill atau tambah bukti
+  // Output  : Dialog modal detail skill terbuka dengan tombol aksi lengkap
+  // ------------------------------------------------------------------------
   async function showEditSkillModal(skill) {
     let mySkills = [];
     let allEvidence = [];

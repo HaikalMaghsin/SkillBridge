@@ -1,21 +1,30 @@
-// @frontend-doc
-// =============================================================================
-// recruiter-activity.js — Log aktivitas tim HR (daftar + filter tipe)
-// =============================================================================
-// Deskripsi : Menampilkan riwayat aktivitas perekrutan (update status kandidat,
-//             shortlist, interview, pembuatan lowongan) beserta filter kata kunci
-//             dan tipe aksi. Dipakai pada halaman Activity milik recruiter.
-// Role      : hr
-// Dipanggil  : halaman recruiter (activity) yang memuat pages/recruiter-activity.js
-// Bergantung : public/js/ui (UI), public/js/api (API.getRecruiterActivity),
-//              kelas CSS rec-* (rec-activity-item, rec-badge, rec-empty, dll)
-// Catatan   : Data dari endpoint GET hr/activity.php; waktu diformat oleh UI.formatDateTime.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Render & Filter Daftar Log Aktivitas Tim Recruiter (HR)
+| ROLE         : HR
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/recruiter-activity.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/hr/activity.php
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.clear, UI.formatDateTime),
+|                public/js/api.js (API.getRecruiterActivity)
+| TABEL DB     : Tidak langsung ke DB (via GET /api/hr/activity.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konstanta peta badge/label tipe aktivitas, state allActivity, & tanggal header
+|   2. Filter sisi klien (kata kunci & jenis aksi) + render daftar aktivitas
+|   3. Bootstrap load() dari API & binding event listener search/filter
+|==========================================================================
+*/
 
-// Log Aktivitas Recruiter — daftar aktivitas + filter tipe.
 const { el, clear } = UI;
 
-// ==== Pemetaan Tipe Aksi ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Konstanta Peta Tipe Aksi, State, & Helper Tanggal Header
+// Input   : Kode action aktivitas & tanggal sistem
+// Proses  : Memetakan action ke kelas CSS badge + label tampilan dan mengisi #rec-today
+// Output  : Kamus TYPE_BADGE/TYPE_LABEL, state allActivity, & helper renderDate()
+// ------------------------------------------------------------------------
 const TYPE_BADGE = {
   candidate_status_update: "rec-badge--indigo",
   status_update: "rec-badge--indigo",
@@ -48,8 +57,13 @@ function renderDate() {
     `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
 }
 
-// ==== Filter & Render ====
-// Filter log aktivitas berdasarkan kata kunci dan jenis aksi
+// ------------------------------------------------------------------------
+// [TAHAP 2] Filter Sisi Klien & Render Daftar Log Aktivitas
+// Input   : #rec-act-search, #rec-act-type, array allActivity
+// Proses  : Menyaring aktivitas berdasarkan tipe & kata kunci lalu merender
+//           baris .rec-activity-item ke #rec-act-body dan jumlah ke #rec-act-count
+// Output  : Daftar log aktivitas ter-render di DOM
+// ------------------------------------------------------------------------
 function applyFilter() {
   const q = (document.getElementById("rec-act-search")?.value || "").toLowerCase();
   const type = document.getElementById("rec-act-type")?.value || "";
@@ -92,9 +106,13 @@ function render() {
   }
 }
 
-// ==== Pemuatan Data ====
-// Muat log aktivitas terbaru dari API hr/activity.php
-// Tanpa return; mengisi allActivity lalu memanggil render(). Gagal API = list kosong.
+// ------------------------------------------------------------------------
+// [TAHAP 3] Bootstrap Pengambilan Data API (load) & Binding Listener Filter
+// Input   : API.getRecruiterActivity(), event input/change toolbar
+// Proses  : Memuat data aktivitas ke allActivity, merender tampilan awal, dan
+//           memasang listener pada input pencarian serta dropdown jenis aksi
+// Output  : Halaman Log Aktivitas Recruiter siap dipakai
+// ------------------------------------------------------------------------
 async function load() {
   renderDate();
   try {

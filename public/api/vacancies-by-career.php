@@ -1,12 +1,37 @@
 <?php
-// public/api/vacancies-by-career.php
-// GET: Ambil lowongan aktif berdasarkan career_id untuk mahasiswa
+/*
+|==========================================================================
+| FITUR        : API Daftar Lowongan Aktif per Target Karier & Matching 3-Tier
+| ROLE         : Mahasiswa
+| LAYER        : Backend API
+| FILE         : public/api/vacancies-by-career.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/pages/career.js (loadVacancies)
+| MEMANGGIL    : includes/auth/auth.php, includes/config/database.php
+| TABEL DB     : job_vacancies (SELECT), companies (SELECT),
+|                user_skills (SELECT), career_skill_requirements (SELECT),
+|                skills (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard login/role mahasiswa, validasi HTTP GET & career_id
+|   2. Query lowongan aktif (maksimal 4) & data perusahaan terkait
+|   3. Query skill terkonfirmasi mahasiswa & kebutuhan skill karier
+|   4. Kalkulasi kecocokan 3-Tier, deteksi jenis pekerjaan, & output JSON
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi Mahasiswa, & Validasi Parameter GET
+// Input   : Sesi aktif & $_GET['career_id']
+// Proses  : Memastikan user login sebagai mahasiswa, method === GET, dan
+//           parameter career_id valid (> 0)
+// Output  : Variabel $user & $career_id tervalidasi (atau HTTP 400/401/403/405)
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai mahasiswa
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -34,6 +59,13 @@ if (!$career_id) {
     exit;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Query Lowongan Aktif & Profil Perusahaan
+// Input   : $career_id & status 'active'
+// Proses  : Mengambil maksimal 4 lowongan aktif terbaru dari join
+//           job_vacancies dan companies
+// Output  : Array $vacancies
+// ------------------------------------------------------------------------
 try {
     $pdo = get_db_connection();
 
@@ -43,7 +75,6 @@ try {
         exit;
     }
 
-    // Ambil maksimal 4 lowongan aktif yang sesuai career_id mahasiswa
     $stmt = $pdo->prepare('
         SELECT
             jv.id,
@@ -70,7 +101,13 @@ try {
     ]);
     $vacancies = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // Untuk setiap lowongan, ambil skill requirements dari career_skill_requirements
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Query Skill Terkonfirmasi Mahasiswa & Skill Wajib Karier
+    // Input   : $user['id'], $career_id
+    // Proses  : Mengambil daftar skill_id berstatus 'confirmed' dari user_skills
+    //           dan daftar skill wajib dari career_skill_requirements JOIN skills
+    // Output  : Array $userSkillIds dan $careerSkills
+    // ------------------------------------------------------------------------
     $user_id = $user['id'];
 
     // Ambil skill mahasiswa
@@ -93,6 +130,13 @@ try {
     $stmtSkills->execute([':career_id' => $career_id]);
     $careerSkills = $stmtSkills->fetchAll(PDO::FETCH_ASSOC);
 
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Kalkulasi Kecocokan 3-Tier, Deteksi Job Type, & Output JSON
+    // Input   : $vacancies, $careerSkills, $userSkillIds
+    // Proses  : Menghitung rasio skill dimiliki -> Tier 1 (>=70%), Tier 2 (>=40%),
+    //           Tier 3 (<40%), mendeteksi job_type dari judul, lalu memetakan JSON
+    // Output  : JSON array lowongan lengkap dengan flag owned per skill & tier
+    // ------------------------------------------------------------------------
     $result = array_map(function($v) use ($careerSkills, $userSkillIds) {
         // Hitung skill yang sudah dimiliki
         $skillsOwned = array_filter($careerSkills, function($skill) use ($userSkillIds) {

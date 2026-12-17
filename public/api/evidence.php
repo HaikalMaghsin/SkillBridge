@@ -1,9 +1,38 @@
 <?php
-// public/api/evidence.php
-// GET: Ambil evidence milik user + skill terkait
-// POST: Simpan evidence baru + relasi skill dalam transaksi (dukung multipart file upload & Cloudflare R2)
-// PUT: Update data evidence dan skill terkait (dukung multipart file upload & Cloudflare R2)
-// DELETE: Hapus evidence
+/*
+|==========================================================================
+| FITUR        : API CRUD Bukti Kompetensi (Evidence) & Upload Cloudflare R2
+| ROLE         : Mahasiswa
+| LAYER        : Backend API
+| FILE         : public/api/evidence.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getEvidence, addEvidence, updateEvidence,
+|                removeEvidence, updateEvidenceSkills) -> evidence.js, skills.js,
+|                dashboard.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php, includes/config/r2.php
+| TABEL DB     : evidence (SELECT, INSERT, UPDATE, DELETE),
+|                evidence_skills (SELECT, INSERT, DELETE), skills (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard otorisasi mahasiswa, & deteksi HTTP method (spoofing PUT)
+|   2. Helper parser multipart/form-data mentah & normalisasi input request
+|   3. Helper validasi format/ukuran (<=5 MB) & upload berkas ke Cloudflare R2
+|   4. Handler GET — ambil seluruh evidence milik mahasiswa beserta skill_ids
+|   5. Handler POST — verifikasi CSRF, upload R2, & transaksi INSERT evidence + skill
+|   6. Handler PUT — verifikasi CSRF/ownership, upload R2, & transaksi UPDATE + relasi
+|   7. Handler DELETE — verifikasi CSRF & hapus evidence milik mahasiswa
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi Mahasiswa, & Deteksi HTTP Method
+// Input   : Sesi aktif, $_SERVER['REQUEST_METHOD'], $_POST['_method'],
+//           $_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE']
+// Proses  : Memastikan user login sebagai mahasiswa (401/403) dan mendukung
+//           method spoofing POST -> PUT untuk upload multipart FormData
+// Output  : Variabel $user_id dan $method tervalidasi
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
@@ -11,7 +40,6 @@ require_once __DIR__ . '/../../includes/config/r2.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -21,14 +49,12 @@ if (!is_logged_in()) {
 $user = current_user();
 $user_id = (int)$user['id'];
 
-// Hanya mahasiswa yang boleh akses endpoint ini
 if ($user['role'] !== 'mahasiswa') {
     http_response_code(403);
     echo json_encode(['error' => 'Forbidden']);
     exit;
 }
 
-// Deteksi HTTP method (termasuk method spoofing via POST + _method / X-HTTP-Method-Override)
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'POST') {
     if (isset($_POST['_method']) && strtoupper($_POST['_method']) === 'PUT') {
@@ -38,9 +64,13 @@ if ($method === 'POST') {
     }
 }
 
-/**
- * Parser multipart/form-data untuk HTTP method PUT (karena PHP native hanya mem-parse POST)
- */
+// ------------------------------------------------------------------------
+// [TAHAP 2] Helper Parser Multipart Raw (PUT) & Ekstraksi Input Request
+// Input   : php://input, $_POST, $_FILES, $_SERVER['CONTENT_TYPE']
+// Proses  : Mem-parsing boundary multipart/form-data secara manual saat HTTP
+//           PUT dan menyatukan pengambilan payload multipart maupun JSON
+// Output  : Tuple array [$input, $files] dari get_request_data()
+// ------------------------------------------------------------------------
 function parse_raw_multipart(&$post, &$files): void {
     $raw = file_get_contents('php://input');
     if (empty($raw)) {
@@ -119,11 +149,14 @@ function get_request_data(string $httpMethod): array {
     return [$json, []];
 }
 
-/**
- * Validasi dan upload file fisik / base64 ke Cloudflare R2
- * Mengembalikan array detail upload atau null jika tidak ada file yang dikirim.
- * Menghentikan eksekusi dengan HTTP 400 / 502 jika ada kesalahan validasi atau upload R2 gagal.
- */
+// ------------------------------------------------------------------------
+// [TAHAP 3] Helper Validasi Berkas & Upload ke Cloudflare R2
+// Input   : $input (base64 opsional), $files['attachment_file'], $userId, $sourceType
+// Proses  : Memvalidasi ukuran <= 5 MB, deteksi MIME dengan finfo (CV wajib PDF;
+//           lainnya PDF/PNG/JPG/WEBP), mengecek r2_is_configured(), lalu upload
+//           ke key evidence/user_{id}/{timestamp}_{filename} via r2_upload_bytes()
+// Output  : Array ['url', 'safe_filename', 'storage', 'r2_key'] atau null / HTTP 400|502
+// ------------------------------------------------------------------------
 function handle_evidence_file_upload(array $input, array $files, int $userId, string $sourceType): ?array {
     $hasMultipartFile = !empty($files['attachment_file']) &&
                         is_array($files['attachment_file']) &&
@@ -268,7 +301,13 @@ try {
         exit;
     }
 
-    // GET: Ambil daftar seluruh evidence milik mahasiswa beserta skill_ids terkait
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Handler GET — Ambil Daftar Evidence & Skill Terkait
+    // Input   : $user_id dari sesi aktif
+    // Proses  : Mengambil semua evidence milik user urut terbaru, lalu memuat
+    //           skill_ids dari evidence_skills dan deskripsi dari JSON metadata
+    // Output  : JSON array evidence mahasiswa
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT
@@ -308,7 +347,14 @@ try {
         exit;
     }
 
-    // POST: Simpan evidence baru, upload file ke R2 (jika ada), dan tautkan skill dalam transaksi
+    // ------------------------------------------------------------------------
+    // [TAHAP 5] Handler POST — Tambah Evidence Baru + Upload R2 (Transaksi PDO)
+    // Input   : Payload multipart/JSON (source_type, title, description, file_url,
+    //           metadata, skill_ids, attachment_file/file_base64) + CSRF token
+    // Proses  : Verifikasi CSRF, validasi source_type & title, upload berkas ke R2,
+    //           lalu transaksi PDO INSERT ke evidence dan evidence_skills
+    // Output  : JSON { "success": true, "id": int, "file_url": ?string, "message": ... }
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -435,7 +481,14 @@ try {
         }
     }
 
-    // PUT: Perbarui metadata/berkas evidence dan sinkronkan ulang relasi evidence_skills
+    // ------------------------------------------------------------------------
+    // [TAHAP 6] Handler PUT — Perbarui Evidence & Sinkronkan Skill (Transaksi PDO)
+    // Input   : Payload multipart/JSON (id, title, source_type, file_url, metadata,
+    //           skill_ids, attachment_file/file_base64) + CSRF token
+    // Proses  : Verifikasi CSRF & kepemilikan evidence, upload berkas baru ke R2
+    //           bila ada, lalu transaksi PDO UPDATE evidence dan replace evidence_skills
+    // Output  : JSON { "success": true, "id": int, "file_url": ?string, "message": ... }
+    // ------------------------------------------------------------------------
     if ($method === 'PUT') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -577,7 +630,13 @@ try {
         }
     }
 
-    // DELETE: Hapus evidence milik mahasiswa (relasi evidence_skills ikut terhapus via CASCADE)
+    // ------------------------------------------------------------------------
+    // [TAHAP 7] Handler DELETE — Hapus Evidence Milik Mahasiswa
+    // Input   : JSON { id } + CSRF token
+    // Proses  : Verifikasi CSRF, validasi id, lalu DELETE dari tabel evidence
+    //           berdasarkan id dan user_id (evidence_skills ikut terhapus CASCADE)
+    // Output  : JSON { "success": true, "message": "Evidence removed" }
+    // ------------------------------------------------------------------------
     if ($method === 'DELETE') {
         if (!csrf_verify()) {
             http_response_code(403);

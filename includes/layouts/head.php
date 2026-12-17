@@ -1,32 +1,39 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// head.php — Head HTML bersama untuk seluruh role (Public, Mahasiswa, HR, Admin)
-// =============================================================================
-// Deskripsi : Menyediakan <head> lengkap (meta, title, CSRF token, font Google
-//             Inter, CSS dasar + CSS per role, style inline toggle kata sandi,
-//             skrip APP_BASE_URL & togglePasswordVisibility) lalu membuka <body>.
-//             Dipakai di seluruh halaman aplikasi sesuai PRD Bagian 4.
-// Role      : semua
-// Dipanggil  : di-include oleh layout/header setiap halaman (includes/layouts/...)
-// Bergantung : config/app.php (base_url(), asset(), e()), auth/csrf.php
-//              (csrf_token()), public/css/style.css, public/css/recruiter.css
-//              (role hr), public/css/admin.css (role admin), Google Fonts Inter.
-// Catatan   : Variabel opsional $page_title, $role, $body_class, $body_attrs,
-//              $extra_head boleh diset pemanggil sebelum include (ada default).
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Template Layout <head> HTML Bersama Multi-Role
+| ROLE         : Shared: Mahasiswa/HR/Admin
+| LAYER        : Layout
+| FILE         : includes/layouts/head.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Seluruh halaman publik (index, login, register, forgot/reset)
+|                dan seluruh halaman role (mahasiswa/*.php, hr/*.php, admin/*.php)
+| MEMANGGIL    : includes/config/app.php, includes/auth/csrf.php,
+|                public/css/style.css (+ recruiter.css / admin.css)
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap app/csrf & penetapan default variabel metadata halaman
+|   2. Render tag <head> (meta viewport, CSRF token, Google Fonts, CSS per role)
+|   3. Injeksi skrip global (window.APP_BASE_URL, togglePasswordVisibility) & <body>
+|==========================================================================
+*/
 
-// ==== Bootstrap & Dependensi ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Dependensi & Nilai Default Variabel Halaman
+// Input   : Variabel opsional $page_title, $role, $body_class, $body_attrs, $extra_head
+// Proses  : Memuat app.php & csrf.php lalu memberi nilai default aman jika belum diset
+// Output  : Variabel layout terinisialisasi untuk template HTML
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../auth/csrf.php';
 
-// ==== Nilai Default Variabel Halaman ====
 $page_title = $page_title ?? 'SkillBridge';
 $role = $role ?? 'public';
 $body_class = $body_class ?? '';
 $body_attrs = $body_attrs ?? '';
 ?>
-<!-- ==== Dokumen & Meta Dasar ==== -->
+<!-- [TAHAP 2] Render Dokumen HTML, Meta CSRF, Font Inter, & Stylesheet Per Role -->
 <!doctype html>
 <html lang="id">
   <head>
@@ -57,7 +64,7 @@ $body_attrs = $body_attrs ?? '';
       .password-toggle-btn:hover { background: #f1f5f9 !important; color: #0f172a !important; }
       .password-toggle-btn .icon-eye, .password-toggle-btn .icon-eye-off { width: 20px !important; height: 20px !important; pointer-events: none !important; }
     </style>
-    <!-- ==== Skrip Global: Base URL & Toggle Kata Sandi ==== -->
+    <!-- [TAHAP 3] Injeksi Skrip Global (APP_BASE_URL, togglePasswordVisibility) & Pembuka <body> -->
     <script>
       // Base URL aplikasi untuk dipakai client JS (api.js dan lain-lain)
       window.APP_BASE_URL = <?= json_encode(rtrim(base_url(), '/')) ?>;

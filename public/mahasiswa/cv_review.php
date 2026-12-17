@@ -1,40 +1,51 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// cv_review.php — Review & konfirmasi skill hasil ekstraksi CV mahasiswa
-// =============================================================================
-// Deskripsi : Menampilkan skill yang terdeteksi dari CV yang baru diunggah dan
-//             meminta mahasiswa memilih skill yang akan ditambahkan ke profil.
-//             Bila tidak ada skill terdeteksi, seluruh katalog skill dimuat agar
-//             mahasiswa memilih secara manual.
-// Role      : mahasiswa
-// Dipanggil  : direct route mahasiswa/cv_review.php (setelah upload di mahasiswa/cv.php)
-// Bergantung : includes/auth/auth.php, includes/config/database.php,
-//             includes/layouts/head.php, mahasiswa_header.php, mahasiswa_footer.php,
-//             public/js/ui.js, public/js/api.js, public/js/pages/cv_review.js
-// Catatan   : Wajib ada $_SESSION['cv_upload_data']; bila kosong redirect ke cv.php.
-//             $_SESSION['cv_detected_skills'] opsional. Konfirmasi ditangani cv_review.js.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Review & Konfirmasi Skill Hasil Ekstraksi CV
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/cv_review.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Redirect dari public/js/pages/cv.js setelah POST api/cv.php
+| MEMANGGIL    : includes/auth/auth.php, includes/config/database.php (fallback),
+|                includes/layouts/head.php, mahasiswa_header.php, mahasiswa_footer.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/cv_review.js
+| TABEL DB     : skills (SELECT — fallback katalog penuh bila deteksi kosong)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard mahasiswa, & pengambilan data CV sementara dari $_SESSION
+|   2. Fallback muat katalog penuh skills dari DB bila tidak ada skill terdeteksi
+|   3. Render layout head, navbar, daftar checkbox skill, & ekspos window.CV_DATA
+|   4. Render footer mahasiswa & pemuatan bundle skrip (ui, api, cv_review.js)
+|==========================================================================
+*/
 
-// ==== Bootstrap & Proteksi Halaman ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Mahasiswa, & Ambil Data Sesi CV
+// Input   : $_SESSION['cv_detected_skills'], $_SESSION['cv_upload_data']
+// Proses  : Memastikan user login sebagai mahasiswa; bila $_SESSION['cv_upload_data']
+//           kosong, langsung redirect kembali ke mahasiswa/cv.php
+// Output  : Variabel $detected_skills & $cv_data (atau redirect + exit)
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// Wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
-// ==== Ambil Data dari Session ====
-// Daftar skill terdeteksi & data CV sementara hasil upload sebelumnya
 $detected_skills = $_SESSION['cv_detected_skills'] ?? [];
 $cv_data = $_SESSION['cv_upload_data'] ?? null;
 
-// Guard: kembalikan ke halaman upload bila sesi CV tidak ada
 if (!$cv_data) {
     header('Location: ' . base_url('mahasiswa/cv.php'));
     exit;
 }
 
-// ==== Fallback: Muat Katalog Lengkap ====
-// Bila tidak ada skill terdeteksi, ambil seluruh katalog agar mahasiswa memilih mandiri
+// ------------------------------------------------------------------------
+// [TAHAP 2] Fallback Muat Katalog Penuh Skills bila Deteksi Otomatis Kosong
+// Input   : $detected_skills
+// Proses  : Jika kosong, membuka koneksi DB lalu memuat seluruh tabel skills
+//           dan mengaktifkan flag $manual_selection = true
+// Output  : $detected_skills terisi & $manual_selection (bool)
+// ------------------------------------------------------------------------
 $manual_selection = false;
 if (empty($detected_skills)) {
     require_once __DIR__ . '/../../includes/config/database.php';
@@ -46,8 +57,13 @@ if (empty($detected_skills)) {
     }
 }
 
-// ==== Meta Halaman & Aset ====
-// Judul, nav aktif, CSS role, dan JS halaman yang dimuat oleh layout
+// ------------------------------------------------------------------------
+// [TAHAP 3] Konfigurasi Meta, Render Layout + Daftar Checkbox Skill & window.CV_DATA
+// Input   : $cv_data, $detected_skills, $manual_selection
+// Proses  : Meng-include head.php & mahasiswa_header.php, merender daftar
+//           checkbox skill, CSS inline halaman, dan mengekspos window.CV_DATA
+// Output  : Konten utama halaman review CV + payload JS window.CV_DATA
+// ------------------------------------------------------------------------
 $page_title = 'Review CV Skills · SkillBridge';
 $active_nav = 'cv';
 $role_css = ['style.css'];
@@ -203,7 +219,7 @@ window.CV_DATA = <?= json_encode([
 ]) ?>;
 </script>
 
-<!-- ==== Layout: Footer Mahasiswa & Script Halaman ==== -->
+<!-- [TAHAP 4] Render Footer Mahasiswa & Pemuatan Bundle Skrip Halaman -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
     <!-- Script: helper UI, API client, lalu logika halaman cv_review -->

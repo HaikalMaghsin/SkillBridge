@@ -1,9 +1,33 @@
 <?php
-// public/api/admin/users.php
-// GET: List semua users
-// POST: Create user baru
-// PUT: Update user (termasuk ubah role)
-// DELETE: Hapus user
+/*
+|==========================================================================
+| FITUR        : API Manajemen Akun Pengguna & Administrator
+| ROLE         : Admin
+| LAYER        : Backend API
+| FILE         : public/api/admin/users.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (admin-users.js),
+|                public/js/pages/admin-admins.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : users (SELECT/INSERT/UPDATE), student_profiles (SELECT/INSERT),
+|                careers (SELECT), user_skills (SELECT), evidence (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap & helper normalisasi role serta advisory lock guard admin
+|   2. Guard autentikasi & otorisasi role admin + koneksi PostgreSQL
+|   3. Handler GET — daftar akun admin atau daftar mahasiswa (+ ringkasan profil)
+|   4. Handler POST — buat akun baru & inisialisasi student_profiles transaksional
+|   5. Handler PUT — update profil/role/status dengan guard self & admin terakhir
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap & Helper Normalisasi Role + Advisory Lock Admin
+// Input   : Role string dari request & koneksi PDO
+// Proses  : Memuat auth/csrf/database dan mendefinisikan helper admin_normalize_role, admin_guard_lock, admin_active_count
+// Output  : Fungsi helper siap dipakai seluruh handler HTTP
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
@@ -40,7 +64,12 @@ function admin_active_count(PDO $pdo) {
         ->fetchColumn();
 }
 
-// Wajib login sebagai admin
+// ------------------------------------------------------------------------
+// [TAHAP 2] Guard Autentikasi & Otorisasi Role Admin + Koneksi PostgreSQL
+// Input   : Sesi user login dan HTTP method
+// Proses  : Memastikan user login ber-role 'admin' dan membuka koneksi PDO
+// Output  : $user, $method, $pdo siap dipakai atau HTTP 401/403/503 JSON
+// ------------------------------------------------------------------------
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -65,7 +94,12 @@ try {
         exit;
     }
 
-    // GET: List users (dengan optional filter role)
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler GET — Daftar Akun Admin atau Daftar Mahasiswa
+    // Input   : Query parameter ?role=admin|user (default 'user')
+    // Proses  : Jika role=admin, kembalikan daftar admin + current_user_id; selain itu kembalikan daftar mahasiswa dengan agregasi skill & evidence
+    // Output  : JSON daftar akun sesuai kategori
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $roleFilter = $_GET['role'] ?? 'user';
         $roleFilter = admin_normalize_role($roleFilter) ?? 'user';
@@ -148,7 +182,12 @@ try {
         exit;
     }
 
-    // POST: Buat akun pengguna baru dan siapkan profil mahasiswa bila role = 'user'
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Handler POST — Buat Akun Baru & Inisialisasi Profil Mahasiswa
+    // Input   : Header CSRF & payload JSON (name, email, password 8-72, role)
+    // Proses  : Validasi CSRF, input, panjang password, duplikat email, lalu INSERT users (+ student_profiles bila role='user') dalam transaksi PDO
+    // Output  : JSON { success, id, message } atau HTTP 400/403/409
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -240,7 +279,12 @@ try {
         exit;
     }
 
-    // PUT: Update user (termasuk ubah role)
+    // ------------------------------------------------------------------------
+    // [TAHAP 5] Handler PUT — Update Profil/Role/Status & Guard Admin Terakhir
+    // Input   : Header CSRF & payload JSON (id, name?, email?, role?, is_active?)
+    // Proses  : Validasi field & duplikat email, kunci transaksi (pg_advisory_xact_lock + FOR UPDATE), cegah self-demote/deactivate & penghapusan admin terakhir, lalu UPDATE dinamis
+    // Output  : JSON { success, message } atau HTTP 400/403/404/405/409/500
+    // ------------------------------------------------------------------------
     if ($method === 'PUT') {
         if (!csrf_verify()) {
             http_response_code(403);

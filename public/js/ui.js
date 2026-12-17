@@ -1,25 +1,34 @@
-// @frontend-doc
-// =============================================================================
-// ui.js — helper DOM & UI bersama seluruh halaman
-// =============================================================================
-// Deskripsi : Menyediakan pembuat elemen (createElement/textContent, aman dari XSS),
-//             modal dengan focus trap, toast, navbar dinamis, toggle Drawer/Sidebar,
-//             toggle password, serta formatter tanggal. Di-expose global sebagai `window.UI`.
-// Role      : semua (dipakai halaman publik, mahasiswa, HR, admin)
-// Dipanggil  : di-include dari includes/layouts/ (layout utama & sidebar) di hampir semua halaman
-// Bergantung : public/css/ (kelas .navbar, .modal, .toast, .sidebar-*), window.APP_BASE_URL (opsional)
-// Catatan   : 1) Semua render WAJIB lewat helper `el` + textContent; `innerHTML` hanya untuk
-//                markup statis tepercaya, jangan dari data API/pengguna.
-//             2) `renderNavbar()` hanya jalan jika <body data-nav="..."> ada dan header.navbar
-//                belum di-render server. 3) Listener global dipasang sekali pada DOMContentLoaded.
-// =============================================================================
-
-// ui.js - helper DOM bersama. Semua render memakai createElement/textContent
+/*
+|==========================================================================
+| FITUR        : Helper DOM Aman Anti-XSS, Modal, Toast, & Interaksi UI Global
+| ROLE         : Shared: Mahasiswa/HR/Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/ui.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : includes/layouts/scripts.php, public/index.php,
+|                public/login.php, public/register.php, forgot/reset-password,
+|                serta seluruh halaman JS (public/js/pages/*.js)
+| MEMANGGIL    : window.APP_BASE_URL, DOM native (createElement/createElementNS)
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konfigurasi dasar (getBaseUrl, NAV_ITEMS, konstanta namespace SVG)
+|   2. Helper DOM aman: el(), clear(), safeUrl()
+|   3. Komponen notifikasi toast() & dialog modal() dengan focus trap + submit
+|   4. Fallback renderNavbar() sisi klien bila header PHP tidak dirender
+|   5. Listener global DOMContentLoaded (hamburger mobile, drawer, toggle sandi, Esc)
+|   6. Formatter tanggal/waktu (formatDate, formatDateTime) & export window.UI
+|==========================================================================
+*/
 
 const UI = (() => {
-  // ==== Konfigurasi Dasar ====
-  // Ambil base URL aplikasi dari window.APP_BASE_URL (diset server). Return string tanpa
-  // trailing slash; "/" dan undefined dipetakan ke "" (root relatif).
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Konfigurasi Dasar, Daftar Menu Navbar, & Konstanta SVG
+  // Input   : window.APP_BASE_URL
+  // Proses  : Menyiapkan normalisasi base URL, daftar NAV_ITEMS mahasiswa,
+  //           serta namespace/set tag SVG untuk pembuatan elemen aman
+  // Output  : Helper getBaseUrl dan konstanta internal modul UI
+  // ------------------------------------------------------------------------
   const getBaseUrl = () => {
     return (typeof window !== "undefined" && window.APP_BASE_URL !== undefined)
       ? (window.APP_BASE_URL === "/" ? "" : window.APP_BASE_URL.replace(/\/+$/, ""))
@@ -41,12 +50,14 @@ const UI = (() => {
   const SVG_NS = "http://www.w3.org/2000/svg";
   const SVG_TAGS = new Set(["svg", "path", "circle", "rect", "line", "polyline", "polygon", "g", "defs", "linearGradient", "stop"]);
 
-  // ==== Helper DOM ====
-  // el(tag, props, children) -> elemen DOM.
-  // props: class, text, onClick (listener click), innerHTML (HANYA markup statis tepercaya),
-  //        lainnya jadi setAttribute. children: Node/teks tunggal atau array (null diabaikan).
-  // Return: node hasil (SVG memakai namespace SVG).
-  // Contoh: el("span", { class: "tag" }, ["PHP"]) -> <span class="tag">PHP</span>
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Helper Manipulasi DOM Aman & Validasi URL
+  // Input   : tag, props, children, node, url
+  // Proses  : Membuat elemen HTML/SVG via el() (textContent anti-XSS),
+  //           mengosongkan node lewat clear(), dan memvalidasi skema http/https
+  //           di safeUrl()
+  // Output  : Node DOM aman / string URL tervalidasi atau null
+  // ------------------------------------------------------------------------
   function el(tag, props = {}, children = []) {
     const isSvg = SVG_TAGS.has(tag);
     const node = isSvg ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
@@ -86,9 +97,14 @@ const UI = (() => {
     }
   }
 
-  // ==== Notifikasi ====
-  // toast(message, type) -> tampilkan notifikasi melayang yang hilang otomatis (2,6 detik).
-  // type: "info" | "success" | "error" | dst (menentukan kelas CSS toast-<type>). Tanpa return.
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Komponen Notifikasi Toast & Dialog Modal Ber-Focus-Trap
+  // Input   : Pesan toast/type atau konfigurasi modal ({id, title, body, onSubmit, ...})
+  // Proses  : Merender toast auto-hilang 2.6 detik, serta modal dialog lengkap
+  //           dengan focus trap Tab/Shift+Tab, penutup Esc/overlay, lock scroll,
+  //           dan penanganan async onSubmit dengan status tombol Processing...
+  // Output  : Elemen toast di body atau fungsi close() dari modal()
+  // ------------------------------------------------------------------------
   function toast(message, type = "info") {
     const box = el("div", { class: `toast toast-${type}`, role: "status", text: message });
     document.body.append(box);
@@ -232,9 +248,12 @@ const UI = (() => {
     return close;
   }
 
-  // ==== Navbar Dinamis (fallback JS) ====
-  // renderNavbar() -> render navbar dari NAV_ITEMS bila server tidak merendernya. Tanpa return.
-  // Hanya berjalan saat <body> punya data-nav (lihat DOMContentLoaded). Item aktif ambil dari data-nav.
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Fallback Render Navbar Dinamis Sisi Klien
+  // Input   : document.body.dataset.nav & NAV_ITEMS
+  // Proses  : Menyisipkan <header class="navbar"> hanya bila belum dirender PHP
+  // Output  : Elemen navbar mahasiswa disisipkan di awal document.body
+  // ------------------------------------------------------------------------
   function renderNavbar() {
     // Cegah render ulang jika navbar sudah di-render oleh server (PHP)
     if (document.querySelector("header.navbar")) return;
@@ -299,9 +318,13 @@ const UI = (() => {
     document.body.prepend(bar);
   }
 
-  // ==== Inisialisasi Global (sekali saat DOM siap) ====
-  // Pasang navbar dinamis bila perlu, lalu listener global (event delegation) untuk
-  // hamburger navbar, drawer sidebar HR/admin, dan toggle password.
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Inisialisasi Event Delegation Global (DOMContentLoaded)
+  // Input   : Event klik & keydown Escape pada dokumen
+  // Proses  : Mengelola toggle hamburger navbar mobile, klik di luar navbar,
+  //           drawer sidebar HR/Admin, serta toggle visibilitas password global
+  // Output  : Perubahan kelas .is-open & atribut ARIA di seluruh halaman
+  // ------------------------------------------------------------------------
   document.addEventListener("DOMContentLoaded", () => {
     if (document.body.dataset.nav !== undefined) renderNavbar();
 
@@ -387,8 +410,13 @@ const UI = (() => {
     });
   });
 
-  // ==== Formatter Tanggal ====
-  // formatDate(iso) -> "12 Jan 2026" (locale en-GB), atau "" bila tanggal tidak valid.
+  // ------------------------------------------------------------------------
+  // [TAHAP 6] Formatter Tanggal/Waktu & Export Global window.UI
+  // Input   : String tanggal ISO/PostgreSQL
+  // Proses  : Memformat tanggal ke locale en-GB (formatDate) atau tanggal+jam
+  //           id-ID 24 jam (formatDateTime), lalu mengekspos objek UI ke window
+  // Output  : String tanggal terformat & singleton window.UI
+  // ------------------------------------------------------------------------
   function formatDate(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";

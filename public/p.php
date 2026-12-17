@@ -1,22 +1,34 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// p.php — Halaman portofolio publik mahasiswa (FR-PUB-01)
-// =============================================================================
-// Deskripsi : Menampilkan profil, daftar skill, dan evidence seorang mahasiswa
-//             secara publik lewat URL bertoken. Diakses tanpa login oleh HR,
-//             perekrut, atau siapa pun yang memegang link portofolio.
-// Role      : public
-// Dipanggil  : Diakses langsung via URL p.php?token=<public_token>
-// Bergantung : includes/config/app.php, includes/config/r2.php,
-//              includes/config/database.php, includes/layouts/head.php,
-//              public/css/style.css (via asset())
-// Catatan   : Hanya menampilkan profil dengan is_public = TRUE. Query ke tabel
-//             student_profiles, users, careers, user_skills, skills, evidence,
-//             evidence_skills. CSS inline khusus halaman ini ada di blok <style>.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Portofolio Publik Mahasiswa Berbasis Token UUID
+| ROLE         : Shared: Mahasiswa/HR/Admin (Public Endpoint)
+| LAYER        : Public Endpoint
+| FILE         : public/p.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Tautan publik yang dibagikan mahasiswa / dibuka HR
+|                (/p.php?token=<public_token>)
+| MEMANGGIL    : includes/config/app.php, includes/config/r2.php,
+|                includes/config/database.php, includes/layouts/head.php
+| TABEL DB     : student_profiles (SELECT), users (SELECT), careers (SELECT),
+|                user_skills (SELECT), skills (SELECT), evidence (SELECT),
+|                evidence_skills (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap konfigurasi, validasi parameter ?token, & koneksi PDO
+|   2. Query profil publik mahasiswa berdasarkan public_token (guard 404 jika privat)
+|   3. Query daftar skill terkonfirmasi & seluruh evidence milik mahasiswa
+|   4. Render halaman HTML portofolio publik (header, target, skill, evidence, footer)
+|==========================================================================
+*/
 
-// ==== Dependensi Bootstrap ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Konfigurasi, Validasi ?token, & Koneksi Database
+// Input   : $_GET['token']
+// Proses  : Memuat dependensi, menolak token kosong (HTTP 400), dan membuka
+//           koneksi PostgreSQL (HTTP 503 bila gagal)
+// Output  : String $token dan instance PDO $pdo siap query
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/config/app.php';
 require_once __DIR__ . '/../includes/config/r2.php';
 require_once __DIR__ . '/../includes/config/database.php';
@@ -25,11 +37,8 @@ require_once __DIR__ . '/../includes/layouts/head.php';
 $page_title = 'Student Portfolio';
 $page_css = [];
 
-// ==== Validasi Parameter Token ====
-// Ambil token UUID portofolio publik dari query string (?token=)
 $token = $_GET['token'] ?? '';
 
-// Token kosong -> balas 400 dengan halaman error inline sederhana
 if (!$token) {
     http_response_code(400);
     echo "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Invalid Link</title></head><body>";
@@ -55,8 +64,13 @@ if (!$pdo) {
     exit;
 }
 
-// ==== Query Profil Mahasiswa ====
-// Cari profil mahasiswa berdasarkan public_token, join ke users dan target career
+// ------------------------------------------------------------------------
+// [TAHAP 2] Query Profil Publik Mahasiswa & Guard 404 (Privat / Tidak Ada)
+// Input   : $token
+// Proses  : Mencari profil berdasarkan public_token (join users & careers);
+//           jika tidak ditemukan atau is_public = false, merender halaman 404
+// Output  : Variabel profil mahasiswa ($user_id, $student_name, $target_career, ...)
+// ------------------------------------------------------------------------
 $stmt = $pdo->prepare('
     SELECT
         sp.user_id,
@@ -111,8 +125,13 @@ $student_avatar = $profile['avatar_url'] ?? '';
 $target_career = $profile['target_career_name'] ?? 'No Target Set';
 $target_career_desc = $profile['target_career_desc'] ?? '';
 
-// ==== Query Skills Mahasiswa ====
-// Ambil skill berstatus confirmed, hitung jumlah evidence per skill, urut terkuat
+// ------------------------------------------------------------------------
+// [TAHAP 3] Query Daftar Skill Terkonfirmasi & Evidence Mahasiswa
+// Input   : $user_id
+// Proses  : Mengambil daftar skill confirmed beserta jumlah evidence terkait
+//           serta seluruh baris evidence milik mahasiswa urut terbaru
+// Output  : Array $skills dan $evidence siap dirender
+// ------------------------------------------------------------------------
 $stmt = $pdo->prepare('
     SELECT
         us.skill_id,
@@ -148,7 +167,7 @@ $stmt->execute([':user_id' => $user_id]);
 $evidence = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 ?>
-<!-- ==== Dokumen HTML Portofolio ==== -->
+<!-- [TAHAP 4] Render Dokumen HTML Portofolio Publik (Header, Skills, Evidence, Footer) -->
 <!DOCTYPE html>
 <html lang="en">
 <head>

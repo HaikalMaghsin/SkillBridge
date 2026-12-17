@@ -1,31 +1,36 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// candidates.php — Pipeline & kualifikasi kandidat (grid + modal keputusan HR)
-// =============================================================================
-// Deskripsi : Menampilkan daftar mahasiswa yang menyatakan minat pada lowongan
-//             perusahaan HR, dengan pencarian, filter status, kartu kandidat,
-//             serta modal detail berisi skill match, bukti portofolio, catatan
-//             internal, dan aksi keputusan seleksi.
-// Role      : hr
-// Dipanggil  : direct route public/hr/candidates.php
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
-//              includes/layouts/hr_sidebar.php, includes/layouts/hr_header.php,
-//              includes/layouts/hr_footer.php, public/js/pages/hr-candidates.js
-// Catatan   : Wajib check_auth('hr'). Semua data kandidat diisi hr-candidates.js
-//             (grid + modal). Tier 1-3 dihitung dari persentase skill wajib
-//             lowongan yang terpenuhi. Elemen dinamis: #candidates-grid,
-//             #candidate-detail-modal, #hr-decision-form-panel.
-// =============================================================================
-// ==== Bootstrap & Proteksi Halaman ====
+/*
+|==========================================================================
+| FITUR        : Halaman Pipeline Kandidat, Tier Otomatis, & Modal Keputusan HR
+| ROLE         : HR
+| LAYER        : Page Shell
+| FILE         : public/hr/candidates.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /hr/candidates.php (?status= / ?vacancy_id=)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                hr_sidebar.php, hr_header.php, hr_footer.php,
+|                public/js/pages/hr-candidates.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via hr-candidates.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role HR (check_auth), & metadata layout
+|   2. Render head, sidebar, & header konsol HR
+|   3. Render toolbar filter/search, grid kartu kandidat, info Tier, & modal keputusan
+|   4. Render footer konsol HR & pemuatan skrip hr-candidates.js
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role HR, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('hr')
+// Proses  : Memproteksi halaman khusus HR dan menetapkan variabel layout &
+//           $page_script = 'hr-candidates.js'
+// Output  : Variabel konfigurasi siap dipakai layout HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
-// ==== Konfigurasi Layout & Script ====
-// Variabel dikonsumsi oleh head.php / sidebar / header / footer.
-// page_script memuat public/js/pages/hr-candidates.js di akhir body.
 $page_title = 'Pipeline Kandidat · SkillBridge';
 $role = 'hr';
 $path_prefix = '../';
@@ -34,11 +39,17 @@ $body_class = 'rec-body';
 $body_attrs = 'data-rec-page="candidates"';
 $page_script = 'hr-candidates.js';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Konsol HR
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan hr_sidebar.php
+// Output  : Struktur HTML awal + navigasi samping HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
+    <!-- [TAHAP 3] Area Kerja Utama: Toolbar Filter, Grid Kandidat, Info Tier, & Modal Keputusan -->
     <div class="rec-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/hr_header.php'; ?>
 
@@ -223,4 +234,5 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
         </div>
       </div>
 
+<!-- [TAHAP 4] Render Footer Konsol HR & Pemuatan Skrip hr-candidates.js -->
 <?php require_once __DIR__ . '/../../includes/layouts/hr_footer.php'; ?>

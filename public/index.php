@@ -1,31 +1,51 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// index.php — Landing page publik SkillBridge (halaman depan/beranda).
-// =============================================================================
-// Deskripsi : Halaman utama publik berisi hero + pencarian, penjelasan alur kerja,
-//             learning path unggulan, kategori skill, benefit, dan kartu insight.
-//             Semua tautan CTA mengarah ke area mahasiswa (belum ada login guard).
-// Role      : public
-// Dipanggil  : entry point web (URL root), dimuat langsung oleh web server/router.
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php, public_header.php,
-//              public_footer.php; CSS landing (body_class "landing");
-//              JS public/js/ui.js dan public/js/landing.js.
-// Catatan   : Meng-include header/footer layout, bukan markup <html> mandiri.
-//             Endpoint JS: landing.js untuk hero search & tautan artikel insight.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Landing Publik SkillBridge (Beranda)
+| ROLE         : Shared: Mahasiswa/HR/Admin (Publik)
+| LAYER        : Page Shell
+| FILE         : public/index.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Entry point web root (URL /)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/public_header.php,
+|                includes/layouts/public_footer.php,
+|                public/js/ui.js, public/js/landing.js
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap autentikasi & konfigurasi metadata halaman publik
+|   2. Render layout head & header publik (head.php, public_header.php)
+|   3. Render konten utama landing page (Hero, How It Works, Paths, Categories,
+|      Growing Together, Possibilities, Invitations, Insights)
+|   4. Render footer publik & pemuatan bundle skrip (ui.js, landing.js)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Autentikasi & Konfigurasi Metadata Halaman
+// Input   : Tidak ada (akses publik langsung)
+// Proses  : Memuat auth.php lalu menetapkan variabel $page_title, $role,
+//           $path_prefix, $body_class, dan $nav_active untuk layout
+// Output  : Variabel konfigurasi siap dikonsumsi head.php & public_header.php
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/auth/auth.php';
 
-// ==== Konfigurasi halaman (dibaca oleh head.php & public_header.php) ====
 $page_title = 'SkillBridge · Discover Your Skills. Build Your Future.';
 $role = 'public';
 $path_prefix = '';
 $body_class = 'landing';
 $nav_active = 'home';
 
-// ==== Render <head> + pembuka <body> (include layout) ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Header Publik
+// Input   : Variabel metadata halaman dari Tahap 1
+// Proses  : Meng-include head.php (<head> + pembuka <body>) dan public_header.php
+// Output  : Struktur HTML awal + navigasi publik tercetak
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
+    <!-- [TAHAP 3] Render Konten Utama Landing Page (Hero s.d. Insights) -->
     <!-- Tautan lewati navigasi untuk aksesibilitas keyboard -->
     <a class="lp-skip-link" href="#main">Skip to content</a>
 
@@ -806,9 +826,9 @@ require_once __DIR__ . '/../includes/layouts/head.php';
       </section>
     </main>
 
+    <!-- [TAHAP 4] Render Footer Publik & Pemuatan Bundle Skrip -->
     <?php require_once __DIR__ . '/../includes/layouts/public_footer.php'; ?>
 
-    <!-- ==== Script halaman: UI helper umum + logika landing ==== -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
     <script src="<?= e(asset('js/landing.js')) ?>"></script>
   </body>

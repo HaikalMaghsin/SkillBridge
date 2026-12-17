@@ -1,13 +1,38 @@
 <?php
-// public/api/gap.php
-// GET: Ambil skill gap mahasiswa (skills you have vs what to explore)
-// Support mode: standar career OR spesifik vacancy
+/*
+|==========================================================================
+| FITUR        : API Analisis Skill Gap Mahasiswa (Mode Karier & Lowongan)
+| ROLE         : Mahasiswa
+| LAYER        : Backend API
+| FILE         : public/api/gap.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getSkillGap), public/js/pages/gap.js,
+|                dashboard.js, skills.js, evidence.js
+| MEMANGGIL    : includes/auth/auth.php, includes/config/database.php
+| TABEL DB     : job_vacancies (SELECT), companies (SELECT), careers (SELECT),
+|                student_profiles (SELECT), v_skill_gap (VIEW SELECT),
+|                skills (SELECT), evidence_skills (SELECT), evidence (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard otorisasi mahasiswa, parsing ?vacancy_id, & koneksi PDO
+|   2. Resolusi benchmark karier (mode lowongan spesifik vs target karier profil)
+|   3. Query skill yang dimiliki (has_skill=TRUE + agregasi bukti) & skill gap (FALSE)
+|   4. Transformasi triangulasi Strong/Growing & output JSON analisis skill gap
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi Mahasiswa, & Koneksi Database
+// Input   : Sesi aktif & $_GET['vacancy_id'] (opsional)
+// Proses  : Memastikan user login sebagai mahasiswa (401/403), membaca
+//           parameter vacancy_id, dan membuka koneksi PostgreSQL (503)
+// Output  : Variabel $user_id, $vacancy_id, dan $pdo siap dipakai
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -17,7 +42,6 @@ if (!is_logged_in()) {
 $user = current_user();
 $user_id = $user['id'];
 
-// Hanya mahasiswa yang boleh akses endpoint ini
 if ($user['role'] !== 'mahasiswa') {
     http_response_code(403);
     echo json_encode(['error' => 'Forbidden']);
@@ -35,7 +59,13 @@ try {
         exit;
     }
 
-    // Pilih sumber benchmark: lowongan spesifik (?vacancy_id=) atau target karier di profil mahasiswa
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Resolusi Benchmark Karier (Mode Lowongan vs Standar Profil)
+    // Input   : $vacancy_id atau $user_id pada student_profiles
+    // Proses  : Jika ?vacancy_id diberikan, memuat info lowongan aktif + career;
+    //           jika tidak, mengambil target_career_id dari student_profiles
+    // Output  : Array $career dan $contextInfo (atau JSON kosong jika belum ada target)
+    // ------------------------------------------------------------------------
     if ($vacancy_id) {
         // Mode: Spesifik perusahaan (dari vacancy)
         $stmt = $pdo->prepare('
@@ -108,7 +138,13 @@ try {
         $contextInfo = ['mode' => 'standard'];
     }
 
-    // Ambil skill requirements untuk career ini
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Query View v_skill_gap (Skill Dimiliki vs Skill Gap)
+    // Input   : $user_id & $career['id']
+    // Proses  : Mengambil baris has_skill=TRUE beserta agregasi evidence_count,
+    //           distinct_source_count, dan practical_count; serta baris has_skill=FALSE
+    // Output  : Array mentah $have dan $explore
+    // ------------------------------------------------------------------------
     $career_id = $career['id'];
 
     // Ambil daftar skill yang sudah dimiliki (confirmed) beserta hitungan bukti dari view v_skill_gap
@@ -145,7 +181,13 @@ try {
     $stmt->execute([':user_id' => $user_id]);
     $explore = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // Transform
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Transformasi Triangulasi Strong/Growing & Output JSON
+    // Input   : Array $have, $explore, $career, $contextInfo
+    // Proses  : Menghitung label Strong/Growing untuk setiap skill dimiliki
+    //           dan memformat struktur akhir JSON
+    // Output  : JSON { "career": ..., "have": [...], "explore": [...], "context": ... }
+    // ------------------------------------------------------------------------
     $have = array_map(function($row) {
         $count = (int)$row['evidence_count'];
         $distinctSources = (int)$row['distinct_source_count'];

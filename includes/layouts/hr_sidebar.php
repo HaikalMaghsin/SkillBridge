@@ -1,23 +1,34 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// hr_sidebar.php — Sidebar navigasi konsol HR / Recruiter (desktop & mobile drawer)
-// =============================================================================
-// Deskripsi : Markup sidebar kiri untuk halaman konsol HR: brand, menu accordion
-//             (profil, tim, monitoring, rekrutmen), blok konteks perusahaan, dan
-//             tombol logout. Di mobile tampil sebagai drawer dengan backdrop.
-// Role      : hr
-// Dipanggil  : include layout hr (halaman di hr/ yang memuat sidebar ini)
-// Bergantung : config/app.php (base_url, e) | CSS rec-sidebar* | JS toggle drawer (data-close-sidebar)
-// Catatan   : Variabel $rec_page menentukan grup accordion yang terbuka & item aktif.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Sidebar Navigasi Konsol HR / Recruiter (Desktop & Drawer Mobile)
+| ROLE         : HR
+| LAYER        : Layout
+| FILE         : includes/layouts/hr_sidebar.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Seluruh halaman konsol HR (public/hr/*.php)
+| MEMANGGIL    : includes/config/app.php (base_url, e)
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap app.php & resolusi penanda halaman aktif ($rec_page)
+|   2. Render backdrop drawer & <aside class="rec-sidebar"> (3 grup accordion
+|      navigasi HR, blok konteks perusahaan, dan tautan logout)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Konfigurasi & Resolusi Penanda Halaman Aktif
+// Input   : Variabel opsional $rec_page (default 'profile')
+// Proses  : Memuat app.php lalu menetapkan $rec_page untuk membuka grup
+//           accordion & menandai menu aktif
+// Output  : Variabel $rec_page siap dipakai template sidebar
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../config/app.php';
 
-// ==== Resolusi Halaman Aktif ====
-// Penanda halaman aktif agar grup accordion sidebar otomatis terbuka
 $rec_page = $rec_page ?? 'profile';
 ?>
-<!-- Backdrop Mobile Drawer -->
+<!-- [TAHAP 2] Render Backdrop Mobile & Sidebar Navigasi HR (3 Grup Accordion + Logout) -->
 <div class="sidebar-backdrop" data-close-sidebar></div>
 
 <!-- ===== SIDEBAR HR ===== -->

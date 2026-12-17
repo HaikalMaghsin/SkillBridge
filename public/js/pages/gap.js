@@ -1,26 +1,33 @@
-// @frontend-doc
-// =============================================================================
-// gap.js — Halaman Skill Gap (mode adaptif: karier umum atau lowongan tertentu)
-// =============================================================================
-// Deskripsi : Merender skill yang sudah dimiliki, skill yang perlu dieksplorasi,
-//             statistik ringkas, dan saran langkah berikutnya. Mendukung mode
-//             lowongan spesifik melalui parameter URL ?vacancy_id=.
-// Role      : mahasiswa
-// Dipanggil  : public/mahasiswa/gap.php
-// Bergantung : window.UI (el), window.API (getEvidence), public/api/gap.php,
-//              public/api/evidence.php, CSS .skill-row/.stat-tile/.badge-*
-// Catatan   : Butuh window.APP_BASE_URL untuk URL API absolut; struktur respons
-//             gap: { career, have[], explore[], context? }.
-// =============================================================================
-
-// gap.js - Skill Gap page dengan Mode Adaptif per Perusahaan
-
-// ==== Inisialisasi & Ikon Kategori ====
+/*
+|==========================================================================
+| FITUR        : Render Dinamis Analisis Skill Gap (Mode Karier & Lowongan)
+| ROLE         : Mahasiswa
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/gap.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/mahasiswa/gap.php
+| MEMANGGIL    : public/js/ui.js (UI.el), public/js/api.js (API.getEvidence),
+|                /api/gap.php (?vacancy_id= opsional)
+| TABEL DB     : Tidak langsung ke DB (via REST API PHP)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konstanta ikon kategori SVG & helper categoryIconSvg()
+|   2. Parsing ?vacancy_id, fetch /api/gap.php, & guard jika target karier kosong
+|   3. Render banner konteks lowongan, info target karier, & 3 stat tile
+|   4. Render daftar skill dimiliki (#have-list), gap (#explore-list), & next step
+|   5. Helper rekomendasi proyek latihan & render baris skill
+|==========================================================================
+*/
 
 (async () => {
   const { el } = UI;
 
-  // Ikon per kategori
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Konstanta Ikon Kategori SVG & Helper categoryIconSvg()
+  // Input   : Nama kategori skill
+  // Proses  : Memetakan kategori ke path SVG geometris dengan fallback default
+  // Output  : Markup <svg> string
+  // ------------------------------------------------------------------------
   const CATEGORY_ICONS = {
     Programming: `<path d="M8 6 3 12l5 6M16 6l5 6-5 6"/>`,
     Database: `<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.66 3.58 3 8 3s8-1.34 8-3V6M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/>`,
@@ -39,9 +46,13 @@
     return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
   }
 
-  // ==== Parse Parameter URL & Fetch Data Gap ====
-
-  // Check for vacancy_id in URL
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Parsing ?vacancy_id, Fetch /api/gap.php, & Guard Target Kosong
+  // Input   : window.location.search (?vacancy_id)
+  // Proses  : Mengambil data skill gap sesuai mode; jika belum ada target
+  //           karier, menampilkan pesan ajakan menuju career.php
+  // Output  : Objek JSON gap { career, have, explore, context }
+  // ------------------------------------------------------------------------
   const urlParams = new URLSearchParams(window.location.search);
   const vacancyId = urlParams.get('vacancy_id');
 
@@ -59,9 +70,13 @@
     return;
   }
 
-  // ==== Context Info Mode Lowongan ====
-
-  // Tampilkan context info jika mode vacancy
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Render Banner Mode Lowongan, Header Target, & 3 Stat Tile
+  // Input   : gap.context, gap.career, gap.have, gap.explore, API.getEvidence()
+  // Proses  : Merender kotak konteks lowongan (bila mode vacancy), judul &
+  //           deskripsi karier, serta 3 kartu statistik ringkas
+  // Output  : #target-info dan #stat-tiles terisi di DOM
+  // ------------------------------------------------------------------------
   const targetInfoEl = document.getElementById("target-info");
   if (gap.context && gap.context.mode === 'vacancy') {
     targetInfoEl.append(
@@ -124,9 +139,13 @@
     ])
   );
 
-  // ==== Daftar Skill Dimiliki ====
-
-  // Skills you have
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Render Daftar Skill Dimiliki, Skill Gap, & Kotak Langkah Berikutnya
+  // Input   : gap.have, gap.explore
+  // Proses  : Merender daftar skill dimiliki di #have-list, daftar gap lengkap
+  //           dengan ide proyek di #explore-list, dan CTA menuju Evidence di #next-step-box
+  // Output  : Ketiga kontainer daftar & saran terisi di DOM
+  // ------------------------------------------------------------------------
   const haveEl = document.getElementById("have-list");
   if (gap.have.length === 0) {
     haveEl.append(el("p", { style: "color: var(--text-muted); font-size: 15px", text: "No matching skills added yet." }));
@@ -173,11 +192,13 @@
     );
   }
 
-  // ==== Helper: Rekomendasi Proyek & Render Baris ====
-
-  // Kembalikan ide proyek latihan singkat untuk menutup gap skill tertentu
-  // Param  : skillName (string) — nama skill yang belum dimiliki
-  // Return : string — deskripsi proyek latihan, atau teks generik bila tak ada mapping
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Helper Rekomendasi Proyek Latihan & Render Baris Skill
+  // Input   : skillName / objek skill, evidenceCount, type
+  // Proses  : Mengembalikan ide proyek latihan per skill dan membangun elemen
+  //           baris skill dengan/tanpa kotak rekomendasi proyek
+  // Output  : String rekomendasi & elemen DOM .skill-row
+  // ------------------------------------------------------------------------
   function getProjectRecommendation(skillName) {
     const recommendations = {
       'Laravel': 'Buat 1 project CRUD Laravel dengan autentikasi (login/register) + REST API, hosting di GitHub, lalu unggah ke Evidence.',

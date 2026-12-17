@@ -1,23 +1,31 @@
-// @frontend-doc
-// =============================================================================
-// admin.js — render dashboard Admin Console (statistik + panel aktivitas)
-// =============================================================================
-// Deskripsi : Skrip halaman dashboard admin. Mengambil statistik real-time dari
-//             API, merender kartu statistik, lalu mengisi panel aktivitas sistem
-//             dan aktivitas admin (data masih statis untuk fase mendatang).
-// Role      : admin
-// Dipanggil  : halaman dashboard admin (include layout admin)
-// Bergantung : public/js/ui.js (UI.el, UI.clear, UI.toast), window.APP_BASE_URL,
-//              meta[name="csrf-token"]
-// Catatan   : endpoint GET /api/admin/stats.php; header X-CSRF-Token wajib.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Controller Frontend Dashboard KPI Admin
+| ROLE         : Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/admin.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/admin/index.php (melalui admin_footer.php)
+| MEMANGGIL    : GET /api/admin/stats.php, public/js/ui.js (UI.el, UI.clear, UI.toast)
+| TABEL DB     : Tidak langsung ke DB (via API /api/admin/stats.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Fetch metrik real-time dari /api/admin/stats.php & render 7 kartu KPI
+|   2. Render panel aktivitas sistem (baris placeholder statis)
+|   3. Render panel aktivitas administrasi (baris placeholder statis)
+|==========================================================================
+*/
 
 // IIFE async: seluruh render dashboard dijalankan sekali saat skrip dimuat.
 (async () => {
   const { el } = UI;
 
-  // ==== Statistik Real-time ====
-  // ---- Render kartu statistik real-time dari PostgreSQL ----
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Fetch Statistik Real-Time & Render 7 Kartu KPI
+  // Input   : GET /api/admin/stats.php dengan header X-CSRF-Token
+  // Proses  : Mengambil agregasi KPI PostgreSQL, menghitung total pengguna (mahasiswa + HR), lalu merender 7 kartu ke #admin-stats-grid
+  // Output  : Kartu KPI tampil di DOM atau notifikasi UI.toast error
+  // ------------------------------------------------------------------------
   try {
     const response = await fetch(`${window.APP_BASE_URL}/api/admin/stats.php`, {
       headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '' }
@@ -93,8 +101,12 @@
     UI.toast('Gagal memuat statistik', 'error');
   }
 
-  // ==== Aktivitas Sistem ====
-  // ---- Recent Activity (untuk fase mendatang - saat ini static) ----
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Render Panel Aktivitas Sistem (Placeholder Statis)
+  // Input   : Array statis systemRows & elemen #system-activity-body
+  // Proses  : Mengosongkan kontainer dan merender baris aktivitas sistem placeholder
+  // Output  : Daftar baris aktivitas sistem di DOM
+  // ------------------------------------------------------------------------
   // Baris placeholder; nanti diganti data log aktivitas dari API.
   const systemRows = [
     { time: "Baru saja", text: "Sistem siap digunakan", cat: "Sistem" },
@@ -119,8 +131,12 @@
     }
   }
 
-  // ==== Aktivitas Admin ====
-  // ---- Admin activity (untuk fase mendatang - saat ini static) ----
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Render Panel Aktivitas Administrasi (Placeholder Statis)
+  // Input   : Array statis adminRows & elemen #admin-activity-body
+  // Proses  : Mengosongkan kontainer dan merender baris audit trail admin placeholder
+  // Output  : Daftar baris aktivitas administrasi di DOM
+  // ------------------------------------------------------------------------
   // Baris placeholder; nanti diganti data audit trail admin dari API.
   const adminRows = [
     {

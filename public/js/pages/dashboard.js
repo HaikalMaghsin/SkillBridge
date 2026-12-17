@@ -1,24 +1,34 @@
-﻿// @frontend-doc
-// =============================================================================
-// dashboard.js — Render dinamis dashboard mahasiswa dan notifikasi pipeline HR
-// =============================================================================
-// Deskripsi : Mengisi kartu ringkasan dashboard mahasiswa (target karier, skill,
-//             skill gap, evidence) dan menampilkan status seleksi dari HR mitra
-//             beserta form respons mahasiswa (konfirmasi/reschedule).
-// Role      : mahasiswa
-// Dipanggil  : halaman dashboard mahasiswa (include layout mahasiswa)
-// Bergantung : public/js/ui.js (UI.el, UI.toast, UI.formatDate), API client (API.*),
-//             endpoint /api/pipeline-status.php, meta[name="csrf-token"], window.APP_BASE_URL
-// Catatan   : Data diambil paralel via Promise.all; panel pipeline disembunyikan
-//             bila kosong; respons pipeline mengirim token CSRF.
-// =============================================================================
+﻿/*
+|==========================================================================
+| FITUR        : Render Dinamis Dashboard Mahasiswa & Komunikasi Pipeline HR
+| ROLE         : Mahasiswa
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/dashboard.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/mahasiswa/dashboard.php
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.toast, UI.formatDate),
+|                public/js/api.js (API.*), /api/pipeline-status.php
+| TABEL DB     : Tidak langsung ke DB (via REST API PHP)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Pengambilan paralel seluruh data dashboard (Promise.all) & refresh pipeline
+|   2. Render 4 kartu ringkasan (Target Career, Skills Summary, Skill Gap, Evidence)
+|   3. Pengambilan & render panel notifikasi status pipeline HR (5 status)
+|   4. Area respons dua arah mahasiswa (konfirmasi hadir/offering & reschedule)
+|   5. Helper pengiriman respons pipeline, format waktu relatif, & item evidence
+|==========================================================================
+*/
 
-// IIFE utama: ambil data dashboard lalu render semua kartu
 (async () => {
   const { el } = UI;
 
-  // ============ Ambil Data Dashboard ============
-  // Fetch semua data secara paralel
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Pengambilan Paralel Data Dashboard & Inisialisasi Pipeline HR
+  // Input   : Endpoint careers, skill catalog, gap, evidence, my-skills, target, pipeline
+  // Proses  : Mengambil 7 sumber data secara paralel dengan Promise.all lalu
+  //           menentukan target karier aktif dan memanggil refreshPipelines()
+  // Output  : Variabel data siap render untuk seluruh kartu dashboard
+  // ------------------------------------------------------------------------
   const [careers, catalog, gap, evidence, mine, targetId, pipelines] = await Promise.all([
     API.getCareers(),
     API.getSkillCatalog(),
@@ -31,10 +41,16 @@
 
   const target = careers.find((c) => c.id === targetId) || careers[0];
 
-  // ============ HR Pipeline Notifications ============
   await refreshPipelines();
 
-  // ============ Card: Target Career ============
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Render 4 Kartu Ringkasan (Target, Skills, Skill Gap, Evidence)
+  // Input   : target, mine, catalog, gap, evidence
+  // Proses  : Menghitung agregasi level skill (Strong/Growing/Exploring),
+  //           menyusun ringkasan gap dan 3 evidence terbaru, lalu menempelkan
+  //           node DOM ke #card-target, #card-skills, #card-explore, #card-evidence
+  // Output  : 4 kartu ringkasan dashboard terisi di DOM
+  // ------------------------------------------------------------------------
   const cardTargetEl = document.getElementById("card-target");
   if (target) {
     cardTargetEl.append(
@@ -121,10 +137,14 @@
     evCardEl.append(listEl);
   }
 
-  // ============ Helper Functions ============
-
-  // Muat ulang status lamaran/seleksi HR dan sembunyikan panel bila belum ada
-  // Parameter: - ; Return: Promise<void>
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Pengambilan & Render Panel Notifikasi Pipeline HR
+  // Input   : Respons JSON dari /api/pipeline-status.php
+  // Proses  : Memuat ulang daftar pipeline dan merender kartu detail sesuai
+  //           status (New, Shortlisted, Interview, Accepted, Rejected) ke
+  //           #pipeline-notifications (atau menyembunyikan panel bila kosong)
+  // Output  : Daftar kartu status seleksi HR tercetak di DOM
+  // ------------------------------------------------------------------------
   async function refreshPipelines() {
     try {
       const pipelines = await (API.getPipelineStatus ? API.getPipelineStatus() : fetchPipelineStatus());
@@ -407,9 +427,13 @@
     container.append(section);
   }
 
-  // Render tombol/form respons dua arah mahasiswa (konfirmasi hadir, reschedule, atau terima tawaran)
-  // Parameter: pipeline — data pipeline ; type — 'interview' | 'accepted'
-  // Return: HTMLElement wrapper berisi kontrol respons
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Area Respons Dua Arah Mahasiswa (Konfirmasi & Reschedule)
+  // Input   : objek pipeline & string type ('interview'|'accepted')
+  // Proses  : Menampilkan status respons yang sudah dikirim atau tombol aksi
+  //           konfirmasi hadir/terima tawaran + form balasan/reschedule ke HR
+  // Output  : Elemen wrapper kontrol respons interaktif
+  // ------------------------------------------------------------------------
   function renderStudentResponseArea(pipeline, type) {
     const wrapper = el("div", { style: "margin-top: 6px; border-top: 1px dashed #e2e8f0; padding-top: 12px" });
     const currentResp = pipeline.candidate_response || 'pending';
@@ -561,9 +585,13 @@
     return wrapper;
   }
 
-  // Kirim respons mahasiswa ke API pipeline-status.php beserta token CSRF
-  // Parameter: pipelineId — id pipeline ; response — aksi respons ; replyNote — catatan (opsional)
-  // Return: Promise<Object> respons JSON dari server
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Helper Pengiriman Respons Pipeline, Waktu Relatif, & Item Evidence
+  // Input   : pipelineId/response/replyNote, string tanggal ISO, atau objek evidence
+  // Proses  : Mengirim POST ber-CSRF ke api/pipeline-status.php, memformat
+  //           selisih waktu relatif berbahasa Indonesia, dan merender baris evidence
+  // Output  : Promise respons JSON / string waktu relatif / elemen DOM item evidence
+  // ------------------------------------------------------------------------
   async function submitPipelineResponse(pipelineId, response, replyNote = '') {
     const base = (typeof window !== "undefined" && window.APP_BASE_URL !== undefined) ? window.APP_BASE_URL.replace(/\/+$/, "") : "";
     const meta = document.querySelector('meta[name="csrf-token"]');

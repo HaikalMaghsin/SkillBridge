@@ -1,41 +1,53 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// skills.php — Halaman "My Skills" mahasiswa: target karier, skill terkuat,
-//             ringkasan bukti, dan simple skill gap.
-// =============================================================================
-// Deskripsi : Menampilkan profil keterampilan mahasiswa dalam satu halaman:
-//             Target career, Skills summary, Evidence summary, Simple skill gap.
-//             Keempat kartu kosong dan diisi oleh JS halaman (skills.js).
-// Role      : mahasiswa
-// Dipanggil  : direct route /mahasiswa/skills.php (setelah login)
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
-//              includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
-//              public/js/ui.js, public/js/api.js, public/js/pages/skills.js
-// Catatan   : Wajib login role mahasiswa (check_auth). Kontainer data:
-//             #card-target, #skills-list, #card-evidence, #card-gap diisi JS.
-//             Tombol #btn-add-skill & badge #badge-strong dikelola skills.js.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman My Skills Mahasiswa (Profil Keterampilan & Triangulasi)
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/skills.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /mahasiswa/skills.php & menu My Skills
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/skills.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via skills.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role mahasiswa (check_auth), & metadata layout
+|   2. Render layout head & navbar mahasiswa
+|   3. Render shell konten 2 kolom (Target, Skills Summary, Evidence, Skill Gap)
+|   4. Render footer mahasiswa & pemuatan bundle skrip (ui, api, skills.js)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role Mahasiswa, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('mahasiswa')
+// Proses  : Memproteksi halaman khusus mahasiswa dan menyiapkan variabel layout
+// Output  : Variabel $page_title, $role, $path_prefix, $nav_active, $body_attrs
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// ==== Proteksi & Konfigurasi Halaman ====
-// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
-// Konfigurasi layout & navigasi aktif My Skills
 $page_title = 'My Skills · SkillBridge';
 $role = 'mahasiswa';
 $path_prefix = '../';
 $nav_active = 'skills';
 $body_attrs = 'data-nav="skills"';
 
-// ==== Layout: Head & Header ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Navbar Mahasiswa
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan mahasiswa_header.php
+// Output  : Struktur HTML awal + top navigation bar mahasiswa
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
-    <!-- ==== Page Head ==== -->
+    <!-- [TAHAP 3] Render Shell Konten My Skills (Header + Grid 2 Kolom Kartu) -->
     <main class="container">
       <div class="page-head">
         <div class="page-head-left" style="max-width: 760px">
@@ -122,7 +134,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 
     
 
-    <!-- ==== Footer & Scripts ==== -->
+    <!-- [TAHAP 4] Render Footer Mahasiswa & Pemuatan Bundle Skrip Halaman -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
     <!-- UI helper -->

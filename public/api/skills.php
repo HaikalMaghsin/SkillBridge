@@ -1,7 +1,32 @@
 <?php
-// public/api/skills.php
-// GET: Ambil master skills, careers, dan career_skill_requirements dari PostgreSQL
-// POST: Tambah skill kustom baru (oleh user terotentikasi)
+/*
+|==========================================================================
+| FITUR        : API Katalog Master Skills, Careers, & Mapping Kebutuhan Skill
+| ROLE         : Shared: Mahasiswa/HR/Admin (GET publik; POST non-HR login)
+| LAYER        : Backend API
+| FILE         : public/api/skills.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getSkillCatalog, getCareers, addCustomSkill,
+|                getMasterSkills, getMasterCareers, getCareerSkillMapping)
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : skills (SELECT, INSERT), careers (SELECT),
+|                career_skill_requirements (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, header JSON, validasi HTTP method (GET/POST), & koneksi PDO
+|   2. Handler POST — autentikasi non-HR, verifikasi CSRF, cek duplikat, & INSERT skill kustom
+|   3. Handler GET — query master skills, careers, & career_skill_requirements + transformasi JSON
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Validasi HTTP Method, & Koneksi Database
+// Input   : $_SERVER['REQUEST_METHOD']
+// Proses  : Menetapkan header JSON, menolak selain GET/POST (405), dan
+//           membuka koneksi singleton PostgreSQL (503 jika gagal)
+// Output  : Instance PDO $pdo dan $method tervalidasi
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
@@ -25,7 +50,14 @@ try {
         exit;
     }
 
-    // POST: Tambah skill kustom baru oleh user login (kecuali role HR yang read-only)
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Handler POST — Tambah Skill Kustom Baru ke Katalog Master
+    // Input   : JSON { name, category, description } + sesi login + CSRF token
+    // Proses  : Menolak tamu (401) & HR (403 read-only), verifikasi CSRF,
+    //           mengecek duplikat case-insensitive (return existing jika ada),
+    //           atau menyisipkan skill baru ke tabel skills dengan RETURNING
+    // Output  : JSON objek skill { id, name, category, description }
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!is_logged_in()) {
             http_response_code(401);
@@ -94,8 +126,13 @@ try {
         exit;
     }
 
-    // GET: Ambil katalog master skills, target careers, dan relasi career_skill_requirements
-    // Ambil semua skills
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler GET — Ambil Katalog Master Skills, Careers, & Mapping
+    // Input   : Tidak ada parameter
+    // Proses  : Mengambil seluruh skills, careers, dan join career_skill_requirements,
+    //           lalu menyusun array skills[] dan skill_ids[] di dalam tiap career
+    // Output  : JSON { "skills": [...], "careers": [...], "mappings": [...] }
+    // ------------------------------------------------------------------------
     $stmt = $pdo->query('SELECT id, name, category, description FROM skills ORDER BY name');
     $skills = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

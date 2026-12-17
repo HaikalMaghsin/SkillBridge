@@ -1,15 +1,39 @@
 <?php
-// public/api/my-skills.php
-// GET: Ambil skill mahasiswa + evidence_count + triangulasi Strong vs Growing
-// POST: Tambah skill baru
-// DELETE: Hapus skill
+/*
+|==========================================================================
+| FITUR        : API Manajemen Skill Mahasiswa & Triangulasi Bukti Kompetensi
+| ROLE         : Mahasiswa
+| LAYER        : Backend API
+| FILE         : public/api/my-skills.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getMySkills, addMySkill, removeMySkill)
+|                -> dipakai oleh dashboard.js, career.js, skills.js, evidence.js, gap.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : user_skills (SELECT, INSERT, DELETE), skills (SELECT),
+|                evidence_skills (SELECT), evidence (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, header JSON, guard otorisasi mahasiswa, & koneksi PDO
+|   2. Handler GET — ambil skill confirmed + bukti terkait + triangulasi Strong/Growing
+|   3. Handler POST — verifikasi CSRF, validasi katalog & duplikat, INSERT user_skills
+|   4. Handler DELETE — verifikasi CSRF & hapus skill dari user_skills
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi Mahasiswa, & Koneksi Database
+// Input   : Sesi aktif (is_logged_in, current_user)
+// Proses  : Memastikan user login sebagai mahasiswa (401/403) dan koneksi PDO
+//           tersedia (503)
+// Output  : Variabel $user_id, $method, dan $pdo siap dipakai handler
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -19,7 +43,6 @@ if (!is_logged_in()) {
 $user = current_user();
 $user_id = $user['id'];
 
-// Hanya mahasiswa yang boleh akses endpoint ini
 if ($user['role'] !== 'mahasiswa') {
     http_response_code(403);
     echo json_encode(['error' => 'Forbidden']);
@@ -37,7 +60,14 @@ try {
         exit;
     }
 
-    // GET: Ambil daftar skill confirmed milik mahasiswa beserta bukti terkait & triangulasi (Strong vs Growing)
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Handler GET — Daftar Skill Confirmed & Triangulasi Kompetensi
+    // Input   : $user_id dari sesi aktif
+    // Proses  : Menghitung evidence_count, distinct_source_count, dan
+    //           practical_count per skill, memuat linked_evidence, lalu
+    //           menetapkan label 'Strong' bila count >= 2 dan (distinct >= 2 atau practical >= 2)
+    // Output  : JSON array skill mahasiswa beserta linked_evidence & label
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT
@@ -123,7 +153,14 @@ try {
         exit;
     }
 
-    // POST: Tambah skill dari katalog master ke profil mahasiswa (langsung berstatus confirmed)
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler POST — Tambah Skill Katalog ke Profil Mahasiswa
+    // Input   : JSON { skill_id } + header X-CSRF-Token
+    // Proses  : Verifikasi CSRF, cek eksistensi skill di katalog (404), cek
+    //           duplikasi di user_skills (409), lalu INSERT dengan source='manual'
+    //           dan status='confirmed'
+    // Output  : JSON { "success": true, "id": int|null, "message": "Skill added" }
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -184,7 +221,13 @@ try {
         exit;
     }
 
-    // DELETE: Hapus skill dari daftar milik mahasiswa
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Handler DELETE — Hapus Skill dari Profil Mahasiswa
+    // Input   : JSON { skill_id } + header X-CSRF-Token
+    // Proses  : Verifikasi CSRF, validasi skill_id, lalu DELETE dari user_skills
+    //           khusus milik $user_id
+    // Output  : JSON { "success": true, "message": "Skill removed" }
+    // ------------------------------------------------------------------------
     if ($method === 'DELETE') {
         if (!csrf_verify()) {
             http_response_code(403);

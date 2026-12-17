@@ -1,42 +1,53 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// career.php — Halaman pemilihan target karier & lowongan relevan
-// =============================================================================
-// Deskripsi : Menampilkan grid role karier untuk dipilih, header target aktif
-//             beserta chip required skills, daftar lowongan yang cocok, serta
-//             dua modal (detail lowongan + pemilihan role). Semua data diisi
-//             oleh JS dari API; markup awal kosong/tersembunyi.
-// Role      : mahasiswa
-// Dipanggil  : direct request (routing mahasiswa) — /public/mahasiswa/career.php
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
-//              includes/layouts/mahasiswa_header.php,
-//              includes/layouts/mahasiswa_footer.php,
-//              js/ui.js, js/api.js, js/pages/career.js
-// Catatan   : Endpoint API & pengisian konten ditangani js/pages/career.js.
-//             id elemen (target-*, vacancies-*, modal-*) adalah kontrak dengan
-//             JS; jangan ubah id/atribut tanpa menyesuaikan JS terkait.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Target Karier & Lowongan Relevan Mahasiswa
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/career.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /mahasiswa/career.php & menu Career Target
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/career.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via career.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role mahasiswa (check_auth), & metadata layout
+|   2. Render layout head & navbar mahasiswa
+|   3. Render shell konten (State 1 target+lowongan, State 2 grid karier, & 2 modal)
+|   4. Render footer mahasiswa & pemuatan bundle skrip (ui, api, career.js)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role Mahasiswa, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('mahasiswa')
+// Proses  : Memproteksi rute khusus mahasiswa & menyiapkan variabel layout
+// Output  : Variabel $page_title, $role, $path_prefix, $nav_active, $body_attrs
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// ==== Proteksi Akses ====
-// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
-// ==== Konfigurasi Layout & Navigasi ====
-// Konfigurasi layout & navigasi aktif Career Target
 $page_title = 'Career Target · SkillBridge';
 $role = 'mahasiswa';
 $path_prefix = '../';
 $nav_active = 'career';
 $body_attrs = 'data-nav="career"';
 
-// ==== Include Layout ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Navbar Mahasiswa
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan mahasiswa_header.php
+// Output  : Struktur HTML awal + top navigation bar mahasiswa
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
+    <!-- [TAHAP 3] Render Shell Konten (Target Aktif, Lowongan, Grid Karier, & 2 Modal) -->
     <main class="container">
       <!-- ==== Page Head ==== -->
       <!-- Page Head -->
@@ -234,7 +245,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 
     
 
-<!-- ==== Footer & Scripts ==== -->
+<!-- [TAHAP 4] Render Footer Mahasiswa & Pemuatan Bundle Skrip Halaman -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
     <script src="<?= e(asset('js/ui.js')) ?>"></script>

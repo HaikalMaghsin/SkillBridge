@@ -1,7 +1,33 @@
 <?php
-// public/api/hr/email_settings.php
-// GET: Ambil preferensi notifikasi email & riwayat log pengiriman
-// POST: Simpan preferensi notifikasi email atau kirim email uji coba
+/*
+|==========================================================================
+| FITUR        : API Preferensi Notifikasi Email & Uji Coba Kirim Email (HR)
+| ROLE         : HR
+| LAYER        : Backend API
+| FILE         : public/api/hr/email_settings.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getEmailSettings, updateEmailSettings,
+|                sendTestEmail) -> public/js/pages/recruiter-settings.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php, includes/mail/mailer.php
+| TABEL DB     : company_recruiters (SELECT), companies (SELECT),
+|                company_email_settings (CREATE TABLE IF NOT EXISTS, SELECT, UPSERT),
+|                mail_logs (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard HR, koneksi PDO, resolusi company_id, & pastikan tabel settings
+|   2. Handler GET — ambil preferensi notifikasi email & 5 log pengiriman terakhir
+|   3. Handler POST — verifikasi CSRF, kirim email uji coba (send_test) atau UPSERT preferensi
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard HR, Resolusi company_id, & Schema Guard Tabel
+// Input   : Sesi aktif (role === 'hr')
+// Proses  : Menolak non-login/non-HR, membuka PDO, memuat company_id, lalu
+//           memastikan tabel company_email_settings sudah terbuat
+// Output  : Variabel $company_id, $method, dan $pdo siap dipakai
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
@@ -9,7 +35,6 @@ require_once __DIR__ . '/../../../includes/mail/mailer.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai HR
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -34,7 +59,6 @@ try {
         exit;
     }
 
-    // Ambil company_id
     $stmt = $pdo->prepare('SELECT company_id FROM company_recruiters WHERE user_id = :user_id LIMIT 1');
     $stmt->execute([':user_id' => $user_id]);
     $recruiter = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -47,7 +71,6 @@ try {
 
     $company_id = (int)$recruiter['company_id'];
 
-    // Pastikan tabel company_email_settings tersedia
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS company_email_settings (
             id SERIAL PRIMARY KEY,
@@ -63,7 +86,13 @@ try {
         )
     ");
 
-    // GET: Ambil preferensi notifikasi email perusahaan & 5 log pengiriman terakhir
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Handler GET — Ambil Preferensi Notifikasi & 5 Log Mail Terakhir
+    // Input   : $company_id & $user['email']
+    // Proses  : Membaca company_email_settings (atau default bila belum ada)
+    //           dan mengambil maksimal 5 baris terbaru dari mail_logs
+    // Output  : JSON { "settings": {...}, "logs": [...], "user_email": string }
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $stmt = $pdo->prepare('SELECT * FROM company_email_settings WHERE company_id = :company_id LIMIT 1');
         $stmt->execute([':company_id' => $company_id]);
@@ -112,7 +141,13 @@ try {
         exit;
     }
 
-    // POST: Kirim email uji coba (action=send_test) atau simpan preferensi notifikasi
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler POST — Kirim Email Uji Coba / Simpan Preferensi Email
+    // Input   : JSON { action ('send_test'|'update_preferences'), email?, notify_* } + CSRF
+    // Proses  : Verifikasi CSRF; jika send_test, menyusun HTML lalu kirim via
+    //           send_email(); jika update_preferences, UPSERT company_email_settings
+    // Output  : JSON { "success": true, "message": string, "result"?: array }
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);

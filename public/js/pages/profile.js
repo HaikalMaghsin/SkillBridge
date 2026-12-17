@@ -1,24 +1,37 @@
-﻿// @frontend-doc
-// =============================================================================
-// profile.js — Halaman "My Profile" (profil mahasiswa)
-// =============================================================================
-// Deskripsi : Render profil mahasiswa (data akun + ringkasan portofolio) dan
-//             modal untuk edit data pribadi/akademik, ubah password, atur
-//             visibilitas portofolio, serta ganti foto avatar.
-// Role      : mahasiswa
-// Dipanggil  : halaman profil (public/profile.php) yang memuat modul ini
-// Bergantung : public/js/api.js (objek API.*), helper UI global (UI.el/clear/
-//              modal/toast), elemen DOM ber-id di markup profil
-// Catatan   : Semua data via API.* (endpoint /api/profile.php). Bila API gagal,
-//             loadProfile() jatuh ke data fallback. Foto di-crop persegi lalu
-//             dikompres WebP via Canvas sebelum diunggah.
-// =============================================================================
+﻿/*
+|==========================================================================
+| FITUR        : Manajemen Profil Mahasiswa, Avatar WebP, Sandi, & Visibilitas
+| ROLE         : Mahasiswa
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/profile.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/mahasiswa/profile.php
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.clear, UI.modal, UI.toast),
+|                public/js/api.js (getProfile, getCareers, getMySkills,
+|                getEvidence, getTargetCareer, updateProfile, changePassword,
+|                updateVisibility, uploadAvatar)
+| TABEL DB     : Tidak langsung ke DB (via REST API PHP)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Pengambilan profil (/api/profile.php) & data ringkasan portofolio paralel
+|   2. Render avatar, detail profil, ringkasan portofolio, & binding tombol aksi
+|   3. Modal edit informasi pribadi & akademik (openEditPersonal)
+|   4. Modal ubah kata sandi (openChangePassword)
+|   5. Modal pengaturan visibilitas portofolio publik/privat (openVisibility)
+|   6. Crop/kompres WebP via Canvas & modal ganti foto profil (openChangePhoto)
+|==========================================================================
+*/
 
 (async () => {
   const { el } = UI;
 
-  // ==== State Profil ====
-  // Data profil aktif halaman; diisi loadProfile(), dipakai render() dan modal.
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Pemuatan Profil & Data Ringkasan Portofolio (Paralel)
+  // Input   : API.getProfile(), API.getCareers(), getMySkills(), getEvidence(), getTargetCareer()
+  // Proses  : Memuat & menormalisasi profil mahasiswa (dengan fallback jika
+  //           error) lalu mengambil data ringkasan portofolio secara paralel
+  // Output  : State lokal profile, careers, mine, evidence, target
+  // ------------------------------------------------------------------------
   let profile = {};
 
   // ==== Pemuatan Data Profil ====
@@ -71,8 +84,13 @@
   // Cocokkan id target career dengan daftar karier; null bila belum diset.
   const target = careers.find((c) => c.id === targetId) || null;
 
-  // ==== Helper Render & DOM ====
-  // Alias getElementById agar akses elemen lebih ringkas.
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Render Detail Profil, Avatar, Ringkasan Portofolio, & Binding Tombol
+  // Input   : State profile, mine, evidence, target
+  // Proses  : Merender foto avatar (atau ikon SVG default), mengisi seluruh
+  //           field detail + ringkasan angka, lalu mengikat 5 tombol aksi modal
+  // Output  : DOM halaman profil terisi & tombol modal siap dipakai
+  // ------------------------------------------------------------------------
   const $ = (id) => document.getElementById(id);
 
   // Ikon SVG user default untuk lingkaran avatar biru; dipakai bila foto kosong/gagal.
@@ -128,10 +146,13 @@
   $("btn-visibility").addEventListener("click", openVisibility);
   $("btn-change-photo").addEventListener("click", openChangePhoto);
 
-  // ==== Modal: Edit Informasi Pribadi & Akademik ====
-  // openEditPersonal — Bangun form field profil (nama, email, institusi, prodi,
-  // semester, lokasi) di modal, validasi input, kirim API.updateProfile, lalu
-  // update state lokal + render. Parameter: -. Nilai balik: -.
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Modal Edit Informasi Pribadi & Akademik
+  // Input   : State profile saat ini & input form modal (nama, email, kampus, prodi, semester, lokasi)
+  // Proses  : Validasi wajib isi & format email, kirim API.updateProfile(),
+  //           sinkronkan state lokal, lalu panggil render()
+  // Output  : Data profil diperbarui di backend & DOM
+  // ------------------------------------------------------------------------
   function openEditPersonal() {
     const fields = [
       ["Full name", "edit-name", "text", profile.name],
@@ -213,10 +234,13 @@
     });
   }
 
-  // ==== Modal: Ubah Password Akun ====
-  // openChangePassword — Modal ganti password (current/new/confirm) dengan
-  // validasi field wajib, panjang minimum 6, dan kecocokan; kirim
-  // API.changePassword. Parameter: -. Nilai balik: -.
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Modal Ubah Kata Sandi Akun
+  // Input   : Input current password, new password, & confirm password
+  // Proses  : Memvalidasi kelengkapan, panjang >= 6, dan kecocokan konfirmasi,
+  //           lalu mengirim ke backend melalui API.changePassword()
+  // Output  : Kata sandi akun diperbarui + notifikasi toast
+  // ------------------------------------------------------------------------
   function openChangePassword() {
     const cur = el("input", { type: "password", id: "pw-current", required: "required" });
     const next = el("input", { type: "password", id: "pw-new", required: "required" });
@@ -271,10 +295,13 @@
     });
   }
 
-  // ==== Modal: Pengaturan Visibilitas Portofolio Publik ====
-  // openVisibility — Pilih Public/Private via radio, simpan lewat
-  // API.updateVisibility; bila Public, tampilkan public_url hasil API.
-  // Parameter: -. Nilai balik: -.
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Modal Pengaturan Visibilitas Portofolio Publik / Privat
+  // Input   : Pilihan radio Public / Private
+  // Proses  : Mengirim API.updateVisibility(isPublic), memperbarui state & DOM,
+  //           dan menampilkan toast berisi public_url bila diset Public
+  // Output  : Status visibilitas portofolio diperbarui
+  // ------------------------------------------------------------------------
   function openVisibility() {
     const current = profile.is_public ? "Public" : "Private";
     const options = [
@@ -347,9 +374,14 @@
     });
   }
 
-  // cropAndCompressImage — Crop gambar ke kotak tengah lalu kompres WebP lewat
-  // Canvas. Parameter: file (File), size (px, default 256), quality (0-1, default
-  // 0.85). Nilai balik: Promise<string> data URL WebP; reject bila baca/gambar gagal.
+  // ------------------------------------------------------------------------
+  // [TAHAP 6] Kompresi Gambar Canvas (WebP 256x256) & Modal Ganti Foto Profil
+  // Input   : File gambar <= 8 MB (JPG/PNG/WEBP)
+  // Proses  : Melakukan center-crop persegi 256px & kompresi WebP via Canvas,
+  //           menampilkan preview, mengunggah melalui API.uploadAvatar(), dan
+  //           menyinkronkan avatar di halaman profil serta navbar
+  // Output  : Avatar baru tersimpan di R2/DB dan tampil langsung di UI
+  // ------------------------------------------------------------------------
   function cropAndCompressImage(file, size = 256, quality = 0.85) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();

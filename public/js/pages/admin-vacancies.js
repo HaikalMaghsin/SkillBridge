@@ -1,23 +1,30 @@
-// @frontend-doc
-// =============================================================================
-// admin-vacancies.js — Manajemen/moderasi lowongan kerja di Admin Console
-// =============================================================================
-// Deskripsi : Mengelola daftar seluruh lowongan lintas perusahaan: memuat data,
-//             memfilter berdasarkan kata kunci & status, lalu menampilkan tabel
-//             dengan aksi ubah status (siklik) dan hapus permanen.
-// Role      : admin
-// Dipanggil  : Halaman Admin Lowongan (layout admin di includes/layouts/)
-// Bergantung : public/js/ui.js (UI), window.APP_BASE_URL, meta[name=csrf-token],
-//              api/admin/vacancies.php (GET/PUT/DELETE)
-// Catatan   : Siklus status: active -> inactive -> closed -> active. Aksi PUT/DELETE
-//             butuh header X-CSRF-Token. Body tabel: #vacancies-table-body.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Controller Frontend Moderasi Lowongan Kerja (Admin)
+| ROLE         : Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/admin-vacancies.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/admin/vacancies.php (melalui admin_footer.php)
+| MEMANGGIL    : GET/PUT/DELETE /api/admin/vacancies.php, public/js/ui.js
+| TABEL DB     : Tidak langsung ke DB (via /api/admin/vacancies.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konstanta STATUS_MAP, state allVacancies, & fetch daftar lowongan
+|   2. Filter pencarian/status & render tabel moderasi lowongan
+|   3. Inisialisasi DOM, delegasi aksi moderasi (siklus status & hapus), & filter
+|==========================================================================
+*/
 
 (async () => {
   const { el, clear } = UI;
 
-  // ==== Konstanta & State ====
-
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Konstanta Status, State Modul, & Pemuatan Daftar Lowongan
+  // Input   : GET /api/admin/vacancies.php dengan header X-CSRF-Token
+  // Proses  : Menyiapkan STATUS_MAP, mengambil seluruh lowongan ke allVacancies, lalu memicu applyFilter()
+  // Output  : State allVacancies terisi dan siap difilter/dirender
+  // ------------------------------------------------------------------------
   // Mapping tampilan badge status lowongan
   const STATUS_MAP = {
     active: { cls: "admin-badge-success", label: "Aktif" },
@@ -48,10 +55,12 @@
     applyFilter();
   }
 
-  // ==== Filter & Render ====
-
-  // Filter lowongan berdasarkan judul/perusahaan/kategori serta status
-  // Params: - ; Return: void (memanggil render dengan hasil filter)
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Filter Pencarian/Status & Render Tabel Moderasi Lowongan
+  // Input   : Nilai #vacancy-search, #vacancy-status-filter, dan array allVacancies
+  // Proses  : Menyaring lowongan berdasarkan judul/perusahaan/kategori & status lalu merender baris ke #vacancies-table-body
+  // Output  : Baris tabel lowongan beserta tombol ubah status & hapus tampil di DOM
+  // ------------------------------------------------------------------------
   function applyFilter() {
     const q = (document.getElementById("vacancy-search")?.value || "").toLowerCase();
     const status = document.getElementById("vacancy-status-filter")?.value || "all";
@@ -130,10 +139,12 @@
     }
   }
 
-  // ==== Inisialisasi & Event Handler ====
-
-  // Bootstrap: muat data lalu pasang handler filter & aksi moderasi
-  // Params: - ; Return: void
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Inisialisasi DOM, Delegasi Aksi Moderasi, & Binding Filter
+  // Input   : Event DOMContentLoaded, klik tabel (toggle-status / delete), dan input filter
+  // Proses  : Memuat data awal, mengirim PUT untuk siklus status (active->inactive->closed->active) atau DELETE permanen, serta memasang listener filter
+  // Output  : Perubahan moderasi lowongan tersimpan di backend dan tabel dimuat ulang
+  // ------------------------------------------------------------------------
   document.addEventListener("DOMContentLoaded", () => {
     load();
 

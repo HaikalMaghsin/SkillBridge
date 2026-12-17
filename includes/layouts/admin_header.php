@@ -1,29 +1,42 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// admin_header.php — Header konsol admin (bar atas panel admin)
-// =============================================================================
-// Deskripsi : Menyusun bar header admin: tombol hamburger sidebar, judul halaman,
-//             badge "Admin", serta identitas user login (nama, label role, avatar).
-//             Dipakai di seluruh halaman panel admin.
-// Role      : admin
-// Dipanggil  : include dari halaman admin (menyertakan file ini setelah set
-//             $admin_header_title bila ingin judul kustom).
-// Bergantung : config/app.php (current_user, e), config/r2.php (r2_display_url);
-//             CSS .admin-header* & .admin-avatar.
-// Catatan   : $admin_header_title opsional (default "Admin SkillBridge"). Avatar
-//             pakai URL R2 bila ada, fallback ke inisial; onerror jatuh ke inisial.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Layout Header Konsol Admin
+| ROLE         : Admin
+| LAYER        : Layout
+| FILE         : includes/layouts/admin_header.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Seluruh halaman panel admin (public/admin/*.php)
+| MEMANGGIL    : includes/config/app.php (current_user, e),
+|                includes/config/r2.php (r2_display_url)
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap konfigurasi, ambil data user admin login & judul header
+|   2. Render markup <header class="admin-header"> (toggle mobile, judul, profil & avatar)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Konfigurasi, Data User Admin, & Judul Header
+// Input   : Variabel opsional $admin_header_title dari halaman pemanggil, sesi user aktif
+// Proses  : Memuat config/app.php dan config/r2.php, mengambil current_user(), dan menyiapkan judul default
+// Output  : Variabel $user dan $admin_header_title siap dirender
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/r2.php';
 
-// ==== Data User & Judul ====
 // Ambil data user login untuk menampilkan nama, label role, dan avatar di pojok kanan atas
 $user = current_user() ?? [];
 // Judul header: pakai $admin_header_title dari halaman pemanggil bila ada, else default
 $admin_header_title = $admin_header_title ?? 'Admin SkillBridge';
 ?>
-<!-- ==== Header Admin ==== -->
+<!-- ------------------------------------------------------------------------
+     [TAHAP 2] Render Header Admin (Toggle Sidebar, Judul, Identitas & Avatar)
+     Input   : $admin_header_title, $user (name, role_label, avatar_url, initials)
+     Proses  : Merender tombol hamburger mobile, judul halaman, badge Admin, serta foto/inisial avatar via R2
+     Output  : Markup HTML <header class="admin-header">
+     ------------------------------------------------------------------------ -->
 <header class="admin-header">
   <!-- Kiri: toggle sidebar, ikon perisai, judul halaman, badge Admin -->
   <div class="admin-header-left">

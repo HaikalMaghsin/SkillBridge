@@ -1,21 +1,35 @@
-// @frontend-doc
-// =============================================================================
-// recruiter-team.js — Manajemen anggota tim recruiter (daftar, filter, role, status)
-// =============================================================================
-// Deskripsi : Halaman tim recruiter. Menampilkan kartu statistik, tabel anggota
-//             terpaginasi, filter pencarian/role/status, serta modal tambah
-//             anggota dan ubah role/status (aksi via API).
-// Role      : hr
-// Dipanggil  : dimuat via script tag pada halaman tim recruiter (layout HR)
-// Bergantung : UI (window.UI), API (window.API) — endpoint recruiter team
-// Catatan   : Bergantung elemen DOM ber-id rec-team-*, modal-add-member,
-//             modal-edit-role, form-add-member, form-edit-role.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Logika Manajemen Anggota Tim Recruiter (CRUD, Filter, Paginasi)
+| ROLE         : HR
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/recruiter-team.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/hr/team.php
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.clear, UI.toast, UI.formatDate),
+|                public/js/api.js (getRecruiterTeam, addRecruiterTeamMember,
+|                updateRecruiterTeamMember, deleteRecruiterTeamMember)
+| TABEL DB     : Tidak langsung ke DB (via REST API HR)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konstanta badge/label status, state paginasi (PAGE_SIZE=8), & helper avatar/tanggal
+|   2. Render 3 kartu statistik tim (#rec-team-stats)
+|   3. Filter sisi klien (nama/email, role, status) & render tabel terpaginasi
+|   4. Aksi cepat toggle status aktif/nonaktif & hapus anggota tim
+|   5. Kontrol & event listener 2 modal (Tambah Anggota & Ubah Role/Status)
+|   6. Bootstrap data awal (load), listener filter/paginasi, & inisialisasi halaman
+|==========================================================================
+*/
 
 const { el, clear } = UI;
 
-// ==== Konstanta & State ====
-// Peta status anggota ke kelas badge CSS.
+// ------------------------------------------------------------------------
+// [TAHAP 1] Konstanta Badge/Label, State Paginasi, & Helper Avatar/Tanggal
+// Input   : Kode status tim, nama anggota, tanggal sistem
+// Proses  : Menyiapkan kamus STATUS_BADGE/LABEL, array allTeam, dan helper
+//           initials() + renderDate()
+// Output  : Variabel state & helper siap dipakai
+// ------------------------------------------------------------------------
 const STATUS_BADGE = {
   active: "rec-badge--indigo",
   inactive: "rec-badge--gray",
@@ -60,8 +74,12 @@ function renderDate() {
   }
 }
 
-// ==== Statistik ====
-// Hitung dan render kartu statistik ringkasan tim recruiter ke #rec-team-stats. Tanpa return.
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render 3 Kartu Statistik Ringkasan Tim Recruiter
+// Input   : Array allTeam
+// Proses  : Menghitung total anggota, aktif/nonaktif, Lead/Manager, & Recruiter Staff
+// Output  : 3 kartu statistik tercetak di #rec-team-stats
+// ------------------------------------------------------------------------
 async function renderStats() {
   const team = allTeam;
   const grid = document.getElementById("rec-team-stats");
@@ -101,8 +119,13 @@ async function renderStats() {
   }
 }
 
-// ==== Filter & Tabel ====
-// Filter anggota dari allTeam berdasarkan kata kunci nama/email, role, dan status. Return: array anggota.
+// ------------------------------------------------------------------------
+// [TAHAP 3] Filter Sisi Klien & Render Tabel Anggota Tim Terpaginasi
+// Input   : Input search, filter role/status, allTeam, variabel page
+// Proses  : Menyaring daftar anggota lalu merender slice 8 baris/halaman ke
+//           #rec-team-tbody beserta tombol aksi (atau label "Akun Anda")
+// Output  : Tabel anggota & status tombol paginasi diperbarui di DOM
+// ------------------------------------------------------------------------
 function applyFilter() {
   const q = (document.getElementById("rec-team-search")?.value || "").toLowerCase();
   const role = document.getElementById("rec-team-role-filter")?.value || "all";
@@ -221,8 +244,13 @@ function render() {
   if (nextBtn) nextBtn.disabled = page >= totalPages;
 }
 
-// ==== Aksi Anggota ====
-// Quick toggle status: balik active/inactive lewat API setelah konfirmasi. Param: member. Return: Promise<void>.
+// ------------------------------------------------------------------------
+// [TAHAP 4] Aksi Cepat Toggle Status & Hapus Anggota Tim
+// Input   : Objek member terpilih
+// Proses  : Meminta konfirmasi pengguna lalu memanggil API.updateRecruiterTeamMember()
+//           atau API.deleteRecruiterTeamMember() dan memuat ulang tabel
+// Output  : Status/keanggotaan tim diperbarui di backend & DOM
+// ------------------------------------------------------------------------
 async function toggleMemberStatus(member) {
   const newStatus = (member.status === "active") ? "inactive" : "active";
   const actionText = (newStatus === "active") ? "mengaktifkan" : "menonaktifkan";
@@ -255,8 +283,12 @@ async function deleteMember(member) {
   }
 }
 
-// ==== Modal ====
-// Buka modal ubah role/status, isi field dari data member. Param: member. Tanpa return.
+// ------------------------------------------------------------------------
+// [TAHAP 5] Kontrol & Event Listener 2 Modal (Tambah Anggota & Ubah Role/Status)
+// Input   : Interaksi klik buka/tutup modal & submit #form-add-member / #form-edit-role
+// Proses  : Menampilkan/menutup modal dan mengirim mutasi tambah/edit anggota ke API
+// Output  : Anggota baru terdaftar atau peran/status diperbarui
+// ------------------------------------------------------------------------
 function openEditRoleModal(member) {
   const modal = document.getElementById("modal-edit-role");
   const idInput = document.getElementById("edit-member-id");
@@ -390,8 +422,13 @@ function initModals() {
   }
 }
 
-// ==== Data & Bootstrap ====
-// Muat daftar anggota dari API, isi allTeam, render statistik & tabel. Tanpa return.
+// ------------------------------------------------------------------------
+// [TAHAP 6] Bootstrap Data Awal (load), Listener Filter/Paginasi, & Inisialisasi
+// Input   : API.getRecruiterTeam() & event input/change/click toolbar
+// Proses  : Memuat daftar tim, merender statistik + tabel, dan memasang
+//           listener filter pencarian, dropdown, serta paginasi
+// Output  : Halaman Manajemen Tim Recruiter siap interaktif
+// ------------------------------------------------------------------------
 async function load() {
   renderDate();
   try {

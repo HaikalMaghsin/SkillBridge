@@ -1,23 +1,35 @@
-// @frontend-doc
-// =============================================================================
-// recruiter.js — dashboard panel Perusahaan & Recruiter (HR)
-// =============================================================================
-// Deskripsi : Mengisi dashboard HR: banner perusahaan, 5 kartu statistik, ringkasan
-//             tim recruiter, daftar target role, dan feed aktivitas terbaru. Seluruh
-//             data diambil dari endpoint API recruiter lalu dirender ke DOM.
-// Role      : hr
-// Dipanggil  : halaman dashboard recruiter via <script src=".../pages/recruiter.js">
-// Bergantung : public/js/ui.js (UI.el, UI.clear, UI.formatDateTime), API client (API.*),
-//              CSS kelas rec-* / rec-badge*
-// Catatan   : Membutuhkan elemen DOM ber-id rec-*, company-*, roles-*, team-*,
-//             hr-notif-badge. renderActivity menerima respons array maupun objek
-//             { activities, new_count }.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Render Dinamis Dashboard Panel Perusahaan & Recruiter (HR)
+| ROLE         : HR
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/recruiter.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/hr/index.php
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.clear, UI.formatDateTime),
+|                public/js/api.js (getRecruiterCompany, getRecruiterStats,
+|                getRecruiterRoles, getRecruiterCandidates, getRecruiterTeam,
+|                getRecruiterActivity)
+| TABEL DB     : Tidak langsung ke DB (via REST API HR)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konstanta peta badge/label status tim & aktivitas + helper initials()
+|   2. Render strip profil perusahaan & 5 kartu statistik KPI (#rec-stats-grid)
+|   3. Render ringkasan 4 anggota tim recruiter & daftar target role/skill mapping
+|   4. Render 4 aktivitas terbaru + update badge lonceng notifikasi pelamar baru
+|   5. Format tanggal lokal & orkestrasi pemuatan paralel Promise.allSettled (load)
+|==========================================================================
+*/
+
 const { el, clear } = UI;
 
-// ==== Konstanta Badge & Label ====
-
-// Map status/role tim ke badge pill (selaras desain Figma)
+// ------------------------------------------------------------------------
+// [TAHAP 1] Konstanta Peta Badge/Label & Helper Inisial Avatar
+// Input   : Kode status tim ('active'|'inactive'|'pending'), tipe aktivitas, nama
+// Proses  : Menyediakan kamus kelas CSS badge, label bahasa Indonesia, dan
+//           fungsi initials() maksimal 2 huruf kapital
+// Output  : Konstanta STATUS_*, ACTIVITY_*, dan helper initials()
+// ------------------------------------------------------------------------
 const STATUS_BADGE = {
   active: "rec-badge--indigo",
   inactive: "rec-badge--gray",
@@ -59,10 +71,14 @@ function initials(name) {
     .toUpperCase();
 }
 
-// ==== Render Bagian Dashboard ====
-
-// Render nama dan status verifikasi perusahaan di banner atas dashboard
-// (company-title, company-badge, company-sub)
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Banner Perusahaan & 5 Kartu Statistik KPI
+// Input   : API.getRecruiterCompany(), getRecruiterStats(), getRecruiterRoles(),
+//           getRecruiterCandidates()
+// Proses  : Memperbarui judul/badge/subjudul perusahaan serta menghitung
+//           5 metrik KPI (tim, role dibuka, kursi kosong, kandidat publik, skill terpetakan)
+// Output  : Banner perusahaan & 5 kartu metrik di #rec-stats-grid
+// ------------------------------------------------------------------------
 async function renderCompany() {
   const data = await API.getRecruiterCompany();
   const c = data?.company;
@@ -116,8 +132,13 @@ async function renderStats() {
   }
 }
 
-// Render ringkasan 4 anggota tim recruiter teratas
-// Isi #team-summary (hitung aktif) + daftar baris ke #rec-team-body
+// ------------------------------------------------------------------------
+// [TAHAP 3] Render Ringkasan Tim Recruiter & Target Role / Skill Mapping
+// Input   : API.getRecruiterTeam(), API.getRecruiterRoles()
+// Proses  : Merender 4 anggota tim teratas ke #rec-team-body serta daftar
+//           target role lengkap dengan chip skill dan jumlah kandidat ke #rec-roles-body
+// Output  : Tabel ringkasan tim & target role tercetak di DOM
+// ------------------------------------------------------------------------
 async function renderTeam() {
   const [team, roles] = await Promise.all([API.getRecruiterTeam(), API.getRecruiterRoles()]);
   const active = team.filter((t) => t.status === "active").length;
@@ -189,8 +210,13 @@ async function renderRoles() {
     `${roles.length} target role utama · Berdasarkan kecocokan skill kandidat`;
 }
 
-// Muat 4 aktivitas terbaru dan perbarui badge notifikasi pelamar baru di header
-// Terima respons array atau { activities, new_count }; perbarui #hr-notif-badge + #rec-activity-body
+// ------------------------------------------------------------------------
+// [TAHAP 4] Render Aktivitas Terbaru & Badge Notifikasi Pelamar Baru
+// Input   : API.getRecruiterActivity() (array atau { activities, new_count })
+// Proses  : Memperbarui angka badge #hr-notif-badge di header lalu merender
+//           maksimal 4 log aktivitas terbaru ke #rec-activity-body
+// Output  : Feed aktivitas & badge lonceng notifikasi terbarui
+// ------------------------------------------------------------------------
 async function renderActivity() {
   const res = await API.getRecruiterActivity();
   const items = Array.isArray(res) ? res : (res.activities || []);
@@ -237,8 +263,13 @@ async function renderActivity() {
   }
 }
 
-// Tampilkan tanggal hari ini dalam format Indonesia
-// Isi #rec-today dengan "D Bulan YYYY" (nama bulan lokal)
+// ------------------------------------------------------------------------
+// [TAHAP 5] Format Tanggal Lokal & Orkestrasi Pemuatan Paralel Dashboard
+// Input   : Tanggal sistem & 5 fungsi render asinkron
+// Proses  : Mengisi #rec-today format Indonesia lalu menjalankan seluruh
+//           sub-render paralel via Promise.allSettled agar error terisolasi
+// Output  : Seluruh panel dashboard HR terisi penuh
+// ------------------------------------------------------------------------
 function renderDate() {
   const months = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",

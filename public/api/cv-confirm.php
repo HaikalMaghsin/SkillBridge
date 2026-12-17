@@ -1,13 +1,35 @@
 <?php
-// public/api/cv-confirm.php
-// POST: Confirm atau reject skill hasil ekstraksi CV
+/*
+|==========================================================================
+| FITUR        : API Konfirmasi / Penolakan Skill Kandidat Hasil Ekstraksi CV
+| ROLE         : Mahasiswa
+| LAYER        : Backend API
+| FILE         : public/api/cv-confirm.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Pasangan jalur alternatif public/api/cv-extract.php
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : user_skills (UPDATE, DELETE)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard otorisasi mahasiswa, validasi HTTP POST & CSRF
+|   2. Validasi koneksi PDO & parameter skill_id + action ('confirm'|'reject')
+|   3. Eksekusi mutasi user_skills (UPDATE -> confirmed atau DELETE candidate)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi Mahasiswa, Validasi POST & CSRF
+// Input   : Sesi aktif, HTTP POST, header X-CSRF-Token
+// Proses  : Memastikan user login sebagai mahasiswa, method POST, dan CSRF valid
+// Output  : Variabel $user tervalidasi (atau HTTP 401/403/405 + exit)
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai mahasiswa
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -33,6 +55,13 @@ if (!csrf_verify()) {
     exit;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Koneksi PDO & Validasi Payload skill_id + action
+// Input   : JSON { skill_id, action ('confirm'|'reject') }
+// Proses  : Membuka koneksi database (503 bila gagal) dan memvalidasi
+//           skill_id serta nilai action yang diperbolehkan (400 bila invalid)
+// Output  : Variabel $pdo, $skill_id, $action, dan $user_id siap dieksekusi
+// ------------------------------------------------------------------------
 try {
     $pdo = get_db_connection();
 
@@ -55,6 +84,13 @@ try {
 
     $user_id = $user['id'];
 
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Eksekusi Konfirmasi (UPDATE) atau Penolakan (DELETE) Skill Kandidat
+    // Input   : $user_id, $skill_id, $action
+    // Proses  : Jika 'confirm', mengubah status 'candidate' -> 'confirmed' pada
+    //           source='cv_extracted'; jika 'reject', menghapus baris kandidat
+    // Output  : JSON { "success": true, "message": "Skill confirmed"|"Skill rejected" }
+    // ------------------------------------------------------------------------
     if ($action === 'confirm') {
         // Konfirmasi skill hasil ekstraksi CV: ubah status 'candidate' -> 'confirmed'
         $stmt = $pdo->prepare('

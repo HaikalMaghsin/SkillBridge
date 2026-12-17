@@ -1,7 +1,32 @@
 <?php
-// public/api/cv.php
-// POST: Extract skills dari CV content
-// PUT: Confirm & save CV as evidence dengan linked skills
+/*
+|==========================================================================
+| FITUR        : API Ekstraksi Skill CV (POST) & Konfirmasi Simpan CV (PUT)
+| ROLE         : Mahasiswa
+| LAYER        : Backend API
+| FILE         : public/api/cv.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (extractCVSkills, confirmCVSkills) ->
+|                public/js/pages/cv.js & public/js/pages/cv_review.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php, includes/config/r2.php
+| TABEL DB     : skills (SELECT), evidence (INSERT),
+|                user_skills (INSERT/UPDATE UPSERT), evidence_skills (INSERT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard otorisasi mahasiswa, & koneksi PDO PostgreSQL
+|   2. Handler POST — upload PDF base64 ke R2, pencocokan skill+sinonim, simpan ke $_SESSION
+|   3. Handler PUT — simpan CV ke evidence, tautkan skill (status candidate), & bersihkan sesi
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi Mahasiswa, & Koneksi Database
+// Input   : Sesi aktif (is_logged_in, current_user)
+// Proses  : Memastikan user login sebagai mahasiswa (401/403) dan koneksi PDO
+//           tersedia (503)
+// Output  : Variabel $user_id, $method, dan $pdo siap dipakai
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
@@ -9,7 +34,6 @@ require_once __DIR__ . '/../../includes/config/r2.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai mahasiswa
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -35,7 +59,14 @@ try {
         exit;
     }
 
-    // POST: Upload file CV ke R2 (jika ada), ekstrak kata kunci skill, lalu simpan ke session review
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Handler POST — Upload CV ke R2 & Ekstraksi Skill ke Sesi Review
+    // Input   : JSON { title, url, content, file_base64?, file_name? } + CSRF token
+    // Proses  : Verifikasi CSRF, upload file biner ke R2 bila ada, cocokkan
+    //           konten CV terhadap katalog skills + kamus sinonim, lalu simpan
+    //           hasil ke $_SESSION['cv_detected_skills'] & $_SESSION['cv_upload_data']
+    // Output  : JSON { "success": true, "detected": [...], "count": int }
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -145,7 +176,14 @@ try {
         exit;
     }
 
-    // PUT: Simpan CV sebagai evidence beserta skill terpilih (status awal 'candidate')
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler PUT — Simpan CV sebagai Evidence & Tautkan Skill Terpilih
+    // Input   : JSON { title, url, content, skill_ids[], file_base64? } + CSRF token
+    // Proses  : Verifikasi CSRF & input wajib, INSERT CV ke tabel evidence,
+    //           UPSERT tiap skill ke user_skills (source='cv', status='candidate'),
+    //           INSERT relasi evidence_skills, lalu hapus cache sesi CV
+    // Output  : JSON { "success": true, "evidence_id": int, "skills_added": int, "message": ... }
+    // ------------------------------------------------------------------------
     if ($method === 'PUT') {
         if (!csrf_verify()) {
             http_response_code(403);

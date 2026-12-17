@@ -1,27 +1,38 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// vacancies.php — Halaman moderasi lowongan perusahaan (admin)
-// =============================================================================
-// Deskripsi : Menampilkan tabel semua lowongan kerja yang diposting perusahaan
-//             mitra dengan pencarian judul/perusahaan dan filter status.
-//             Data tabel dimuat via admin-vacancies.js (endpoint API lowongan).
-// Role      : admin
-// Dipanggil  : router admin (langsung, prefix /public/admin/)
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
-//              admin_sidebar.php, admin_header.php, admin_footer.php,
-//              public/js/admin-vacancies.js
-// Catatan   : Tabel kosong di markup; baris diisi JS dari endpoint API lowongan.
-//             Sidebar disorot lewat $admin_page = 'vacancies'.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Moderasi Lowongan Perusahaan (Admin)
+| ROLE         : Admin
+| LAYER        : Page Shell
+| FILE         : public/admin/vacancies.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Route langsung /public/admin/vacancies.php (sidebar admin)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/admin_sidebar.php,
+|                includes/layouts/admin_header.php,
+|                includes/layouts/admin_footer.php,
+|                public/js/pages/admin-vacancies.js
+| TABEL DB     : Tidak langsung ke DB (via /api/admin/vacancies.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap autentikasi admin (check_auth) & konfigurasi metadata halaman
+|   2. Render layout head & sidebar navigasi admin
+|   3. Render workspace moderasi lowongan (toolbar filter & tabel 7 kolom)
+|   4. Render footer konsol admin & muat script admin-vacancies.js
+|==========================================================================
+*/
 
-// ==== Bootstrap & Proteksi Halaman ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Autentikasi Admin & Konfigurasi Metadata Halaman
+// Input   : Sesi user aktif
+// Proses  : Memvalidasi role 'admin' via check_auth('admin') dan menyiapkan metadata layout & $page_script
+// Output  : Variabel layout siap dipakai partial head/sidebar/footer
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
 // Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
-// ==== Konfigurasi Halaman ====
 // Variabel layout: judul tab, role, prefix path relatif, penanda sidebar aktif,
 // kelas/atribut body, dan nama file script halaman.
 $page_title = 'Manajemen Lowongan · SkillBridge';
@@ -32,12 +43,22 @@ $body_class = 'admin-body';
 $body_attrs = 'data-admin-page="vacancies"';
 $page_script = 'admin-vacancies.js';
 
-// ==== Include Layout (head, sidebar, header) ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Navigasi Admin
+// Input   : Metadata halaman ($page_title, $admin_page, $body_class)
+// Proses  : Meng-include partial head.php dan admin_sidebar.php
+// Output  : Output awal dokumen HTML dan sidebar admin
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
+    <!-- ------------------------------------------------------------------------
+         [TAHAP 3] Render Workspace Moderasi Lowongan (Toolbar & Tabel)
+         Input   : Elemen #vacancy-search, #vacancy-status-filter, #vacancies-table-body
+         Proses  : Merender admin_header.php, heading halaman, toolbar pencarian/filter status, dan kerangka tabel 7 kolom
+         Output  : Kerangka halaman moderasi lowongan siap diisi admin-vacancies.js
+         ------------------------------------------------------------------------ -->
     <div class="admin-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/admin_header.php'; ?>
 
@@ -87,5 +108,11 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
       </div>
     </main>
 
-<!-- ==== Footer Layout (penutup body + script halaman) ==== -->
-<?php require_once __DIR__ . '/../../includes/layouts/admin_footer.php'; ?>
+<?php
+// ------------------------------------------------------------------------
+// [TAHAP 4] Render Footer Konsol Admin & Script Halaman
+// Input   : $page_script = 'admin-vacancies.js'
+// Proses  : Meng-include partial admin_footer.php untuk menutup workspace dan memuat JS
+// Output  : Penutup dokumen HTML admin
+// ------------------------------------------------------------------------
+require_once __DIR__ . '/../../includes/layouts/admin_footer.php'; ?>

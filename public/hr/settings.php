@@ -1,26 +1,39 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// settings.php — Halaman pengaturan akun recruiter HR (profil, email, keamanan, API)
-// =============================================================================
-// Deskripsi : Halaman pengaturan mandiri role HR dengan 4 tab: profil perusahaan &
-//             akun recruiter, preferensi notifikasi email, keamanan/password, dan integrasi API.
-// Role      : hr
-// Dipanggil  : akses langsung route /hr/settings.php (menu sidebar HR)
-// Bergantung : includes/auth/auth.php, includes/config/r2.php, includes/layouts/head.php,
-//              hr_sidebar.php, hr_header.php, hr_footer.php, public/js/pages/recruiter-settings.js
-// Catatan   : Data perusahaan dari current_user_company(); logo/avatar memakai r2_display_url().
-//             Submit form & upload ditangani recruiter-settings.js (endpoint API terpisah).
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Pengaturan Akun Recruiter, Perusahaan, Email, & API (HR)
+| ROLE         : HR
+| LAYER        : Page Shell
+| FILE         : public/hr/settings.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /hr/settings.php & menu Pengaturan sidebar HR
+| MEMANGGIL    : includes/auth/auth.php, includes/config/r2.php,
+|                includes/layouts/{head,hr_sidebar,hr_header,hr_footer}.php,
+|                public/js/pages/recruiter-settings.js
+| TABEL DB     : Tidak langsung ke DB (profil perusahaan via current_user_company();
+|                submit form lewat recruiter-settings.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth/r2, guard role HR (check_auth), & metadata layout
+|   2. Render head, sidebar, & header konsol HR
+|   3. Resolusi data perusahaan/avatar & render 4 tab pengaturan (Profil, Email,
+|      Keamanan Password, Integrasi API)
+|   4. Skrip inline togglePasswordVisibility & render footer konsol HR
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth/R2, Guard Role HR, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('hr') & current_user()
+// Proses  : Memproteksi halaman khusus HR dan menetapkan variabel layout &
+//           $page_script = 'recruiter-settings.js'
+// Output  : Variabel konfigurasi siap dipakai layout HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/config/r2.php';
 
-// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
-// ==== Konfigurasi Halaman & Layout ====
-// Variabel yang dibaca layout (head/sidebar/header/footer): judul, role, prefix path,
-// penanda halaman aktif sidebar, kelas & atribut body, serta script halaman.
 $user = current_user() ?? [];
 $page_title = 'Pengaturan Akun Recruiter · SkillBridge';
 $role = 'hr';
@@ -30,11 +43,17 @@ $body_class = 'rec-body';
 $body_attrs = 'data-rec-page="settings"';
 $page_script = 'recruiter-settings.js';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Konsol HR
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan hr_sidebar.php
+// Output  : Struktur HTML awal + navigasi samping HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
+    <!-- [TAHAP 3] Area Kerja Utama: Header & 4 Tab Pengaturan (Profil, Email, Keamanan, API) -->
     <div class="rec-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/hr_header.php'; ?>
 
@@ -381,7 +400,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 
       </main>
 
-    <!-- ==== Script Inline: Toggle Visibilitas Password ==== -->
+    <!-- [TAHAP 4] Skrip Inline Toggle Password & Render Footer Konsol HR -->
     <script>
       // togglePasswordVisibility — tampilkan/sembunyikan isi input password.
       // Param: inputId (id input fallback), btn (tombol toggle; input dicari di .password-input-wrap).

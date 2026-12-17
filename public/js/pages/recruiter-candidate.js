@@ -1,19 +1,28 @@
-// @frontend-doc
-// =============================================================================
-// recruiter-candidate.js — Halaman detail kandidat untuk role recruiter (read-only)
-// =============================================================================
-// Deskripsi : Memuat & menampilkan profil publik kandidat, avatar, daftar skill
-//             yang sudah confirmed, dan tabel tautan evidence. Hanya baca (tanpa
-//             aksi tulis). Diakses HR/recruiter dari daftar kandidat.
-// Role      : hr
-// Dipanggil  : halaman recruiter candidate (PHP view yang memuat file ini)
-// Bergantung : UI (public/js/ui.js) untuk el/clear/toast/safeUrl;
-//              API.getRecruiterCandidate dari API client (public/js/api.js)
-// Catatan   : ID kandidat diambil dari query param ?id=. Data endpoint:
-//             candidate, skills[], evidence[]. Butuh kandidat terautentikasi.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Render Detail Profil Publik Kandidat Read-Only (HR)
+| ROLE         : HR
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/recruiter-candidate.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/hr/candidate.php
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.clear, UI.toast, UI.safeUrl),
+|                public/js/api.js (API.getRecruiterCandidate)
+| TABEL DB     : Tidak langsung ke DB (via GET /api/hr/candidate.php?id=)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Resolusi ?id dari URL & helper tanggal header + chip skill
+|   2. Render profil dasar, avatar/inisial, daftar skill confirmed, & tabel evidence
+|   3. Bootstrap load() untuk mengambil data kandidat dari API
+|==========================================================================
+*/
 
-// Detail Kandidat — read-only (profil publik, skill confirmed, evidence).
+// ------------------------------------------------------------------------
+// [TAHAP 1] Resolusi Parameter ?id & Helper Tanggal / Chip Skill
+// Input   : window.location.search (?id=)
+// Proses  : Membaca candidateId numerik serta menyiapkan helper renderDate() & chip()
+// Output  : Konstanta candidateId dan helper DOM siap pakai
+// ------------------------------------------------------------------------
 const { el, clear } = UI;
 
 // ==== State / Init — ID kandidat dari query param ?id= ====
@@ -42,8 +51,13 @@ function chip(label) {
   ]);
 }
 
-// Render profil, avatar, daftar skill confirmed, dan tabel tautan evidence kandidat
-// Parameter: data { candidate, skills[], evidence[] }. Tidak mengembalikan nilai.
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Profil, Avatar, Skill Confirmed, & Tabel Evidence Kandidat
+// Input   : Objek data { candidate, skills[], evidence[] }
+// Proses  : Mengisi detail identitas + avatar/inisial, merender chip skill
+//           confirmed, dan membangun tabel evidence dengan validasi UI.safeUrl()
+// Output  : Seluruh kartu halaman detail kandidat terisi di DOM
+// ------------------------------------------------------------------------
 function render(data) {
   const c = data.candidate || {};
   const skills = data.skills || [];
@@ -133,10 +147,13 @@ function render(data) {
     `${evidence.length} evidence`;
 }
 
-// Ambil detail kandidat dari API berdasarkan query param ?id=
-// Mengecek validitas ID, memanggil API.getRecruiterCandidate, lalu render().
-// Menampilkan toast + pesan fallback bila ID tidak valid atau request gagal.
-// Tidak menerima parameter, tidak mengembalikan nilai.
+// ------------------------------------------------------------------------
+// [TAHAP 3] Bootstrap Pengambilan Data Detail Kandidat dari API (load)
+// Input   : candidateId & API.getRecruiterCandidate(candidateId)
+// Proses  : Validasi ID kandidat, fetch API, lalu memanggil render(data) atau
+//           menampilkan toast error saat gagal/tidak ditemukan
+// Output  : Halaman detail kandidat selesai dimuat
+// ------------------------------------------------------------------------
 async function load() {
   renderDate();
   if (!candidateId) {

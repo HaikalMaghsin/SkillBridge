@@ -1,28 +1,38 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// public/hr/index.php — Dashboard utama Panel Perusahaan & Recruiter
-// =============================================================================
-// Deskripsi : Halaman beranda panel HR: profil perusahaan aktif, metrik ringkas,
-//             daftar tim recruiter, target role & skill mapping, serta aktivitas terbaru.
-//             Konten dinamis dirender oleh js/pages/recruiter.js lewat endpoint API.
-// Role      : hr
-// Dipanggil  : akses langsung /public/hr/index.php; layout di-include dari
-//             includes/layouts/ (head.php, hr_sidebar.php, hr_header.php, hr_footer.php)
-// Bergantung : includes/auth/auth.php, layout hr_*, public/css/* (rec-*),
-//             js/pages/recruiter.js, helper e() dan r2_display_url()
-// Catatan   : HR bersifat baca-saja (read-only) pada data kandidat. Elemen ber-id
-//             (rec-stats-grid, rec-team-body, rec-roles-body, rec-activity-body,
-//             company-*) adalah target render JS; jangan hapus id tersebut.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Dashboard Utama Panel Perusahaan & Recruiter (HR)
+| ROLE         : HR
+| LAYER        : Page Shell
+| FILE         : public/hr/index.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /hr/index.php & redirect login role HR
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                hr_sidebar.php, hr_header.php, hr_footer.php,
+|                public/js/pages/recruiter.js
+| TABEL DB     : Tidak langsung ke DB (profil perusahaan via current_user_company();
+|                metrik/tim/role/aktivitas dimuat JS via recruiter.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role HR (check_auth), & metadata layout konsol HR
+|   2. Render head, sidebar, & header konsol HR
+|   3. Resolusi profil perusahaan aktif & render shell dashboard (strip, stats,
+|      tim, target role, aktivitas terbaru)
+|   4. Render footer konsol HR & pemuatan skrip recruiter.js
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role HR, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('hr') & current_user()
+// Proses  : Memproteksi halaman khusus HR dan menetapkan variabel layout &
+//           $page_script = 'recruiter.js'
+// Output  : Variabel konfigurasi siap dipakai layout HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// ==== Proteksi Akses ====
-// Wajib login sebagai role 'hr'; redirect bila tidak berhak
 check_auth('hr');
 
-// ==== Metadata Halaman ====
-// Variabel layout: judul, prefix path, halaman aktif, class/attr body, script modul
 $user = current_user() ?? [];
 $page_title = 'Panel Perusahaan & Recruiter · SkillBridge';
 $role = 'hr';
@@ -32,14 +42,17 @@ $body_class = 'rec-body';
 $body_attrs = 'data-rec-page="profile"';
 $page_script = 'recruiter.js';
 
-// ==== Layout & Sidebar ====
-// head.php: <head> + CSS global; hr_sidebar.php: navigasi samping panel HR
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Konsol HR
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan hr_sidebar.php
+// Output  : Struktur HTML awal + navigasi samping HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
-    <!-- ==== Area Kerja Utama ==== -->
+    <!-- [TAHAP 3] Area Kerja Utama: Header, Strip Perusahaan, Stats, Tim, Role, & Aktivitas -->
     <div class="rec-workspace">
       <?php // Header atas panel (profil user, notifikasi, aksi cepat) ?>
       <?php require_once __DIR__ . '/../../includes/layouts/hr_header.php'; ?>
@@ -184,5 +197,5 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 
       </main>
 
-<?php // Footer panel HR: penutup layout + script recruiter.js ?>
+<?php // [TAHAP 4] Render Footer Konsol HR & Pemuatan Skrip recruiter.js ?>
 <?php require_once __DIR__ . '/../../includes/layouts/hr_footer.php'; ?>

@@ -1,30 +1,38 @@
-// @frontend-doc
-// =============================================================================
-// register.js — validasi sisi klien form pendaftaran akun.
-// =============================================================================
-// Deskripsi : Menangani submit form registrasi (validasi field wajib & panjang
-//             kata sandi) dan toggle show/hide kata sandi. Validasi di sini
-//             hanya untuk UX; validasi & penyimpanan resmi di register.php.
-// Role      : public
-// Dipanggil  : dimuat oleh halaman register.php (public/register.php)
-// Bergantung : UI (public/js/ui.js) untuk UI.toast; window.togglePasswordVisibility opsional
-// Catatan   : Form dikirim via <form method="POST"> biasa ke register.php yang
-//             memverifikasi CSRF, memvalidasi ulang, dan menyimpan ke database.
-// =============================================================================
-// register.js - validasi sisi klien saja.
-// Pengiriman dilakukan oleh <form method="POST"> biasa ke register.php (PHP yang memverifikasi
-// CSRF, memvalidasi ulang, dan menyimpan ke database).
+/*
+|==========================================================================
+| FITUR        : Validasi Sisi Klien Form Registrasi & Toggle Visibilitas Sandi
+| ROLE         : Mahasiswa (Publik)
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/register.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/register.php
+| MEMANGGIL    : UI.toast (public/js/ui.js), window.togglePasswordVisibility (opsional)
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Inisialisasi listener DOMContentLoaded & pencarian form#register-form
+|   2. Validasi sisi klien saat submit form (cek wajib isi & sandi >= 8 char)
+|   3. Handler toggle tampil/sembunyi kata sandi (delegasi global / fallback manual)
+|==========================================================================
+*/
 
-// ==== Inisialisasi Halaman ====
-
+// ------------------------------------------------------------------------
+// [TAHAP 1] Inisialisasi Listener Halaman Registrasi
+// Input   : Event DOMContentLoaded & elemen DOM #register-form
+// Proses  : Memastikan form#register-form ada sebelum memasang event listener
+// Output  : Pendaftaran listener submit dan klik tombol toggle sandi
+// ------------------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("register-form");
   if (!form) return;
 
-  // ==== Validasi Submit Form ====
-  // Handler submit form: cegah kirim bila field kosong atau kata sandi < 8 karakter.
-  // Parameter: e (SubmitEvent) — dicegah default-nya saat validasi gagal.
-  // Nilai balik: -
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Validasi Submit Form Registrasi
+  // Input   : Nilai name, email, dan password pada form#register-form
+  // Proses  : Membatalkan submit dan menampilkan UI.toast bila ada field
+  //           kosong atau panjang password kurang dari 8 karakter
+  // Output  : Form dikirim via POST ke register.php atau dibatalkan
+  // ------------------------------------------------------------------------
   form.addEventListener("submit", (e) => {
     const name = form.name.value.trim();
     const email = form.email.value.trim();
@@ -42,8 +50,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ==== Toggle Visibilitas Kata Sandi ====
-  // Ambil tombol toggle; dukung selektor data-password-toggle atau .password-toggle-btn.
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Handler Toggle Visibilitas Kata Sandi
+  // Input   : Klik pada [data-password-toggle] atau .password-toggle-btn
+  // Proses  : Memanggil window.togglePasswordVisibility bila tersedia, atau
+  //           fallback mengganti tipe input, ikon mata, serta atribut ARIA
+  // Output  : Perubahan visibilitas input password pada DOM
+  // ------------------------------------------------------------------------
   const toggleBtn = form.querySelector("[data-password-toggle], .password-toggle-btn");
   if (toggleBtn) {
     // Handler klik tombol: pakai window.togglePasswordVisibility bila tersedia,

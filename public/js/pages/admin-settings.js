@@ -1,21 +1,29 @@
-// @frontend-doc
-// =============================================================================
-// admin-settings.js — halaman pengaturan sistem (Admin Console)
-// =============================================================================
-// Deskripsi : Mengisi form profil admin dari API, menyimpan perubahan nama/email
-//             password ke /api/profile.php, dan menyimpan konfigurasi platform
-//             ke localStorage (belum persisten ke database).
-// Role      : admin
-// Dipanggil  : halaman admin settings (include layout admin)
-// Bergantung : window.APP_BASE_URL, UI.toast (public/js/ui.js), meta[name="csrf-token"]
-// Catatan   : /api/profile.php GET = baca profil, POST action=update_info = simpan profil.
-//             Konfigurasi platform masih placeholder lokal (key localStorage: sb.admin.config).
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Controller Frontend Pengaturan Sistem & Profil Admin
+| ROLE         : Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/admin-settings.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/admin/settings.php (melalui admin_footer.php)
+| MEMANGGIL    : GET/POST /api/profile.php, localStorage (sb.admin.config),
+|                public/js/ui.js (UI.toast)
+| TABEL DB     : Tidak langsung ke DB (profil via /api/profile.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Muat profil admin aktif dari /api/profile.php & isi form awal
+|   2. Handler submit form profil admin (POST /api/profile.php update_info)
+|   3. Handler konfigurasi platform lokal (simpan & pulihkan via localStorage)
+|==========================================================================
+*/
 
-// ==== Bootstrap Halaman ====
 document.addEventListener("DOMContentLoaded", async () => {
-  // ==== Muat Profil Admin Awal ====
-  // Muat profil admin aktif dari API untuk mengisi form awal
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Muat Profil Admin Aktif & Isi Form Awal
+  // Input   : GET /api/profile.php dengan header X-CSRF-Token
+  // Proses  : Mengambil nama dan email admin login dari backend lalu mengisikannya ke #form-admin-profile
+  // Output  : Field nama & email form profil admin terisi
+  // ------------------------------------------------------------------------
   try {
     const response = await fetch(`${window.APP_BASE_URL}/api/profile.php`, {
       headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '' }
@@ -35,9 +43,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error('Error loading admin profile:', err);
   }
 
-  // ==== Form Profil Admin ====
-  // Handler simpan perubahan nama, email, dan password admin ke database (/api/profile.php)
-  // Parameter: event submit form; Efek: POST action=update_info lalu reload halaman.
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Handler Submit Form Profil Admin (POST /api/profile.php)
+  // Input   : Event submit #form-admin-profile (name, email, password opsional)
+  // Proses  : Memvalidasi nama & email, mengirim POST action='update_info' dengan CSRF, lalu me-reload halaman
+  // Output  : Profil admin diperbarui di database dan toast konfirmasi ditampilkan
+  // ------------------------------------------------------------------------
   const formProfile = document.getElementById("form-admin-profile");
   if (formProfile) {
     formProfile.addEventListener("submit", async (e) => {
@@ -86,9 +97,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  // ==== Form Konfigurasi Platform ====
-  // Handler konfigurasi platform (untuk fase mendatang - saat ini hanya UI)
-  // Simpan: site_name, max_evidence, default_visibility, registration_open ke localStorage.
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Handler Konfigurasi Platform Lokal (Simpan & Restore localStorage)
+  // Input   : Event submit #form-platform-config & key localStorage 'sb.admin.config'
+  // Proses  : Menyimpan preferensi platform ke localStorage (belum persisten DB) dan memulihkan nilai tersimpan saat halaman dibuka
+  // Output  : State konfigurasi platform tersimpan/terpulihkan di localStorage browser
+  // ------------------------------------------------------------------------
   const formConfig = document.getElementById("form-platform-config");
   if (formConfig) {
     formConfig.addEventListener("submit", (e) => {

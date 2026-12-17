@@ -1,32 +1,49 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// login.php — Halaman login multi-role (mahasiswa, HR, admin)
-// =============================================================================
-// Deskripsi : Form autentikasi utama. Menangani POST login (form biasa / JSON),
-//             verifikasi CSRF, lalu redirect ke dashboard sesuai role pengguna.
-// Role      : public
-// Dipanggil  : Langsung via URL /login.php; layout dari includes/layouts/head.php
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
-//              public/js/ui.js, public/js/api.js, public/js/pages/login.js
-// Catatan   : Endpoint POST menerima application/json untuk API client; pengalih
-//             role demo hanya tampil saat demo_mode() (APP_DEMO=1) aktif.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Login Multi-Role (Mahasiswa, HR, Admin)
+| ROLE         : Shared: Mahasiswa/HR/Admin (Publik)
+| LAYER        : Page Shell
+| FILE         : public/login.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /login.php & redirect dari auth guard
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/login.js
+| TABEL DB     : Tidak langsung ke DB (delegasi ke attempt_login di auth.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth & guard redirect jika pengguna sudah login
+|   2. Pemrosesan POST login (mendukung form HTML & JSON) + validasi CSRF
+|   3. Render layout head & markup kartu form login (+ panel demo opsional)
+|   4. Skrip inline toggle visibilitas password & pemuatan bundle JS login
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Sudah Login, & Metadata Halaman
+// Input   : Sesi aktif melalui is_logged_in()
+// Proses  : Jika sudah login langsung diarahkan ke dashboard sesuai role;
+//           jika belum, menyiapkan variabel judul, role publik, dan $error
+// Output  : Redirect (jika sudah login) atau konfigurasi siap render
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/auth/auth.php';
 
-// ==== Guard Autentikasi ====
-// Sudah login -> langsung ke dashboard role-nya
 if (is_logged_in()) {
     redirect_to_dashboard(get_user_role());
 }
 
-// ==== Konfigurasi Halaman ====
 $page_title = 'Login · SkillBridge';
 $role = 'public';
 $path_prefix = '';
 $error = '';
 
-// ==== Proses Login (POST: form / JSON) ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Pemrosesan POST Login (Form & JSON) + Verifikasi CSRF
+// Input   : $_POST['email'/'password'] atau JSON body + token CSRF
+// Proses  : Memverifikasi CSRF, validasi field wajib, memanggil attempt_login(),
+//           lalu mengembalikan JSON response atau redirect_to_dashboard()
+// Output  : JSON response / HTTP Redirect / string $error untuk tampilan form
+// ------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
     if (stripos($contentType, 'application/json') !== false) {
@@ -71,7 +88,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ==== Render Layout (head) ====
+// ------------------------------------------------------------------------
+// [TAHAP 3] Render Layout Head & Markup Kartu Form Login
+// Input   : $page_title, $error, csrf_token(), status demo_mode()
+// Proses  : Meng-include head.php lalu merender form login, pesan error,
+//           tombol akses cepat demo (jika aktif), dan tautan registrasi/lupa sandi
+// Output  : Dokumen HTML halaman login
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
     <main class="auth-main">
@@ -156,7 +179,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
       </article>
     </main>
 
-    <!-- ==== Script Halaman ==== -->
+    <!-- [TAHAP 4] Skrip Inline Toggle Visibilitas Password & Bundle JS Halaman -->
     <script>
       // Toggle tipe input password <-> text dan tukar ikon mata.
       // Parameter: inputId (id input), btn (tombol toggle, opsional).

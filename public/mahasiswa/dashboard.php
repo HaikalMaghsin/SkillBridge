@@ -1,38 +1,54 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// dashboard.php — Halaman dashboard utama mahasiswa
-// =============================================================================
-// Deskripsi : Ringkasan target karier, skill, skill gap, dan bukti (evidence)
-//             mahasiswa dalam satu halaman. Kartu diisi via JS dari API.
-// Role      : mahasiswa
-// Dipanggil  : routing langsung (public/mahasiswa/dashboard.php)
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
-//              includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
-//              public/js/ui.js, public/js/api.js, public/js/pages/dashboard.js
-// Catatan   : Slot #card-target, #card-skills, #card-explore, #card-evidence
-//             dirender oleh dashboard.js; #pipeline-notifications untuk notif HR.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Dashboard Utama Mahasiswa
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/dashboard.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /mahasiswa/dashboard.php & redirect login
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/dashboard.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via dashboard.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role mahasiswa (check_auth), & metadata layout
+|   2. Render layout head & navbar mahasiswa
+|   3. Render shell konten utama (heading, slot pipeline HR, 4 kartu ringkasan)
+|   4. Render footer mahasiswa & pemuatan bundle skrip (ui, api, dashboard.js)
+|==========================================================================
+*/
 
-// ==== Bootstrap Halaman ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role Mahasiswa, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('mahasiswa')
+// Proses  : Memproteksi halaman khusus mahasiswa lalu menetapkan variabel
+//           $page_title, $role, $path_prefix, $nav_active, dan $body_attrs
+// Output  : Variabel konfigurasi siap dipakai layout head & header
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// Proteksi halaman: wajib login sebagai mahasiswa (role DB 'user')
 check_auth('mahasiswa');
 
-// Konfigurasi layout & navigasi aktif dashboard mahasiswa
 $page_title = 'Dashboard · SkillBridge';
 $role = 'mahasiswa';
 $path_prefix = '../';
 $nav_active = 'dashboard';
 $body_attrs = 'data-nav="dashboard"';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Navbar Mahasiswa
+// Input   : Variabel metadata halaman dari Tahap 1
+// Proses  : Meng-include head.php dan mahasiswa_header.php
+// Output  : Struktur HTML awal + top navigation bar mahasiswa
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
-    <!-- ==== Konten Utama ==== -->
+    <!-- [TAHAP 3] Render Shell Konten Utama Dashboard (Slot Notifikasi HR & 4 Kartu) -->
     <main style="max-width: 1040px; margin: 0 auto; padding: 40px 48px 48px">
       <!-- ==== Page Heading: judul + tombol Add Evidence ==== -->
       <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 24px">
@@ -130,7 +146,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 
     
 
-<?php // ==== Footer & Script Halaman ==== ?>
+<?php // [TAHAP 4] Render Footer Mahasiswa & Pemuatan Bundle Skrip Halaman ?>
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
     <!-- ==== Script: UI helper, API client, lalu render dashboard ==== -->

@@ -1,29 +1,36 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// hr_header.php — Header konsol HR/Recruiter (nama perusahaan, profil, notifikasi)
-// =============================================================================
-// Deskripsi : Partial header untuk seluruh halaman konsol HR. Menampilkan tombol
-//             toggle sidebar, judul workspace/perusahaan, pill role, lonceng
-//             notifikasi pelamar baru, serta nama + avatar akun HR aktif.
-// Role      : hr
-// Dipanggil  : di-include oleh layout/halaman area HR (hr_header).
-// Bergantung : config/app.php, config/r2.php | e(), base_url(), current_user(),
-//             current_user_company(), r2_display_url() | CSS .rec-header*
-// Catatan   : $rec_title opsional (fallback 'Perusahaan Partner'). Badge notif
-//             diisi via JS (#hr-notif-link/#hr-notif-badge). Avatar fallback ke
-//             inisial. Endpoint lonceng: hr/candidates.php?status=New.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Top Header Konsol HR / Recruiter (Perusahaan, Notif, Avatar)
+| ROLE         : HR
+| LAYER        : Layout
+| FILE         : includes/layouts/hr_header.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Seluruh halaman konsol HR (public/hr/*.php)
+| MEMANGGIL    : includes/config/app.php, includes/config/r2.php,
+|                current_user(), current_user_company() (dari auth.php)
+| TABEL DB     : Tidak langsung ke DB (fallback current_user_company() bila perlu)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap app/r2 & persiapan data akun HR + judul workspace ($rec_title)
+|   2. Render <header class="rec-header"> (toggle sidebar, lonceng notif,
+|      resolusi label perusahaan, dan avatar R2/inisial)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Dependensi & Persiapan Data Akun HR Aktif
+// Input   : Variabel opsional $rec_title & sesi dari current_user()
+// Proses  : Memuat app.php & r2.php lalu mengambil profil akun HR aktif
+// Output  : Variabel $user dan $rec_title siap dirender
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/r2.php';
 
-// ==== Data Akun HR Aktif ====
-// Ambil data akun HR aktif untuk tampilan nama, nama perusahaan, badge notifikasi, dan avatar
 $user = current_user() ?? [];
-// Judul workspace: milik halaman pemanggil, default bila tidak di-set
 $rec_title = $rec_title ?? 'Perusahaan Partner';
 ?>
-<!-- ==== Header Bar ==== -->
+<!-- [TAHAP 2] Render Header Konsol HR (Toggle Sidebar, Lonceng Pelamar, Profil & Avatar) -->
 <header class="rec-header">
   <!-- ==== Kiri: Toggle Sidebar + Judul Workspace + Role Pill ==== -->
   <div class="rec-header-left">

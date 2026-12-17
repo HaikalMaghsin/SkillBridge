@@ -1,30 +1,37 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// forgot-password.php — Halaman permintaan tautan reset kata sandi (semua role)
-// =============================================================================
-// Deskripsi : Form input email untuk meminta tautan reset kata sandi. Berlaku untuk
-//             3 role (Mahasiswa, HR Mitra, Admin). Menampilkan pesan sukses/gagal dan
-//             link verifikasi langsung saat SMTP offline (mode pengujian lokal).
-// Role      : public
-// Dipanggil  : akses langsung via URL; memuat layout includes/layouts/head.php
-// Bergantung : includes/auth/auth.php, includes/auth/password_reset.php,
-//              includes/layouts/head.php, public/js/ui.js
-// Catatan   : POST divalidasi CSRF. Link preview hanya dirender bila mail_mode
-//             bernilai 'log' / 'fallback_log'. Proses reset via request_password_reset().
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Permintaan Reset Kata Sandi (Lupa Password)
+| ROLE         : Shared: Mahasiswa/HR/Admin (Publik)
+| LAYER        : Page Shell
+| FILE         : public/forgot-password.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /forgot-password.php (tautan dari login.php)
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/password_reset.php,
+|                includes/layouts/head.php, public/js/ui.js
+| TABEL DB     : Tidak langsung ke DB (delegasi ke request_password_reset)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth & password_reset, guard sudah login, & variabel state
+|   2. Pemrosesan POST permintaan reset (CSRF + request_password_reset + link dev)
+|   3. Render layout head, kartu form lupa sandi, alert, & skrip UI
+|==========================================================================
+*/
 
-// ==== Bootstrap & Dependensi ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Sesi Sudah Login, & Inisialisasi Variabel
+// Input   : Sesi pengguna aktif (is_logged_in)
+// Proses  : Mengalihkan pengguna yang sudah login ke dashboard role-nya,
+//           lalu menginisialisasi variabel tampilan ($error, $success, $preview_link)
+// Output  : Redirect (jika sudah login) atau state awal form
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/auth/auth.php';
 require_once __DIR__ . '/../includes/auth/password_reset.php';
 
-// ==== Guard Sesi: Redirect jika Sudah Login ====
-// Jika sudah login, langsung lempar ke dashboard role masing-masing
 if (is_logged_in()) {
     redirect_to_dashboard(get_user_role());
 }
 
-// ==== Inisialisasi Variabel Halaman ====
 $page_title = 'Lupa Kata Sandi · SkillBridge';
 $role = 'public';
 $error = '';
@@ -32,7 +39,14 @@ $success = '';
 $preview_link = '';
 $email_input = '';
 
-// ==== Pemrosesan Form POST: Permintaan Reset Kata Sandi ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Pemrosesan POST Permintaan Tautan Reset Kata Sandi
+// Input   : $_POST['email'], token CSRF
+// Proses  : Memverifikasi CSRF dan kelengkapan email, memanggil
+//           request_password_reset(), lalu menyiapkan $preview_link bila
+//           mail_mode berstatus 'log' atau 'fallback_log'
+// Output  : State $success/$error/$preview_link untuk dirender di HTML
+// ------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_verify()) {
         $error = 'Sesi formulir telah kedaluwarsa. Silakan muat ulang halaman.';
@@ -55,6 +69,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 3] Render Layout Head, Kartu Form Lupa Sandi, & Skrip UI
+// Input   : $page_title, $error, $success, $preview_link, $email_input
+// Proses  : Meng-include head.php lalu merender alert status, kotak preview
+//           mode lokal (jika ada), form POST ber-CSRF, dan ui.js
+// Output  : Dokumen HTML halaman lupa kata sandi
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
     <!-- ==== Kartu Autentikasi: Form Lupa Kata Sandi ==== -->

@@ -1,26 +1,38 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// public/admin/settings.php — Halaman Pengaturan Sistem & Profil Admin
-// =============================================================================
-// Deskripsi : Halaman pengaturan untuk akun administrator dan konfigurasi umum
-//             platform (nama platform, batas evidence, visibilitas portofolio
-//             default, status pendaftaran pengguna). Bagian panel admin.
-// Role      : admin
-// Dipanggil  : Langsung via routing panel admin (public/admin/).
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
-//              includes/layouts/admin_sidebar.php, includes/layouts/admin_header.php,
-//              includes/layouts/admin_footer.php, public/js/pages/admin-settings.js
-// Catatan   : Dua form (profil admin & konfigurasi platform) disubmit oleh
-//             admin-settings.js ke endpoint API; pembatasan peran di sisi klien
-//             hanya prototipe, otorisasi wajib ditegakkan di server.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Pengaturan Sistem & Profil Admin
+| ROLE         : Admin
+| LAYER        : Page Shell
+| FILE         : public/admin/settings.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Route langsung /public/admin/settings.php (sidebar admin)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/admin_sidebar.php,
+|                includes/layouts/admin_header.php,
+|                includes/layouts/admin_footer.php,
+|                public/js/pages/admin-settings.js
+| TABEL DB     : Tidak langsung ke DB (profil via /api/profile.php; config lokal)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap autentikasi admin (check_auth) & konfigurasi metadata halaman
+|   2. Render layout head & sidebar navigasi admin
+|   3. Render workspace pengaturan (form profil admin, form config platform, strip keamanan)
+|   4. Script inline toggle visibilitas password & include footer konsol admin
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Autentikasi Admin & Konfigurasi Metadata Halaman
+// Input   : Sesi user aktif
+// Proses  : Memvalidasi role 'admin' via check_auth('admin') dan menyiapkan metadata layout & $page_script
+// Output  : Variabel layout siap dipakai partial head/sidebar/footer
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
 // Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
-// ==== Proteksi Halaman & Konfigurasi Layout ====
 // Konfigurasi layout & script halaman pengaturan
 $page_title = 'Pengaturan Sistem · SkillBridge';
 $role = 'admin';
@@ -30,12 +42,22 @@ $body_class = 'admin-body';
 $body_attrs = 'data-admin-page="settings"';
 $page_script = 'admin-settings.js';
 
-// ==== Include Layout (Head, Sidebar) ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Navigasi Admin
+// Input   : Metadata halaman ($page_title, $admin_page, $body_class)
+// Proses  : Meng-include partial head.php dan admin_sidebar.php
+// Output  : Output awal dokumen HTML dan sidebar admin
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
+    <!-- ------------------------------------------------------------------------
+         [TAHAP 3] Render Workspace Pengaturan Sistem (Profil, Config, Info Keamanan)
+         Input   : Form #form-admin-profile dan #form-platform-config
+         Proses  : Merender admin_header.php, kartu profil administrator, kartu konfigurasi platform, dan strip catatan keamanan
+         Output  : Kerangka halaman pengaturan sistem siap dikontrol admin-settings.js
+         ------------------------------------------------------------------------ -->
     <div class="admin-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/admin_header.php'; ?>
 
@@ -140,12 +162,12 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
     </main>
 
     <script>
-      // ==== Script Inline: Toggle Visibilitas Password ====
-      // togglePasswordVisibility(inputId, btn): tukar tipe input antara password/teks.
-      // - inputId : string id input target (fallback bila tombol tak punya wrapper)
-      // - btn     : elemen tombol toggle; dipakai mencari input di .password-input-wrap
-      // - return  : void
-      // Memperbarui ikon mata, aria-pressed, aria-label, dan title tombol.
+      // ------------------------------------------------------------------------
+      // [TAHAP 4] Script Inline Toggle Password & Footer Konsol Admin
+      // Input   : inputId dan elemen tombol toggle password
+      // Proses  : Mengalihkan tipe input password/text, memperbarui ikon mata + ARIA, lalu meng-include admin_footer.php
+      // Output  : Helper global window.togglePasswordVisibility dan penutup HTML admin
+      // ------------------------------------------------------------------------
       function togglePasswordVisibility(inputId, btn) {
         var input = null;
         if (btn && btn.closest) {

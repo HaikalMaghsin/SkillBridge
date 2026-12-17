@@ -1,41 +1,51 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// cv.php — Halaman upload & ekstraksi skill dari CV mahasiswa
-// =============================================================================
-// Deskripsi : Form unggah CV mahasiswa (judul, berkas PDF, tautan opsional, konten teks).
-//             Berkas PDF disimpan ke Cloudflare R2; konten teks dianalisis untuk deteksi skill.
-//             Hasil deteksi ditampilkan di halaman berikutnya untuk dikonfirmasi mahasiswa.
-// Role      : mahasiswa
-// Dipanggil  : langsung via routing (public/mahasiswa/cv.php); layout di-include dari includes/layouts/
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
-//              includes/layouts/mahasiswa_header.php, includes/layouts/mahasiswa_footer.php,
-//              public/js/ui.js, public/js/api.js, public/js/pages/cv.js, Mozilla PDF.js 3.11.174
-// Catatan   : Wajib login (check_auth('mahasiswa')). Parsing PDF dilakukan di sisi klien (PDF.js)
-//              lalu dikirim ke endpoint API; endpoint API tidak disentuh di file ini.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Unggah CV & Ekstraksi Skill (Jalur CV Terpisah)
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/cv.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /mahasiswa/cv.php (mengarahkan ke cv_review.php)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+|                Mozilla PDF.js CDN, public/js/ui.js, api.js, pages/cv.js
+| TABEL DB     : Tidak langsung ke DB (proses ekstraksi via api/cv.php oleh cv.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role mahasiswa (check_auth), & metadata layout
+|   2. Render layout head & navbar mahasiswa
+|   3. Render form unggah CV (#cv-upload-form) & kartu petunjuk alur kerja
+|   4. Render footer mahasiswa, konfigurasi PDF.js worker, & bundle skrip
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role Mahasiswa, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('mahasiswa')
+// Proses  : Memproteksi halaman khusus mahasiswa dan menyiapkan variabel layout
+// Output  : Variabel $page_title, $active_nav, $role_css, dan $page_js
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// ==== Autentikasi ====
-// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
-// ==== Konfigurasi Halaman & Asset ====
-// $page_title  : judul tab browser
-// $active_nav  : penanda menu aktif di header mahasiswa
-// $role_css    : daftar stylesheet khusus role
-// $page_js     : script halaman (dimuat manual di bawah, bukan oleh head.php)
 $page_title = 'CV Upload · SkillBridge';
 $active_nav = 'cv';
 $role_css = ['style.css'];
 $page_js = ['pages/cv.js'];
 
-// ==== Include Layout ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Navbar Mahasiswa
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan mahasiswa_header.php
+// Output  : Struktur HTML awal + top navigation bar mahasiswa
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
-<!-- ==== Konten Utama ==== -->
+<!-- [TAHAP 3] Render Form Unggah CV (#cv-upload-form) & Petunjuk Alur -->
 <main class="student-main">
   <!-- ==== Judul Halaman ==== -->
   <header class="page-head">
@@ -141,6 +151,7 @@ Example:
   </div>
 </main>
 
+<!-- [TAHAP 4] Render Footer Mahasiswa, Inisialisasi PDF.js CDN, & Bundle Skrip -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
     <!-- ==== Script Halaman ==== -->

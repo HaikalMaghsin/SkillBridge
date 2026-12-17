@@ -1,8 +1,35 @@
 <?php
-// includes/config/r2.php
-// Pure PHP AWS Signature V4 Client for Cloudflare R2 Storage (Bucket: skillbridge)
-// Includes automatic fallback to Data URI when R2 credentials are not configured or connection fails.
+/*
+|==========================================================================
+| FITUR        : Klien Storage Cloudflare R2 (AWS SigV4) & Fallback Data URI
+| ROLE         : Shared: Mahasiswa/HR/Admin
+| LAYER        : Config/Storage
+| FILE         : includes/config/r2.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/api/evidence.php, public/api/profile.php,
+|                public/media.php, public/p.php, serta layout/halaman yang
+|                menampilkan avatar atau berkas bukti dari R2
+| MEMANGGIL    : File .env (opsional), includes/config/app.php (lazy-load),
+|                ekstensi cURL ke endpoint *.r2.cloudflarestorage.com
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Pembacaan & pemuatan variabel dari file .env ke environment PHP
+|   2. Pengambilan konfigurasi kredensial & bucket R2 (r2_get_config)
+|   3. Validasi kelengkapan konfigurasi R2 (r2_is_configured)
+|   4. Upload objek biner ke R2 via PUT + AWS SigV4 / fallback Data URI
+|   5. Pengambilan objek biner dari R2 via GET + AWS SigV4 (r2_get_object)
+|   6. Konversi URL publik R2 ke URL proxy same-origin media.php
+|==========================================================================
+*/
 
+// ------------------------------------------------------------------------
+// [TAHAP 1] Inisialisasi & Parsing File .env
+// Input   : File .env di root proyek (jika ada)
+// Proses  : Membaca pasangan KEY=VALUE dan menyimpannya ke putenv, $_ENV,
+//           serta $_SERVER agar kredensial R2 terbaca walau r2.php dimuat sendiri
+// Output  : Environment variable R2_* tersedia di runtime PHP
+// ------------------------------------------------------------------------
 (function () {
     $file = __DIR__ . '/../../.env';
     if (!file_exists($file)) {
@@ -23,6 +50,13 @@
     }
 })();
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Pembacaan Konfigurasi Kredensial R2
+// Input   : Environment variable R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
+//           R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_URL
+// Proses  : Mengumpulkan seluruh parameter R2 dengan default bucket 'skillbridge'
+// Output  : array asosiatif konfigurasi R2
+// ------------------------------------------------------------------------
 function r2_get_config(): array {
     return [
         'account_id' => getenv('R2_ACCOUNT_ID') ?: '',
@@ -33,6 +67,12 @@ function r2_get_config(): array {
     ];
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 3] Validasi Kelengkapan Konfigurasi R2
+// Input   : Hasil r2_get_config()
+// Proses  : Memastikan semua field wajib terisi dan bukan placeholder 'isi_*'
+// Output  : bool (true jika siap terhubung ke R2, false jika tidak)
+// ------------------------------------------------------------------------
 function r2_is_configured(): bool {
     $cfg = r2_get_config();
     return !empty($cfg['account_id']) &&
@@ -44,10 +84,14 @@ function r2_is_configured(): bool {
            strpos($cfg['access_key'], 'isi_') === false;
 }
 
-/**
- * Upload binary bytes to Cloudflare R2 bucket using AWS Signature V4.
- * Returns array with keys: ok (bool), url (string), storage ('r2'|'data_uri').
- */
+// ------------------------------------------------------------------------
+// [TAHAP 4] Upload Objek Biner ke R2 (PUT + AWS SigV4) & Fallback Data URI
+// Input   : string $objectKey, string $binaryBody, string $contentType
+// Proses  : Jika R2 siap & cURL tersedia, menyusun Canonical Request,
+//           String-to-Sign, dan HMAC-SHA256 Signature V4 lalu PUT ke R2;
+//           jika tidak dikonfigurasi/gagal, otomatis fallback ke Data URI base64
+// Output  : array ['ok' => bool, 'url' => string, 'storage' => 'r2'|'data_uri', ...]
+// ------------------------------------------------------------------------
 function r2_upload_bytes(string $objectKey, string $binaryBody, string $contentType = 'image/webp'): array {
     $fallbackDataUri = 'data:' . $contentType . ';base64,' . base64_encode($binaryBody);
 
@@ -167,11 +211,13 @@ function r2_upload_bytes(string $objectKey, string $binaryBody, string $contentT
     ];
 }
 
-/**
- * Ambil objek dari R2 (dipakai oleh proxy media.php agar gambar/berkas tetap
- * bisa diakses walau domain publik r2.dev diblokir jaringan pengguna).
- * Returns: ok (bool), body (string), error (string).
- */
+// ------------------------------------------------------------------------
+// [TAHAP 5] Pengambilan Objek Biner dari R2 (GET + AWS SigV4)
+// Input   : string $objectKey (kunci path objek di dalam bucket R2)
+// Proses  : Menandatangani request HTTP GET dengan AWS Signature V4 dan
+//           mengambil isi biner objek via cURL (dipakai oleh proxy media.php)
+// Output  : array ['ok' => true, 'body' => string] atau ['ok' => false, 'error' => string]
+// ------------------------------------------------------------------------
 function r2_get_object(string $objectKey): array {
     if (!r2_is_configured()) {
         return ['ok' => false, 'error' => 'R2 not configured'];
@@ -249,10 +295,13 @@ function r2_get_object(string $objectKey): array {
     return ['ok' => true, 'body' => $body];
 }
 
-/**
- * Ubah URL publik R2 menjadi URL proxy same-origin (media.php) supaya tidak
- * bergantung pada domain r2.dev yang bisa diblokir ISP.
- */
+// ------------------------------------------------------------------------
+// [TAHAP 6] Konversi URL Publik R2 ke URL Proxy Same-Origin (media.php)
+// Input   : mixed $url (URL publik R2, Data URI, atau string kosong)
+// Proses  : Jika URL berawalan R2_PUBLIC_URL, mengekstrak object key dan
+//           mengubahnya menjadi base_url('media.php?key=...') agar kebal blokir ISP
+// Output  : string URL proxy same-origin atau nilai asli jika bukan URL R2
+// ------------------------------------------------------------------------
 function r2_display_url($url) {
     if (!is_string($url) || $url === '' || strpos($url, 'data:') === 0) {
         return $url;

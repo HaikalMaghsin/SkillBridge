@@ -1,29 +1,35 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// profile.php — Halaman profil pribadi, akademik & visibilitas publik mahasiswa
-// =============================================================================
-// Deskripsi : Halaman akun mahasiswa yang menampilkan data personal, detail akun,
-//             ringkasan portofolio (skill/evidence/career target), dan menu pengaturan
-//             (edit info, ganti password, visibilitas portofolio).
-// Role      : mahasiswa
-// Dipanggil : permintaan HTTP langsung ke /public/mahasiswa/profile.php
-// Bergantung: includes/auth/auth.php, includes/layouts/head.php,
-//             includes/layouts/mahasiswa_header.php, includes/layouts/mahasiswa_footer.php,
-//             public/css (via asset), public/js/ui.js, public/js/api.js,
-//             public/js/pages/profile.js
-// Catatan   : $user berasal dari current_user(); data skill/evidence/career & aksi edit
-//             diisi dinamis oleh profile.js (memanggil endpoint API). Nilai institution,
-//             program, semester, location, member-since, visibility adalah placeholder
-//             statis di markup.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Profil Pribadi, Akademik, & Pengaturan Akun Mahasiswa
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/profile.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /mahasiswa/profile.php & menu Profile
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/profile.js
+| TABEL DB     : Tidak langsung ke DB (data dinamis dimuat via profile.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role mahasiswa (check_auth), & metadata layout
+|   2. Render layout head & navbar mahasiswa
+|   3. Render shell profil (Personal Info, Account Details, Overview, Settings)
+|   4. Render footer mahasiswa & pemuatan bundle skrip (ui, api, profile.js)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role Mahasiswa, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('mahasiswa') & current_user()
+// Proses  : Memproteksi halaman khusus mahasiswa dan menetapkan variabel layout
+// Output  : Variabel $user, $page_title, $role, $path_prefix, $nav_active, $body_attrs
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// ==== Proteksi & Konfigurasi Halaman ====
-// Wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
-// Ambil data akun login & siapkan konfigurasi halaman Profile
 $user = current_user();
 $page_title = 'My Profile · SkillBridge';
 $role = 'mahasiswa';
@@ -31,11 +37,18 @@ $path_prefix = '../';
 $nav_active = 'profile';
 $body_attrs = 'data-nav="profile"';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Navbar Mahasiswa
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan mahasiswa_header.php
+// Output  : Struktur HTML awal + top navigation bar mahasiswa
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
+    <!-- [TAHAP 3] Render Shell Halaman Profil (Personal Info, Account, Overview, Settings) -->
     <main class="container">
       <!-- ==== Page Heading ==== -->
       <div class="page-head">
@@ -229,7 +242,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 
     
 
-<?php // ==== Footer & Script Halaman ==== ?>
+<?php // [TAHAP 4] Render Footer Mahasiswa & Pemuatan Bundle Skrip Halaman ?>
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
     <!-- Helper UI global, API client, lalu logika khusus halaman profile -->

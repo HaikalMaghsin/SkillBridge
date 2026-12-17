@@ -1,20 +1,32 @@
-// @frontend-doc
-// =============================================================================
-// career.js — Peta Target Karier & Lowongan dengan UX Adaptif 3-Tier
-// =============================================================================
-// Deskripsi : Mengelola halaman Target Karier mahasiswa. Menampilkan target
-//             karier aktif beserta grid lowongan (State 1) atau grid pilihan
-//             karier (State 2), lengkap dengan modal detail lowongan.
-// Role      : mahasiswa
-// Dipanggil  : public/mahasiswa/career.php (script js/pages/career.js)
-// Bergantung : js/ui.js (UI.el/clear/toast), js/api.js (API.getCareers/
-//             getSkillCatalog/getMySkills/getTargetCareer/setTarget),
-//             endpoint api/vacancies-by-career.php & api/express-interest.php
-// Catatan   : window.APP_BASE_URL & meta[name="csrf-token"] wajib ada.
-//             ID elemen DOM (grid, modal, dsb) dipasok oleh career.php.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Peta Target Karier & Lowongan Aktif dengan UX Adaptif 3-Tier
+| ROLE         : Mahasiswa
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/career.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/mahasiswa/career.php
+| MEMANGGIL    : public/js/ui.js, public/js/api.js,
+|                /api/vacancies-by-career.php, /api/express-interest.php
+| TABEL DB     : Tidak langsung ke DB (via REST API PHP)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap paralel data karier, katalog skill, my-skills, targetId, & init()
+|   2. State 1: tampilkan header target karier aktif & muat grid lowongan aktif
+|   3. Render kartu lowongan & modal detail lowongan (skills owned vs gap)
+|   4. Aksi modal adaptif 3-Tier & pengiriman express interest ke HR
+|   5. State 2: grid pemilihan karier (awal & modal) + penyimpanan target baru
+|   6. Helper chip skill (renderSkillChip) & navigasi fokus gap (focusToCompany)
+|==========================================================================
+*/
 
-// ==== Bootstrap & Data Awal ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Paralel Data Referensi & Inisialisasi Listener Modal
+// Input   : API.getCareers(), API.getSkillCatalog(), API.getMySkills(), API.getTargetCareer()
+// Proses  : Mengambil data awal paralel, membangun mineSet, mendaftarkan
+//           listener tombol ganti role/tutup modal, lalu memilih State 1 atau 2
+// Output  : Tampilan awal halaman Career Target ter-render
+// ------------------------------------------------------------------------
 (async () => {
   const { el, clear } = UI;
   // Ambil data referensi sekaligus: daftar karier, katalog skill, skill milik user
@@ -61,9 +73,13 @@
     }
   }
 
-  // ============ STATE 1: Show Current Target + Vacancies Grid ============
-  // Tampilkan target karier aktif (ikon, nama, deskripsi, chip skill) + lowongan
-  // Param: careerId — id karier target | Balik: - (fallback State 2 bila tak ditemukan)
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] State 1 — Tampilkan Target Karier Aktif & Muat Lowongan
+  // Input   : careerId
+  // Proses  : Merender detail target karier aktif + chip skill wajib, lalu
+  //           mengambil daftar lowongan dari api/vacancies-by-career.php
+  // Output  : Header target aktif & daftar kartu lowongan (atau empty state)
+  // ------------------------------------------------------------------------
   async function showState1(careerId) {
     const target = careers.find((c) => c.id === careerId);
     if (!target) {
@@ -127,9 +143,13 @@
     }
   }
 
-  // ============ Render Vacancy Card (Grid Item) ============
-  // Bangun elemen kartu lowongan untuk grid; klik membuka modal detail
-  // Param: vacancy — objek lowongan (title, company, tier, skills, dll) | Balik: elemen <article>
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Render Kartu Lowongan & Modal Detail Lowongan
+  // Input   : objek vacancy (title, company, tier, skills owned/gap)
+  // Proses  : Membangun kartu lowongan pada grid serta mengisi seluruh field
+  //           modal #vacancy-detail-modal termasuk pemisahan skill owned vs gap
+  // Output  : Elemen <article> kartu lowongan & modal detail terbuka
+  // ------------------------------------------------------------------------
   function renderVacancyCard(vacancy) {
     // Warna badge per Tier (1-3), fallback Tier 3
     const tierColors = {
@@ -307,8 +327,14 @@
     document.body.classList.add('modal-open');
   }
 
-  // Atur tombol modal lowongan secara adaptif sesuai Tier kecocokan skill (Tier 1, 2, atau 3)
-  // Param: vacancy — objek lowongan | Balik: - (memasang listener pada tombol modal)
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Aksi Modal Adaptif 3-Tier & Express Interest ke HR
+  // Input   : objek vacancy, vacancyId, tier (1|2|3), token CSRF
+  // Proses  : Menyesuaikan CTA modal sesuai Tier (langsung / jalur intern /
+  //           konfirmasi Tier 3), mengirim POST ke api/express-interest.php,
+  //           dan menutup modal atau mengarahkan ke dashboard.php
+  // Output  : Respons minat tersimpan di pipeline HR + notifikasi toast
+  // ------------------------------------------------------------------------
   function setupModalActions(vacancy) {
     const btnFocusGap = document.getElementById('modal-btn-focus-gap');
     const btnExpressInterest = document.getElementById('modal-btn-express-interest');
@@ -407,9 +433,13 @@
     currentVacancy = null;
   }
 
-  // ============ STATE 2: Show Career Grid (Initial or Modal) ============
-  // Tampilkan grid pilihan karier penuh sebagai layar awal (tanpa target aktif)
-  // Param: - | Balik: -
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] State 2 — Grid Pemilihan Karier (Awal & Modal) & Simpan Target
+  // Input   : daftar careers, targetId, pilihan karier baru
+  // Proses  : Menampilkan grid kartu karier baik di halaman utama maupun modal
+  //           "Ganti Role", lalu menyimpan pilihan baru melalui API.setTarget()
+  // Output  : Target karier diperbarui di server & beralih ke State 1
+  // ------------------------------------------------------------------------
   function showState2Initial() {
     const gridEl = document.getElementById('career-grid');
     const headerEl = document.getElementById('current-target-header');
@@ -543,9 +573,13 @@
     }
   }
 
-  // ============ Helper Functions ============
-  // Bikin chip skill; warna berbeda bila skill sudah dimiliki user
-  // Param: skill — objek skill, owned — true bila user sudah punya | Balik: elemen <span>
+  // ------------------------------------------------------------------------
+  // [TAHAP 6] Helper Chip Skill & Navigasi Fokus Skill Gap
+  // Input   : objek skill + boolean owned, atau vacancyId
+  // Proses  : Membentuk elemen chip skill berwarna sesuai kepemilikan dan
+  //           mengarahkan ke mahasiswa/gap.php?vacancy_id=<id>
+  // Output  : Elemen <span> chip skill / navigasi halaman gap.php
+  // ------------------------------------------------------------------------
   function renderSkillChip(skill, owned) {
     const color = owned ? "var(--accent)" : "var(--primary)";
     const bg = owned ? "var(--tint-pink)" : "var(--tint-indigo)";

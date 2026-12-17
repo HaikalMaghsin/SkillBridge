@@ -1,40 +1,53 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// gap.php — Halaman analisis Skill Gap mahasiswa (target vs skill dimiliki)
-// =============================================================================
-// Deskripsi : Menampilkan perbandingan antara target karier, skill yang sudah
-//             direkam (My Skills), dan skill yang perlu dipelajari berikutnya.
-//             Seluruh isi dinamis diisi oleh js/pages/gap.js via API.
-// Role      : mahasiswa
-// Dipanggil  : diakses langsung via URL public/mahasiswa/gap.php
-// Bergantung : js/ui.js, js/api.js, js/pages/gap.js, layout head + mahasiswa_header/footer
-// Catatan   : Data & rekomendasi dimuat endpoint API dari gap.js; container
-//             #target-info, #stat-tiles, #have-list, #explore-list, #next-step-box
-//             adalah titik render JS. Tidak ada query DB langsung di file ini.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Analisis Skill Gap Mahasiswa
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/gap.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /mahasiswa/gap.php (?vacancy_id= opsional)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/gap.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via gap.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role mahasiswa (check_auth), & metadata layout
+|   2. Render layout head & navbar mahasiswa
+|   3. Render shell konten 2 kolom (target/stat/have di kiri, explore/next-step di kanan)
+|   4. Render footer mahasiswa & pemuatan bundle skrip (ui, api, gap.js)
+|==========================================================================
+*/
 
-// ==== Proteksi Akses ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role Mahasiswa, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('mahasiswa')
+// Proses  : Memproteksi rute khusus mahasiswa dan menetapkan variabel layout
+// Output  : Variabel $page_title, $role, $path_prefix, $nav_active, $body_attrs
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// Proteksi halaman: wajib login sebagai mahasiswa
 check_auth('mahasiswa');
 
-// ==== Konfigurasi Layout & Navigasi ====
-// Konfigurasi layout & navigasi aktif Skill Gap
 $page_title = 'Skill Gap · SkillBridge';
 $role = 'mahasiswa';
 $path_prefix = '../';
 $nav_active = 'gap';
 $body_attrs = 'data-nav="gap"';
 
-// ==== Include Layout: Head + Header Mahasiswa ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Navbar Mahasiswa
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan mahasiswa_header.php
+// Output  : Struktur HTML awal + top navigation bar mahasiswa
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
-    <!-- ==== Konten Utama: Skill Gap ==== -->
+    <!-- [TAHAP 3] Render Shell Konten Skill Gap (Grid 2 Kolom & Slot Render JS) -->
     <main class="container">
       <!-- ==== Judul Halaman ==== -->
       <div class="page-head">
@@ -93,7 +106,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
     </main>
 
 
-    <!-- ==== Footer + Script Halaman ==== -->
+    <!-- [TAHAP 4] Render Footer Mahasiswa & Pemuatan Bundle Skrip Halaman -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
     <!-- ==== Script: UI helper, API client, logika halaman gap ==== -->

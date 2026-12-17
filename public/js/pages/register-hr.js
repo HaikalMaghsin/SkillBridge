@@ -1,28 +1,38 @@
-// @frontend-doc
-// =============================================================================
-// register-hr.js — validasi klien form registrasi perusahaan / HR partner
-// =============================================================================
-// Deskripsi : Menangani submit form registrasi HR: cek field wajib terisi,
-//             validasi panjang kata sandi (min 8 karakter), dan toggle
-//             visibilitas kata sandi. Hanya validasi sisi klien; validasi
-//             final tetap dilakukan di server.
-// Role      : public
-// Dipanggil  : halaman registrasi HR (views/pages/register-hr.php / route terkait)
-// Bergantung : helper global UI.toast (opsional), window.togglePasswordVisibility (opsional)
-// Catatan   : Membutuhkan elemen #register-hr-form; jika tidak ada, script berhenti.
-//             Fallback alert() dipakai bila UI.toast tidak tersedia.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Validasi Sisi Klien Form Registrasi Perusahaan / HR
+| ROLE         : HR (Publik)
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/register-hr.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/register-hr.php
+| MEMANGGIL    : UI.toast (opsional), window.togglePasswordVisibility (opsional)
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Inisialisasi listener DOMContentLoaded & pencarian form#register-hr-form
+|   2. Validasi submit (field bertanda * wajib terisi & kata sandi >= 8 char)
+|   3. Handler toggle visibilitas kata sandi (delegasi global / fallback manual)
+|==========================================================================
+*/
 
-// ==== Inisialisasi Halaman ====
-// Menunggu DOM siap, mengambil form registrasi HR, lalu memasang handler.
-// Tidak melakukan apa pun bila form tidak ditemukan di halaman.
+// ------------------------------------------------------------------------
+// [TAHAP 1] Inisialisasi Listener Halaman Registrasi HR
+// Input   : Event DOMContentLoaded & elemen #register-hr-form
+// Proses  : Memastikan form tersedia sebelum memasang event listener
+// Output  : Pendaftaran handler submit dan toggle password
+// ------------------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("register-hr-form");
   if (!form) return;
 
-  // ==== Validasi Submit ====
-  // Handler submit: cek semua field wajib dan panjang kata sandi.
-  // Membatalkan submit (preventDefault) bila validasi gagal.
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Validasi Submit Form Registrasi HR
+  // Input   : Nilai company_name, industry, name, email, dan password
+  // Proses  : Membatalkan submit dan menampilkan toast/alert bila ada kolom
+  //           wajib yang kosong atau panjang sandi < 8 karakter
+  // Output  : Form dikirim POST ke register-hr.php atau dibatalkan
+  // ------------------------------------------------------------------------
   form.addEventListener("submit", (e) => {
     const compName = form.company_name?.value.trim();
     const industry = form.industry?.value.trim();
@@ -52,9 +62,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ==== Toggle Visibilitas Kata Sandi ====
-  // Tombol toggle password; pakai window.togglePasswordVisibility bila ada,
-  // jika tidak, lakukan toggle manual (type, ikon mata, atribut aksesibilitas).
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Handler Toggle Visibilitas Kata Sandi
+  // Input   : Klik pada [data-password-toggle] atau .password-toggle-btn
+  // Proses  : Memanggil window.togglePasswordVisibility jika ada, atau fallback
+  //           mengganti tipe input, ikon mata, serta atribut ARIA
+  // Output  : Perubahan visibilitas input password di DOM
+  // ------------------------------------------------------------------------
   const toggleBtn = form.querySelector("[data-password-toggle], .password-toggle-btn");
   if (toggleBtn) {
     toggleBtn.addEventListener("click", (e) => {

@@ -1,26 +1,38 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// admin_sidebar.php — Sidebar navigasi konsol admin (desktop & mobile drawer)
-// =============================================================================
-// Deskripsi : Partial sidebar untuk seluruh halaman konsol admin. Menampilkan brand
-//             OWNER CONSOLE, menu accordion per kategori (overview, pengguna, karier,
-//             pengaturan), konteks akses admin, dan tombol logout. Di desktop tampil
-//             permanen; di mobile tampil sebagai drawer dengan backdrop.
-// Role      : admin
-// Dipanggil  : include dari halaman konsol admin (mis. admin/index.php)
-// Bergantung : includes/config/app.php (fungsi e(), base_url())
-// Catatan   : $admin_page (di-set halaman pemanggil) menentukan grup accordion yang
-//             terbuka dan item nav ber-class active. Drawer mobile ditutup lewat
-//             elemen ber-atribut data-close-sidebar (handler di public/js).
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Layout Sidebar Navigasi Konsol Admin
+| ROLE         : Admin
+| LAYER        : Layout
+| FILE         : includes/layouts/admin_sidebar.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Seluruh halaman panel admin (public/admin/*.php)
+| MEMANGGIL    : includes/config/app.php (e, base_url)
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap konfigurasi dan tentukan penanda halaman aktif ($admin_page)
+|   2. Render backdrop mobile drawer & <aside class="admin-sidebar"> (4 grup accordion + logout)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Konfigurasi & Penanda Halaman Aktif
+// Input   : Variabel opsional $admin_page dari halaman pemanggil
+// Proses  : Memuat config/app.php dan menetapkan nilai default $admin_page = 'dashboard'
+// Output  : Variabel $admin_page siap menentukan grup <details> terbuka dan tautan .active
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../config/app.php';
 
-// ==== Setup Konteks Halaman ====
 // Penanda halaman aktif agar grup accordion sidebar otomatis terbuka
 $admin_page = $admin_page ?? 'dashboard';
 ?>
-<!-- ==== Backdrop Mobile Drawer ==== -->
+<!-- ------------------------------------------------------------------------
+     [TAHAP 2] Render Backdrop Mobile & Sidebar Navigasi Accordion Admin
+     Input   : $admin_page
+     Proses  : Merender backdrop mobile, brand OWNER CONSOLE, 4 grup accordion (Overview, Pengguna, Karier, Pengaturan), konteks akses, dan tautan logout
+     Output  : Markup HTML backdrop dan <aside class="admin-sidebar">
+     ------------------------------------------------------------------------ -->
 <!-- Overlay gelap di belakang drawer; klik menutup sidebar mobile (data-close-sidebar) -->
 <div class="sidebar-backdrop" data-close-sidebar></div>
 

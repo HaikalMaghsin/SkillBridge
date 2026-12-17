@@ -1,25 +1,36 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// candidate.php — Detail profil publik kandidat (read-only) untuk HR
-// =============================================================================
-// Deskripsi : Menampilkan profil kandidat (nama, target role, email), daftar skill
-//             confirmed, dan evidence. Data diisi via JS recruiter-candidate.js.
-//             Halaman tidak melakukan query DB sendiri; seluruh data diambil dari API.
-// Role      : hr
-// Dipanggil  : route langsung /hr/candidate.php?id=<user_id> (link dari candidates.php)
-// Bergantung : includes/auth/auth.php, includes/layouts/{head,hr_sidebar,hr_header,hr_footer}.php,
-//              public/js/pages/recruiter-candidate.js, CSS rec-* (recruiter dashboard)
-// Catatan   : Akses baca saja; ID kandidat dibaca JS dari query string. Elemen target
-//             ber-id cand-* wajib ada agar JS dapat merender hasil fetch.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Detail Profil Publik Kandidat Read-Only (HR)
+| ROLE         : HR
+| LAYER        : Page Shell
+| FILE         : public/hr/candidate.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /hr/candidate.php?id=<user_id>
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                hr_sidebar.php, hr_header.php, hr_footer.php,
+|                public/js/pages/recruiter-candidate.js
+| TABEL DB     : Tidak langsung ke DB (data diisi via recruiter-candidate.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role HR (check_auth), & metadata layout
+|   2. Render head, sidebar, & header konsol HR
+|   3. Render shell profil kandidat, daftar skill confirmed, & tabel evidence
+|   4. Render footer konsol HR & pemuatan skrip recruiter-candidate.js
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role HR, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('hr')
+// Proses  : Memproteksi halaman khusus HR dan menetapkan variabel layout &
+//           $page_script = 'recruiter-candidate.js'
+// Output  : Variabel konfigurasi siap dipakai layout HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// ==== Proteksi & Konfigurasi Halaman ====
-// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
-// Konfigurasi layout & script detail kandidat (recruiter-candidate.js)
 $page_title = 'Detail Kandidat · SkillBridge';
 $role = 'hr';
 $path_prefix = '../';
@@ -29,11 +40,17 @@ $body_class = 'rec-body';
 $body_attrs = 'data-rec-page="candidate"';
 $page_script = 'recruiter-candidate.js';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Konsol HR
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan hr_sidebar.php
+// Output  : Struktur HTML awal + navigasi samping HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
+    <!-- [TAHAP 3] Area Kerja Utama: Profil Kandidat, Skill Confirmed, & Tabel Evidence -->
     <div class="rec-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/hr_header.php'; ?>
 
@@ -115,5 +132,5 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
         </section>
       </main>
 
-<!-- ==== Footer Layout (menutup workspace + memuat script halaman) ==== -->
+<!-- [TAHAP 4] Render Footer Konsol HR & Pemuatan Skrip recruiter-candidate.js -->
 <?php require_once __DIR__ . '/../../includes/layouts/hr_footer.php'; ?>

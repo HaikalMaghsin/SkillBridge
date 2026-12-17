@@ -1,15 +1,38 @@
 <?php
-// includes/auth/password_reset.php
-// Logika Reset Password untuk 3 Role (Mahasiswa, HR, Admin) dengan Verifikasi Email & Token Aman
+/*
+|==========================================================================
+| FITUR        : Reset Kata Sandi Multi-Role dengan Verifikasi Email & Token
+| ROLE         : Shared: Mahasiswa/HR/Admin
+| LAYER        : Core/Auth
+| FILE         : includes/auth/password_reset.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/forgot-password.php, public/reset-password.php
+| MEMANGGIL    : includes/config/app.php, includes/config/database.php,
+|                includes/mail/mailer.php, includes/auth/auth.php
+| TABEL DB     : users (SELECT, UPDATE),
+|                password_reset_tokens (SELECT, INSERT, UPDATE)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Pemetaan label tampilan role untuk UI & email (get_role_display_name)
+|   2. Permintaan token reset & pengiriman email (request_password_reset)
+|   3. Verifikasi validitas & masa berlaku token (verify_password_reset_token)
+|   4. Penyelesaian reset password dalam transaksi PDO (complete_password_reset)
+|   5. Penyusunan template HTML email verifikasi reset (compose_reset_email_html)
+|   6. Penyusunan template HTML email notifikasi berhasil (compose_reset_success_email_html)
+|==========================================================================
+*/
 
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../mail/mailer.php';
 require_once __DIR__ . '/auth.php';
 
-/**
- * Format nama peran untuk label antarmuka & email
- */
+// ------------------------------------------------------------------------
+// [TAHAP 1] Pemetaan Label Tampilan Role untuk UI & Email
+// Input   : string $role ('admin'|'hr'|'user'|'mahasiswa')
+// Proses  : Mengonversi kode role menjadi label deskriptif berbahasa Indonesia
+// Output  : string label nama peran
+// ------------------------------------------------------------------------
 function get_role_display_name($role) {
     switch ($role) {
         case 'admin':
@@ -23,12 +46,15 @@ function get_role_display_name($role) {
     }
 }
 
-/**
- * Meminta token reset kata sandi dan mengirim email verifikasi ke pengguna.
- *
- * @param string $email
- * @return array
- */
+// ------------------------------------------------------------------------
+// [TAHAP 2] Permintaan Token Reset & Pengiriman Email Verifikasi
+// Input   : string $email
+// Proses  : Validasi format email, cari user case-insensitive di tabel users,
+//           cek is_active, buat token acak 32-byte (simpan hash SHA-256)
+//           dalam transaksi PDO (revoke token lama + insert token baru 1 jam),
+//           lalu kirim tautan reset via send_email()
+// Output  : array ['success' => bool, 'message'|'error' => string, ...]
+// ------------------------------------------------------------------------
 function request_password_reset($email) {
     $email = trim((string) $email);
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -130,12 +156,14 @@ function request_password_reset($email) {
     ];
 }
 
-/**
- * Memverifikasi validitas token reset dari URL.
- *
- * @param string $plain_token
- * @return array
- */
+// ------------------------------------------------------------------------
+// [TAHAP 3] Verifikasi Validitas, Masa Berlaku, & Status Token Reset
+// Input   : string $plain_token (64 karakter hex dari parameter URL)
+// Proses  : Validasi panjang/hex, hash SHA-256, join password_reset_tokens
+//           dengan users, lalu periksa eksistensi, used_at, is_expired,
+//           dan status is_active akun
+// Output  : array ['valid' => true, 'token_id', 'user_id', ...] atau ['valid' => false, 'error']
+// ------------------------------------------------------------------------
 function verify_password_reset_token($plain_token) {
     $plain_token = trim((string) $plain_token);
     if ($plain_token === '' || strlen($plain_token) !== 64 || !ctype_xdigit($plain_token)) {
@@ -207,14 +235,15 @@ function verify_password_reset_token($plain_token) {
     ];
 }
 
-/**
- * Menyelesaikan proses reset kata sandi dengan token valid.
- *
- * @param string $plain_token
- * @param string $new_password
- * @param string $confirm_password
- * @return array
- */
+// ------------------------------------------------------------------------
+// [TAHAP 4] Penyelesaian Reset Kata Sandi dalam Transaksi PDO
+// Input   : string $plain_token, string $new_password, string $confirm_password
+// Proses  : Memverifikasi token, validasi panjang (8-72) & kecocokan sandi,
+//           hash password baru, lalu dalam 1 transaksi PDO memperbarui
+//           users.password_hash dan menandai password_reset_tokens.used_at;
+//           mengirim email notifikasi keberhasilan
+// Output  : array ['success' => bool, 'message'|'error' => string, ...]
+// ------------------------------------------------------------------------
 function complete_password_reset($plain_token, $new_password, $confirm_password) {
     $verify = verify_password_reset_token($plain_token);
     if (!$verify['valid']) {
@@ -300,9 +329,13 @@ function complete_password_reset($plain_token, $new_password, $confirm_password)
     ];
 }
 
-/**
- * Template Email Verifikasi Reset Kata Sandi
- */
+// ------------------------------------------------------------------------
+// [TAHAP 5] Penyusunan Template HTML Email Verifikasi Reset
+// Input   : string $name, string $role_label, string $reset_url
+// Proses  : Melakukan escaping HTML terhadap variabel lalu merangkai
+//           template email responsif berisi tombol CTA dan tautan salin
+// Output  : string dokumen HTML email verifikasi reset
+// ------------------------------------------------------------------------
 function compose_reset_email_html($name, $role_label, $reset_url) {
     $safe_name = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
     $safe_role = htmlspecialchars($role_label, ENT_QUOTES, 'UTF-8');
@@ -386,9 +419,13 @@ function compose_reset_email_html($name, $role_label, $reset_url) {
 HTML;
 }
 
-/**
- * Template Email Notifikasi Berhasil Reset
- */
+// ------------------------------------------------------------------------
+// [TAHAP 6] Penyusunan Template HTML Email Notifikasi Reset Berhasil
+// Input   : string $name
+// Proses  : Melakukan escaping nama & mencatat stempel waktu WIB, lalu
+//           menyusun template HTML konfirmasi perubahan kata sandi
+// Output  : string dokumen HTML email notifikasi sukses
+// ------------------------------------------------------------------------
 function compose_reset_success_email_html($name) {
     $safe_name = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
     $time = date('d M Y, H:i') . ' WIB';

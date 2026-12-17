@@ -1,27 +1,32 @@
-// @frontend-doc
-// =============================================================================
-// admin-admins.js — Manajemen Akun Administrator
-// =============================================================================
-// Deskripsi : Skrip halaman daftar administrator. Memuat akun ber-role 'admin'
-//             dari API, menampilkan tabel, menangani pencarian/filter status,
-//             dan toggle aktif/non-aktif.
-// Role      : admin
-// Dipanggil  : public/admin/admins.php (via $page_script = 'admin-admins.js')
-// Bergantung : public/js/ui.js (UI.el, UI.clear, UI.toast, UI.formatDate),
-//              window.APP_BASE_URL, meta[name="csrf-token"]
-// Catatan   : Endpoint GET/PUT /api/admin/users.php?role=admin.
-//             Elemen: #admin-search, #admin-status-filter, #admins-table-body.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Controller Frontend Manajemen Akun Administrator
+| ROLE         : Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/admin-admins.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/admin/admins.php (melalui admin_footer.php)
+| MEMANGGIL    : GET/PUT /api/admin/users.php?role=admin, public/js/ui.js
+| TABEL DB     : Tidak langsung ke DB (via /api/admin/users.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Helper inisial, state modul, & pemuatan daftar akun admin dari API
+|   2. Filter pencarian/status & render tabel administrator (guard akun sendiri)
+|   3. Inisialisasi DOM, delegasi toggle status aktif/non-aktif, & binding filter
+|==========================================================================
+*/
 
-// ==== Inisialisasi Modul ====
 // IIFE async: enkapsulasi state & fungsi halaman admin-admins.
 (async () => {
   const { el, clear } = UI;
 
-  // ==== Util: Inisial Nama ====
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Helper Inisial, State Modul, & Pemuatan Daftar Admin
+  // Input   : GET /api/admin/users.php?role=admin dengan header X-CSRF-Token
+  // Proses  : Mengambil daftar akun admin dan current_user_id ke state lokal lalu memicu applyFilter()
+  // Output  : State allAdmins dan currentUserId terisi
+  // ------------------------------------------------------------------------
   // Ambil inisial nama administrator untuk avatar tabel
-  // @param {string} name - nama lengkap
-  // @return {string} 1-2 huruf inisial kapital
   function initials(name) {
     return name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   }
@@ -54,9 +59,12 @@
     applyFilter();
   }
 
-  // ==== Filter & Render ====
-  // Filter daftar admin berdasarkan nama/email dan status aktif
-  // @return {void}
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Filter Pencarian/Status & Render Tabel Administrator
+  // Input   : Nilai #admin-search, #admin-status-filter, allAdmins, dan currentUserId
+  // Proses  : Menyaring daftar admin lalu merender baris tabel ke #admins-table-body dengan tombol toggle disabled untuk akun sendiri
+  // Output  : Baris tabel administrator tampil di DOM
+  // ------------------------------------------------------------------------
   function applyFilter() {
     const q = (document.getElementById("admin-search").value || "").toLowerCase();
     const status = document.getElementById("admin-status-filter").value;
@@ -133,7 +141,12 @@
     }
   }
 
-  // ==== Binding Event (DOM Ready) ====
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Inisialisasi DOM, Delegasi Toggle Status Admin, & Binding Filter
+  // Input   : Event DOMContentLoaded, klik tombol toggle-status, dan input filter
+  // Proses  : Memuat data awal, mengirim PUT /api/admin/users.php untuk mengubah is_active admin lain, dan memasang listener filter
+  // Output  : Status admin diperbarui di backend dan tabel dimuat ulang
+  // ------------------------------------------------------------------------
   document.addEventListener("DOMContentLoaded", () => {
     load();
 

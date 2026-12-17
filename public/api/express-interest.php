@@ -1,15 +1,37 @@
 <?php
-// public/api/express-interest.php
-// POST: Tandai minat mahasiswa ke lowongan perusahaan
-// - Set student_profiles.is_public = TRUE
-// - Insert ke candidate_pipelines
+/*
+|==========================================================================
+| FITUR        : API Express Interest Mahasiswa ke Lowongan Perusahaan Mitra
+| ROLE         : Mahasiswa
+| LAYER        : Backend API
+| FILE         : public/api/express-interest.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/pages/career.js (expressInterest)
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php, generate_uuid_v4() (app.php)
+| TABEL DB     : job_vacancies (SELECT), student_profiles (UPDATE, INSERT),
+|                candidate_pipelines (INSERT/UPDATE UPSERT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard otorisasi mahasiswa, validasi POST, CSRF, & vacancy_id
+|   2. Validasi koneksi PDO & eksistensi lowongan aktif (job_vacancies)
+|   3. Transaksi PDO: publikasi profil (+ public_token UUID) & UPSERT pipeline 'New'
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi Mahasiswa, CSRF, & Validasi Input
+// Input   : Sesi aktif, HTTP POST, header X-CSRF-Token, JSON { vacancy_id }
+// Proses  : Memastikan user login sebagai mahasiswa, method POST, CSRF valid,
+//           dan vacancy_id tersedia
+// Output  : Variabel $user dan $vacancy_id tervalidasi (atau HTTP 400/401/403/405)
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai mahasiswa
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -44,6 +66,13 @@ if (!$vacancy_id) {
     exit;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Koneksi PDO & Validasi Eksistensi Lowongan Aktif
+// Input   : $vacancy_id
+// Proses  : Membuka koneksi DB dan memastikan lowongan berstatus 'active'
+//           tersedia untuk memperoleh company_id & title
+// Output  : Variabel $company_id & $vacancy (atau HTTP 404/503)
+// ------------------------------------------------------------------------
 try {
     $pdo = get_db_connection();
 
@@ -55,7 +84,6 @@ try {
 
     $user_id = $user['id'];
 
-    // Validasi vacancy exists dan ambil company_id
     $stmt = $pdo->prepare('
         SELECT company_id, title
         FROM job_vacancies
@@ -72,7 +100,14 @@ try {
 
     $company_id = (int)$vacancy['company_id'];
 
-    // Begin transaction
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Transaksi PDO: Publikasi Profil & UPSERT Candidate Pipeline
+    // Input   : $user_id, $company_id, $vacancy_id, generate_uuid_v4()
+    // Proses  : Mengaktifkan student_profiles.is_public = TRUE + memastikan
+    //           public_token UUID terisi (UPDATE atau INSERT), lalu melakukan
+    //           UPSERT ke candidate_pipelines dengan status awal 'New'
+    // Output  : JSON { "success": true, "message": ..., "vacancy_title": ... }
+    // ------------------------------------------------------------------------
     $pdo->beginTransaction();
 
     try {

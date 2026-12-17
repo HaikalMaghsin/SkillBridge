@@ -1,32 +1,36 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// roles.php — Halaman manajemen target role, lowongan & benchmark skill (HR)
-// =============================================================================
-// Deskripsi : Halaman HR untuk membuat/mengelola lowongan (target role), memetakan
-//             kebutuhan skill per lowongan untuk benchmark kandidat, dan memantau
-//             pelamar. Sebagian besar UI dirender oleh recruiter-roles.js.
-// Role      : hr
-// Dipanggil  : direct route /hr/roles.php (navigasi sidebar HR)
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
-//              includes/layouts/hr_sidebar.php, includes/layouts/hr_header.php,
-//              includes/layouts/hr_footer.php, public/js/pages/recruiter-roles.js
-// Catatan   : #rec-role-cards, #rec-mapping-panel, #modal-role, #form-role,
-//             #roles-summary adalah hook DOM yang dipakai recruiter-roles.js
-//             (endpoint API lowongan/role dipanggil dari JS tersebut).
-// =============================================================================
-// public/hr/roles.php
-// Halaman Manajemen Target Role, Lowongan & Benchmark Skill · SkillBridge
+/*
+|==========================================================================
+| FITUR        : Halaman Manajemen Target Role, Lowongan, & Benchmark Skill (HR)
+| ROLE         : HR
+| LAYER        : Page Shell
+| FILE         : public/hr/roles.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /hr/roles.php & menu Target Role sidebar HR
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                hr_sidebar.php, hr_header.php, hr_footer.php,
+|                public/js/pages/recruiter-roles.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via recruiter-roles.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role HR (check_auth), & metadata layout
+|   2. Render head, sidebar, & header konsol HR
+|   3. Render shell daftar lowongan aktif, panel benchmark skill, & modal CRUD
+|   4. Render footer konsol HR & pemuatan skrip recruiter-roles.js
+|==========================================================================
+*/
 
-// ==== Dependensi Auth ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role HR, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('hr')
+// Proses  : Memproteksi halaman khusus HR dan menetapkan variabel layout &
+//           $page_script = 'recruiter-roles.js'
+// Output  : Variabel konfigurasi siap dipakai layout HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// ==== Proteksi Halaman ====
-// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
-// ==== Konfigurasi Layout & Script ====
-// Konfigurasi layout & script halaman lowongan (recruiter-roles.js)
 $page_title = 'Target Role & Lowongan · SkillBridge';
 $role = 'hr';
 $path_prefix = '../';
@@ -35,12 +39,17 @@ $body_class = 'rec-body';
 $body_attrs = 'data-rec-page="roles"';
 $page_script = 'recruiter-roles.js';
 
-// ==== Layout: Head & Sidebar ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Konsol HR
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan hr_sidebar.php
+// Output  : Struktur HTML awal + navigasi samping HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
+    <!-- [TAHAP 3] Area Kerja Utama: Header, Kartu Lowongan, Panel Benchmark Skill, & Modal CRUD -->
     <div class="rec-workspace">
       <?php // ==== Header Workspace HR ==== ?>
       <?php require_once __DIR__ . '/../../includes/layouts/hr_header.php'; ?>
@@ -158,5 +167,5 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
         </div>
       </div>
 
-<?php // ==== Layout: Footer (menutup tag & memuat JS halaman) ==== ?>
+<?php // [TAHAP 4] Render Footer Konsol HR & Pemuatan Skrip recruiter-roles.js ?>
 <?php require_once __DIR__ . '/../../includes/layouts/hr_footer.php'; ?>

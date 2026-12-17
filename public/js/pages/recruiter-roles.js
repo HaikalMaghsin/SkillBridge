@@ -1,22 +1,35 @@
-// @frontend-doc
-// =============================================================================
-// recruiter-roles.js — Target Role & Kebutuhan Skill: kartu role + CRUD modal + mapping skill dua-panel
-// =============================================================================
-// Deskripsi : Skrip halaman recruiter-roles.php. Mengelola daftar lowongan (target
-//             role) recruiter: render grid kartu, modal tambah/edit, hapus, dan panel
-//             benchmark skill dua kolom (skill terhubung vs katalog skill read-only).
-// Role      : hr
-// Dipanggil  : recruiter-roles.php (script halaman)
-// Bergantung : UI (el, clear, toast) dari public/js/ui.js; API dari public/js/api.js;
-//              CSS class rec-* dari public/css/
-// Catatan   : Endpoint API: getRecruiterRoles, getSkillCatalog, getCareers,
-//             createRecruiterRole, updateRecruiterRole, deleteRecruiterRole.
-//             Panel mapping bersifat read-only; skill terhubung diturunkan dari nama
-//             skill role yang dicocokkan ke katalog.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : CRUD Lowongan / Target Role & Panel Benchmark Skill 2-Kolom (HR)
+| ROLE         : HR
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/recruiter-roles.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/hr/roles.php
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.clear, UI.toast),
+|                public/js/api.js (getRecruiterRoles, getSkillCatalog,
+|                getCareers, createRecruiterRole, updateRecruiterRole,
+|                deleteRecruiterRole)
+| TABEL DB     : Tidak langsung ke DB (via REST API HR)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. State global, referensi DOM modal/form, & helper tanggal/chip skill
+|   2. Kontrol modal tambah/edit lowongan & handler submit form (Create/Update)
+|   3. Render grid kartu lowongan aktif (aksi edit, hapus, lihat pelamar)
+|   4. Seleksi lowongan & render panel benchmark skill 2-kolom (read-only + search)
+|   5. Bootstrap paralel data awal (roles, catalog, careers) melalui load()
+|==========================================================================
+*/
+
 const { el, clear } = UI;
 
-// ==== State Global ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] State Global, Referensi DOM Modal/Form, & Helper Tanggal/Chip
+// Input   : Elemen DOM #modal-role, #form-role, input field, #rec-today
+// Proses  : Menginisialisasi state daftar role/katalog/karier, mengikat DOM,
+//           serta menyediakan helper renderDate() dan chip()
+// Output  : Variabel state & helper siap dipakai seluruh modul
+// ------------------------------------------------------------------------
 let allRoles = [];
 let selectedRoleId = null;
 let catalogSkills = [];
@@ -63,8 +76,13 @@ function chip(label) {
   ]);
 }
 
-// ==== Modal Tambah/Edit Lowongan ====
-// Isi pilihan jalur karier master pada form modal tambah/edit lowongan
+// ------------------------------------------------------------------------
+// [TAHAP 2] Kontrol Modal Tambah/Edit Lowongan & Handler Submit CRUD
+// Input   : Klik tambah/edit/tutup modal & event submit #form-role
+// Proses  : Mengisi dropdown karier, membuka modal mode create/edit, lalu
+//           memanggil API.createRecruiterRole() atau API.updateRecruiterRole()
+// Output  : Lowongan baru/terbarui tersimpan di backend & daftar dimuat ulang
+// ------------------------------------------------------------------------
 function populateCareerDropdown() {
   if (!roleInputCareer) return;
   roleInputCareer.innerHTML = '<option value="">Pilih Jalur Karier</option>';
@@ -164,8 +182,13 @@ if (formRole) {
   });
 }
 
-// ==== Grid Kartu Lowongan ====
-// Render grid kartu lowongan aktif lengkap dengan tombol edit, hapus, dan lihat pelamar
+// ------------------------------------------------------------------------
+// [TAHAP 3] Render Grid Kartu Lowongan Aktif (Edit, Hapus, & Lihat Pelamar)
+// Input   : Array allRoles & selectedRoleId
+// Proses  : Merender kartu setiap lowongan dengan tombol edit, hapus (via
+//           API.deleteRecruiterRole), preview skill, dan link candidates.php
+// Output  : Grid kartu lowongan tercetak di #rec-role-cards
+// ------------------------------------------------------------------------
 function renderCards() {
   const wrap = document.getElementById("rec-role-cards");
   if (!wrap) return;
@@ -277,8 +300,13 @@ function renderCards() {
   }
 }
 
-// ==== Seleksi Role & Panel Mapping Skill ====
-// Tandai lowongan terpilih dan tampilkan skill terkait pada panel mapping di bawahnya
+// ------------------------------------------------------------------------
+// [TAHAP 4] Seleksi Role & Render Panel Benchmark Skill 2-Kolom (Read-Only)
+// Input   : ID lowongan terpilih, allRoles, catalogSkills
+// Proses  : Memetakan skill terhubung pada lowongan terpilih lalu merender
+//           panel kiri (skill terhubung) & panel kanan (katalog + pencarian)
+// Output  : Panel benchmark skill dua kolom ter-render di #rec-mapping-panel
+// ------------------------------------------------------------------------
 function selectRole(id) {
   selectedRoleId = id;
   const role = allRoles.find((r) => r.id === id);
@@ -371,8 +399,13 @@ function renderMapping(role) {
   document.getElementById("rec-skill-search").addEventListener("input", renderCatalog);
 }
 
-// ==== Bootstrap Halaman ====
-// Muat daftar lowongan, katalog skill, dan daftar karier master secara paralel
+// ------------------------------------------------------------------------
+// [TAHAP 5] Bootstrap Paralel Data Awal Halaman (load)
+// Input   : API.getRecruiterRoles(), API.getSkillCatalog(), API.getCareers()
+// Proses  : Mengambil ketiga dataset paralel, mengisi dropdown karier, lalu
+//           merender kartu dan memilih lowongan pertama secara otomatis
+// Output  : Halaman Target Role & Lowongan siap interaktif
+// ------------------------------------------------------------------------
 async function load() {
   renderDate();
   try {

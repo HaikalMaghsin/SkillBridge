@@ -1,16 +1,41 @@
 <?php
-// public/api/hr/team.php
-// GET: Ambil daftar anggota tim HR perusahaan
-// POST: Tambah anggota tim (invite)
-// PUT: Update status anggota
-// DELETE: Hapus anggota dari tim
+/*
+|==========================================================================
+| FITUR        : API Manajemen Anggota Tim Recruiter Perusahaan (CRUD)
+| ROLE         : HR
+| LAYER        : Backend API
+| FILE         : public/api/hr/team.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getRecruiterTeam, addRecruiterTeamMember,
+|                updateRecruiterTeamMember, deleteRecruiterTeamMember) ->
+|                recruiter.js, recruiter-team.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : company_recruiters (SELECT, INSERT, UPDATE, DELETE),
+|                users (SELECT, INSERT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard otorisasi HR, koneksi PDO, & resolusi company_id
+|   2. Handler GET — ambil seluruh anggota tim perusahaan (dengan flag is_self)
+|   3. Verifikasi CSRF mutasi & Handler POST — tambah / kaitkan anggota tim HR
+|   4. Handler PUT — perbarui jabatan (role_title) atau status keaktifan anggota
+|   5. Handler DELETE — keluarkan anggota dari tim (larang hapus diri sendiri)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi HR, Koneksi PDO, & Resolusi company_id
+// Input   : Sesi aktif (role === 'hr')
+// Proses  : Menolak non-login (401) & non-HR (403), membuka PDO (503), lalu
+//           mengambil company_id dari company_recruiters (404 jika kosong)
+// Output  : Variabel $company_id, $method, dan $pdo siap dipakai
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai HR
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -35,7 +60,6 @@ try {
         exit;
     }
 
-    // Ambil company_id
     $stmt = $pdo->prepare('
         SELECT company_id
         FROM company_recruiters
@@ -53,7 +77,13 @@ try {
 
     $company_id = (int)$recruiter['company_id'];
 
-    // GET: Ambil daftar anggota tim HR yang tergabung di perusahaan ini
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Handler GET — Daftar Anggota Tim Recruiter Perusahaan
+    // Input   : $company_id & $user['id']
+    // Proses  : Join company_recruiters dengan users urut created_at ASC dan
+    //           menandai is_self untuk akun HR yang sedang login
+    // Output  : JSON array anggota tim recruiter
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT
@@ -89,7 +119,14 @@ try {
         exit;
     }
 
-    // Operasi tulis (POST/PUT/DELETE) wajib lolos verifikasi token CSRF
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Verifikasi CSRF Mutasi & Handler POST — Tambah Anggota Tim HR
+    // Input   : JSON { name, email, role_title?, password? } + header X-CSRF-Token
+    // Proses  : Verifikasi CSRF; jika email sudah ada (role='hr'), aktifkan/kaitkan
+    //           ke company_recruiters; jika belum ada, buat user HR baru (default
+    //           password SkillBridge123! bila kosong) lalu tautkan ke perusahaan
+    // Output  : JSON { "success": true, "message": string }
+    // ------------------------------------------------------------------------
     if (in_array($method, ['POST', 'PUT', 'DELETE'])) {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -191,7 +228,13 @@ try {
         exit;
     }
 
-    // PUT: Ubah jabatan (role_title) atau status keaktifan anggota tim
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Handler PUT — Perbarui Jabatan & Status Anggota Tim
+    // Input   : JSON { id, status?, role_title? } + CSRF
+    // Proses  : Validasi kepemilikan company_id & nilai status ('active'|'inactive'|'pending'),
+    //           lalu UPDATE baris company_recruiters secara dinamis
+    // Output  : JSON { "success": true, "message": string }
+    // ------------------------------------------------------------------------
     if ($method === 'PUT') {
         $input = json_decode(file_get_contents('php://input'), true) ?: [];
         $member_id = isset($input['id']) ? (int)$input['id'] : null;
@@ -250,7 +293,13 @@ try {
         exit;
     }
 
-    // DELETE: Keluarkan anggota dari tim perusahaan (dilarang menghapus diri sendiri)
+    // ------------------------------------------------------------------------
+    // [TAHAP 5] Handler DELETE — Keluarkan Anggota Tim (Anti Self-Delete)
+    // Input   : JSON { id } + CSRF
+    // Proses  : Memastikan anggota milik perusahaan dan bukan akun sendiri,
+    //           lalu DELETE dari company_recruiters
+    // Output  : JSON { "success": true, "message": "Anggota tim berhasil dihapus" }
+    // ------------------------------------------------------------------------
     if ($method === 'DELETE') {
         $input = json_decode(file_get_contents('php://input'), true) ?: [];
         $member_id = isset($input['id']) ? (int)$input['id'] : null;

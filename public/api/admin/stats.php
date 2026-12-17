@@ -1,6 +1,30 @@
 <?php
-// public/api/admin/stats.php
-// GET: Metrik real-time dashboard admin dari PostgreSQL
+/*
+|==========================================================================
+| FITUR        : API Statistik KPI Real-Time Dashboard Admin
+| ROLE         : Admin
+| LAYER        : Backend API
+| FILE         : public/api/admin/stats.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/pages/admin.js (GET /api/admin/stats.php)
+| MEMANGGIL    : includes/auth/auth.php, includes/config/database.php
+| TABEL DB     : users (SELECT), skills (SELECT), careers (SELECT),
+|                career_skill_requirements (SELECT), evidence (SELECT),
+|                job_vacancies (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, validasi autentikasi, otorisasi role admin, & HTTP method GET
+|   2. Koneksi PostgreSQL & agregasi 9 metrik real-time platform
+|   3. Kirim respons JSON statistik dashboard & penanganan error
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Role Admin, & Validasi Method GET
+// Input   : Sesi user login dan HTTP request method
+// Proses  : Memuat auth & database, set header JSON, lalu memastikan user login ber-role 'admin' dan method GET
+// Output  : Lanjut ke query DB atau keluar dengan HTTP 401/403/405 JSON
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
 
@@ -26,6 +50,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     exit;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Koneksi PostgreSQL & Agregasi 9 Metrik Platform
+// Input   : Koneksi PDO dari get_db_connection()
+// Proses  : Menghitung jumlah akun aktif per role, data master (skills, careers, mappings), evidence, lowongan aktif, dan registrasi 7 hari terakhir
+// Output  : 9 variabel integer metrik KPI platform
+// ------------------------------------------------------------------------
 try {
     // Inisialisasi koneksi PostgreSQL
     $pdo = get_db_connection();
@@ -74,7 +104,12 @@ try {
     ");
     $recentRegistrations = (int)$stmt->fetchColumn();
 
-    // Kirim respons JSON metrik dashboard
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Output JSON Respons Statistik & Penanganan Error
+    // Input   : 9 metrik integer hasil agregasi DB
+    // Proses  : Mengemas metrik ke JSON response atau menangkap exception ke HTTP 500
+    // Output  : JSON statistik dashboard admin
+    // ------------------------------------------------------------------------
     echo json_encode([
         'total_students' => $totalStudents,
         'total_hr' => $totalHR,

@@ -1,20 +1,30 @@
-// @frontend-doc
-// =============================================================================
-// cv.js — Halaman upload CV (Cloudflare R2 + ekstraksi teks PDF.js)
-// =============================================================================
-// Deskripsi : Menangani form unggah CV mahasiswa: baca berkas ke Base64 untuk
-//             Cloudflare R2, ekstraksi teks PDF otomatis via Mozilla PDF.js,
-//             lalu submit ke API ekstraksi skill dan redirect ke cv_review.php.
-// Role      : mahasiswa
-// Dipanggil  : mahasiswa/cv_upload.php (via include layout mahasiswa)
-// Bergantung : API.extractCVSkills, UI.toast, pdfjsLib (PDF.js),
-//              window.APP_BASE_URL, elemen #cv-upload-form
-// Catatan   : Submit diarahkan ke /mahasiswa/cv_review.php; berkas dibaca ulang
-//             ke Base64 saat submit bila belum terbaca; teks hasil ekstraksi
-//             dianggap valid bila panjang > 20 karakter.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Logika Unggah CV PDF, Ekstraksi Teks PDF.js, & Submit Ekstraksi
+| ROLE         : Mahasiswa
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/cv.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/mahasiswa/cv.php
+| MEMANGGIL    : public/js/api.js (API.extractCVSkills), public/js/ui.js (UI.toast),
+|                Mozilla PDF.js (pdfjsLib), window.APP_BASE_URL
+| TABEL DB     : Tidak langsung ke DB (mengirim ke POST /api/cv.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Inisialisasi referensi DOM form#cv-upload-form & state berkas unggahan
+|   2. Helper ekstraksi teks PDF coordinate-aware via PDF.js (extractTextFromPdf)
+|   3. Handler perubahan input file (baca Base64 R2, auto-fill judul & konten)
+|   4. Handler submit form -> API.extractCVSkills() -> redirect ke cv_review.php
+|==========================================================================
+*/
+
 (async () => {
-  // ==== Referensi Elemen DOM ====
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Inisialisasi Referensi DOM & State Berkas Unggahan
+  // Input   : Elemen #cv-upload-form, #submit-btn, #cv-file, #cv-title, #cv-content
+  // Proses  : Mengikat elemen DOM dan menyiapkan variabel uploadedFileBase64/Name
+  // Output  : State awal siap dipakai event listener (berhenti jika form tak ada)
+  // ------------------------------------------------------------------------
   const form = document.getElementById('cv-upload-form');
   const submitBtn = document.getElementById('submit-btn');
   const fileInput = document.getElementById('cv-file');
@@ -23,14 +33,16 @@
 
   if (!form) return;
 
-  // ==== State Berkas Unggahan ====
   let uploadedFileBase64 = null;
   let uploadedFileName = null;
 
-  // ==== Utilitas: Ekstraksi Teks PDF ====
-  // extractTextFromPdf — ekstrak teks PDF terstruktur per baris (PDF.js).
-  // Param : file — objek File PDF.
-  // Balik : Promise<string|null> teks utuh; null bila PDF.js tak tersedia atau gagal.
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Helper Ekstraksi Teks PDF Coordinate-Aware (Mozilla PDF.js)
+  // Input   : Objek File PDF
+  // Proses  : Membaca tiap halaman PDF, mengelompokkan item per baris (Y <= 3.5),
+  //           menggabung dengan gap-aware spacing, dan defragmentasi huruf berspasi
+  // Output  : Promise<string|null> teks utuh CV
+  // ------------------------------------------------------------------------
   async function extractTextFromPdf(file) {
     if (typeof pdfjsLib === 'undefined') {
       console.warn('pdfjsLib is not defined');
@@ -109,8 +121,13 @@
     }
   }
 
-  // ==== Event: Pemilihan Berkas CV ====
-  // Saat user memilih file PDF: baca Base64 untuk upload R2 & jalankan ekstraksi teks otomatis
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Handler Pemilihan File PDF (Baca Base64 R2 & Auto-Ekstrak Teks)
+  // Input   : Event change pada input#cv-file
+  // Proses  : Mengisi judul otomatis jika kosong, mengonversi file ke Data URL
+  //           Base64, lalu mengekstrak teks PDF ke textarea #cv-content
+  // Output  : State uploadedFileBase64/Name dan nilai input form terisi otomatis
+  // ------------------------------------------------------------------------
   if (fileInput) {
     fileInput.addEventListener('change', async () => {
       if (fileInput.files && fileInput.files[0]) {
@@ -154,8 +171,13 @@
     });
   }
 
-  // ==== Event: Submit Form CV ====
-  // Submit form CV ke API ekstraksi lalu arahkan ke halaman review skill (cv_review.php)
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Handler Submit Form -> API.extractCVSkills -> Redirect cv_review.php
+  // Input   : Event submit #cv-upload-form
+  // Proses  : Memastikan Base64 & teks terisi, validasi judul/konten, mengirim
+  //           payload ke POST /api/cv.php, lalu redirect ke mahasiswa/cv_review.php
+  // Output  : Navigasi ke halaman review skill atau pemulihan tombol bila gagal
+  // ------------------------------------------------------------------------
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 

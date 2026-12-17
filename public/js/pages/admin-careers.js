@@ -1,31 +1,38 @@
-// @frontend-doc
-// =============================================================================
-// admin-careers.js — manajemen target karier master (Owner Console)
-// =============================================================================
-// Deskripsi : Menampilkan tabel target karier dengan pencarian, membuka modal
-//             tambah/edit karier beserta pemilih chip keterampilan wajib, dan
-//             menghapus karier. Dipakai pada halaman admin careers.
-// Role      : admin
-// Dipanggil  : halaman admin careers (dimuat sebagai script halaman admin)
-// Bergantung : public/js/core/ui.js (UI), public/js/core/api.js (API),
-//              public/api/admin/master.php (endpoint master careers & skill catalog)
-// Catatan   : Membutuhkan elemen #careers-table-body, #admin-search, #btn-add-career.
-//             Hapus karier ditolak backend bila masih dipakai mahasiswa/lowongan.
-// =============================================================================
-
-// ==== Bootstrap modul (IIFE async) ====
+/*
+|==========================================================================
+| FITUR        : Controller Frontend Manajemen Target Karier & Skill Mapping
+| ROLE         : Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/admin-careers.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/admin/careers.php (melalui admin_footer.php)
+| MEMANGGIL    : public/js/api.js (getMasterCareers, getSkillCatalog,
+|                createMasterCareer, updateMasterCareer, deleteMasterCareer),
+|                public/js/ui.js
+| TABEL DB     : Tidak langsung ke DB (via /api/admin/master.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. State modul & pemuatan paralel daftar karier dan katalog master skill
+|   2. Filter pencarian & render tabel target karier beserta chip skill wajib
+|   3. Modal tambah/edit target karier dengan chip picker keterampilan
+|   4. Aksi hapus target karier dengan konfirmasi
+|   5. Inisialisasi DOM, delegasi aksi tabel, filter pencarian, & tombol tambah
+|==========================================================================
+*/
 
 (async () => {
   const { el, clear } = UI;
 
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] State Modul & Pemuatan Paralel Master Karier dan Katalog Skill
+  // Input   : API.getMasterCareers() dan API.getSkillCatalog()
+  // Proses  : Mengambil daftar karier dan katalog skill secara paralel via Promise.all lalu memicu applyFilter()
+  // Output  : State allCareers dan catalogSkills terisi
+  // ------------------------------------------------------------------------
   let allCareers = [];
   let catalogSkills = [];
 
-  // ==== Pemuatan & Filter Data ====
-
   // Muat daftar target karier dan katalog master skill secara paralel.
-  // Tanpa parameter; mengisi allCareers & catalogSkills lalu memicu applyFilter().
-  // Tidak mengembalikan nilai; error ditelan dan data direset ke array kosong.
   async function load() {
     try {
       const [careersRes, catalogRes] = await Promise.all([
@@ -42,11 +49,12 @@
     applyFilter();
   }
 
-  // ==== Filter & Render ====
-
-  // Filter karier berdasarkan nama, deskripsi, atau nama skill terkait.
-  // Membaca nilai dari #admin-search; tanpa parameter & tanpa nilai balik,
-  // hasil filter diteruskan ke render().
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Filter Pencarian & Render Tabel Target Karier + Chip Skill
+  // Input   : Nilai #admin-search dan array allCareers
+  // Proses  : Menyaring karier berdasarkan nama/deskripsi/skill lalu merender baris tabel + maksimal 5 chip skill ke #careers-table-body
+  // Output  : Baris tabel target karier tampil di DOM
+  // ------------------------------------------------------------------------
   function applyFilter() {
     const q = (document.getElementById("admin-search")?.value || "").toLowerCase().trim();
     const list = allCareers.filter((c) => {
@@ -110,11 +118,12 @@
     }
   }
 
-  // ==== Modal Tambah/Edit Karier ====
-
-  // Buka modal tambah/edit target karier sekaligus pemilih chip skill wajib.
-  // Parameter career: objek karier untuk mode edit, atau null/undefined untuk tambah.
-  // Tanpa nilai balik; menutup modal & memuat ulang data saat submit sukses.
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Modal Tambah/Edit Target Karier & Chip Picker Keterampilan
+  // Input   : Objek career (null untuk tambah baru, objek untuk edit)
+  // Proses  : Membangun modal dengan input nama/deskripsi, pencarian chip skill interaktif, validasi minimal 1 skill, lalu create/update via API
+  // Output  : Karier & relasi skill tersinkronisasi di backend dan tabel dimuat ulang
+  // ------------------------------------------------------------------------
   function openCareerModal(career = null) {
     const isEdit = Boolean(career);
     const selectedSkillIds = new Set();
@@ -299,10 +308,12 @@
     });
   }
 
-  // ==== Hapus & Event Binding ====
-
-  // Hapus target karier (backend menolak jika masih dipakai mahasiswa atau lowongan).
-  // Parameter career: objek karier yang akan dihapus. Tanpa nilai balik.
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Aksi Hapus Target Karier
+  // Input   : Objek career terpilih
+  // Proses  : Meminta konfirmasi admin lalu memanggil API.deleteMasterCareer(career.id)
+  // Output  : Karier terhapus & tabel dimuat ulang atau toast error jika masih dipakai
+  // ------------------------------------------------------------------------
   async function handleDelete(career) {
     if (!confirm(`Hapus target karier "${career.name}"?\nSemua relasi keterampilan untuk karier ini akan dihapus.`)) return;
     try {
@@ -314,10 +325,12 @@
     }
   }
 
-  // ==== Inisialisasi Halaman ====
-
-  // Pasang event listener setelah DOM siap: tabel (delegasi edit/hapus),
-  // input pencarian, dan tombol tambah karier. Tanpa parameter & nilai balik.
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Inisialisasi DOM, Delegasi Aksi Tabel, Filter, & Tombol Tambah
+  // Input   : Event DOMContentLoaded, klik tabel, input #admin-search, dan klik #btn-add-career
+  // Proses  : Memuat data awal, memasang event delegation edit/hapus, live search, dan pemicu modal tambah karier
+  // Output  : Seluruh interaksi halaman manajemen target karier aktif
+  // ------------------------------------------------------------------------
   document.addEventListener("DOMContentLoaded", () => {
     load();
 

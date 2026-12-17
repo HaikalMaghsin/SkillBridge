@@ -1,16 +1,43 @@
 <?php
-// public/api/hr/roles.php
-// GET: Ambil daftar lowongan / Target Roles perusahaan
-// POST: Tambah lowongan baru
-// PUT: Update lowongan
-// DELETE: Hapus lowongan
+/*
+|==========================================================================
+| FITUR        : API CRUD Lowongan / Target Role Perusahaan (HR)
+| ROLE         : HR
+| LAYER        : Backend API
+| FILE         : public/api/hr/roles.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getRecruiterRoles, createRecruiterRole,
+|                updateRecruiterRole, deleteRecruiterRole) -> recruiter.js,
+|                recruiter-roles.js, recruiter-candidates.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : company_recruiters (SELECT), job_vacancies (SELECT, INSERT,
+|                UPDATE, DELETE), careers (SELECT),
+|                career_skill_requirements (SELECT), skills (SELECT),
+|                candidate_pipelines (SELECT), recruiter_activity_logs (INSERT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard otorisasi HR, koneksi PDO, & resolusi company_id aktif
+|   2. Handler GET — ambil seluruh lowongan perusahaan + skill karier + jumlah pelamar
+|   3. Handler POST — verifikasi CSRF, INSERT lowongan baru, & catat activity log
+|   4. Handler PUT — verifikasi CSRF & kepemilikan perusahaan, UPDATE lowongan
+|   5. Handler DELETE — verifikasi CSRF & kepemilikan perusahaan, DELETE lowongan
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi HR, Koneksi PDO, & Resolusi company_id
+// Input   : Sesi aktif (role === 'hr')
+// Proses  : Menolak non-login (401) dan non-HR (403), membuka PDO (503), lalu
+//           mencari company_id milik recruiter pada company_recruiters (404 jika kosong)
+// Output  : Variabel $user_id, $company_id, $method, dan $pdo siap dipakai
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai HR
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -36,7 +63,6 @@ try {
         exit;
     }
 
-    // Ambil company_id dari company_recruiters
     $stmt = $pdo->prepare('
         SELECT company_id
         FROM company_recruiters
@@ -54,7 +80,13 @@ try {
 
     $company_id = (int)$recruiter['company_id'];
 
-    // GET: Ambil seluruh lowongan milik perusahaan beserta skill karier terkait & jumlah pelamar
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Handler GET — Daftar Lowongan Perusahaan, Skill, & Jumlah Pelamar
+    // Input   : $company_id
+    // Proses  : Mengambil job_vacancies milik perusahaan, lalu memetakan daftar
+    //           skill wajib dari career_skill_requirements dan menghitung pelamar
+    // Output  : JSON array lowongan lengkap dengan skills[] & matches
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $stmt = $pdo->prepare('
             SELECT
@@ -125,7 +157,13 @@ try {
         exit;
     }
 
-    // POST: Tambah lowongan baru perusahaan lalu catat ke recruiter_activity_logs
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler POST — Tambah Lowongan Baru & Catat Activity Log
+    // Input   : JSON { title, career_id, positions, description, requirements } + CSRF
+    // Proses  : Verifikasi CSRF & judul wajib, INSERT job_vacancies (status='active'),
+    //           lalu INSERT log ke recruiter_activity_logs
+    // Output  : JSON { "success": true, "id": int, "message": "Vacancy created" }
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -189,7 +227,13 @@ try {
         exit;
     }
 
-    // PUT: Perbarui detail lowongan setelah validasi kepemilikan perusahaan
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Handler PUT — Perbarui Detail Lowongan Milik Perusahaan
+    // Input   : JSON { id, title, career_id?, positions, status, description, requirements } + CSRF
+    // Proses  : Verifikasi CSRF, cek kepemilikan company_id (404 bila bukan milik),
+    //           lalu UPDATE baris job_vacancies
+    // Output  : JSON { "success": true, "message": "Vacancy updated" }
+    // ------------------------------------------------------------------------
     if ($method === 'PUT') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -252,7 +296,13 @@ try {
         exit;
     }
 
-    // DELETE: Hapus lowongan setelah memastikan lowongan milik perusahaan ini
+    // ------------------------------------------------------------------------
+    // [TAHAP 5] Handler DELETE — Hapus Lowongan Milik Perusahaan
+    // Input   : JSON { id } + CSRF token
+    // Proses  : Verifikasi CSRF, cek kepemilikan company_id (404 bila bukan milik),
+    //           lalu DELETE dari job_vacancies
+    // Output  : JSON { "success": true, "message": "Vacancy deleted" }
+    // ------------------------------------------------------------------------
     if ($method === 'DELETE') {
         if (!csrf_verify()) {
             http_response_code(403);

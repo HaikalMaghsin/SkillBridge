@@ -1,24 +1,34 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// reset-password.php — Halaman pembuatan kata sandi baru via token reset
-// =============================================================================
-// Deskripsi : Halaman publik untuk mengatur kata sandi baru memakai token dari
-//             tautan reset email. Menampilkan form bila token valid, atau pesan
-//             sukses / token tidak valid. Form di-submit ke halaman ini sendiri.
-// Role      : public
-// Dipanggil  : diakses langsung via URL (tautan reset kata sandi dari email)
-// Bergantung : includes/auth/auth.php, includes/auth/password_reset.php,
-//              includes/layouts/head.php, js/ui.js
-// Catatan   : Token diambil dari GET/POST lalu diverifikasi verify_password_reset_token();
-//             penyimpanan via complete_password_reset(); CSRF wajib valid saat POST.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Pengaturan Kata Sandi Baru via Token Reset
+| ROLE         : Shared: Mahasiswa/HR/Admin (Publik)
+| LAYER        : Page Shell
+| FILE         : public/reset-password.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Tautan verifikasi dari email reset password (/reset-password.php?token=...)
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/password_reset.php,
+|                includes/layouts/head.php, public/js/ui.js
+| TABEL DB     : Tidak langsung ke DB (delegasi ke verify & complete_password_reset)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth & password_reset serta guard redirect jika sudah login
+|   2. Resolusi token (GET/POST) & verifikasi validitas via verify_password_reset_token
+|   3. Pemrosesan POST kata sandi baru (CSRF + complete_password_reset)
+|   4. Render layout head, tampilan kondisi (sukses/tidak valid/form), & skrip toggle
+|==========================================================================
+*/
 
-// ==== Bootstrap & Guard Sesi ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap & Guard Sesi Sudah Login
+// Input   : Sesi pengguna aktif (is_logged_in)
+// Proses  : Memuat dependensi auth/password_reset dan mengalihkan pengguna
+//           yang sudah login ke dashboard role-nya
+// Output  : Redirect (jika sudah login) atau konfigurasi halaman publik
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/auth/auth.php';
 require_once __DIR__ . '/../includes/auth/password_reset.php';
 
-// Redirect pengguna yang sudah login; halaman ini hanya untuk tamu
 if (is_logged_in()) {
     redirect_to_dashboard(get_user_role());
 }
@@ -26,8 +36,13 @@ if (is_logged_in()) {
 $page_title = 'Atur Kata Sandi Baru · SkillBridge';
 $role = 'public';
 
-// ==== Resolusi Token & State Halaman ====
-// Token diambil dari query string atau hidden field POST
+// ------------------------------------------------------------------------
+// [TAHAP 2] Resolusi Token & Verifikasi Validitas Token Reset
+// Input   : $_GET['token'] atau $_POST['token']
+// Proses  : Mengambil token mentah lalu memverifikasinya terhadap database
+//           melalui verify_password_reset_token()
+// Output  : Array $verification (valid, detail akun/role, atau pesan error)
+// ------------------------------------------------------------------------
 $token = trim($_GET['token'] ?? $_POST['token'] ?? '');
 $verification = verify_password_reset_token($token);
 
@@ -35,7 +50,13 @@ $error = '';
 $success = false;
 $success_message = '';
 
-// ==== Proses Submit Form Reset ====
+// ------------------------------------------------------------------------
+// [TAHAP 3] Pemrosesan POST Perubahan Kata Sandi Baru
+// Input   : $_POST['new_password'], $_POST['confirm_password'], $token, CSRF
+// Proses  : Memvalidasi CSRF dan hasil verifikasi token, lalu mengeksekusi
+//           complete_password_reset() untuk memperbarui password di database
+// Output  : State $success/$success_message atau $error
+// ------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_verify()) {
         $error = 'Sesi formulir telah kedaluwarsa. Silakan muat ulang halaman.';
@@ -55,6 +76,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 4] Render Layout Head, State UI (Sukses/Invalid/Form), & Skrip Toggle
+// Input   : $success, $verification, $error, $token
+// Proses  : Meng-include head.php lalu merender cabang tampilan yang sesuai
+//           beserta skrip inline togglePasswordVisibility() dan ui.js
+// Output  : Dokumen HTML halaman reset kata sandi
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
     <!-- ==== Kartu Utama Halaman Reset ==== -->

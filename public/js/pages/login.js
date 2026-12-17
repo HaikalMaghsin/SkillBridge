@@ -1,25 +1,37 @@
-// @frontend-doc
-// =============================================================================
-// login.js — validasi sisi klien form login + toggle lihat kata sandi
-// =============================================================================
-// Deskripsi : Skrip halaman login. Memvalidasi email & kata sandi sudah terisi
-//             sebelum form dikirim, dan menangani tombol tampil/sembunyi kata
-//             sandi. Dipakai pada halaman login publik SkillBridge.
-// Role      : public
-// Dipanggil  : dimuat oleh halaman login (layout auth/login)
-// Bergantung : UI.toast (public/js), elemen form#login-form, input#password
-// Catatan   : Tidak mencegah submit; verifikasi CSRF + kredensial dilakukan
-//             server-side oleh login.php. Toggle butuh [data-password-toggle].
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Validasi Sisi Klien Form Login & Toggle Visibilitas Sandi
+| ROLE         : Shared: Mahasiswa/HR/Admin (Publik)
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/login.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/login.php
+| MEMANGGIL    : UI.toast (public/js/ui.js)
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Inisialisasi listener DOMContentLoaded & pencarian form#login-form
+|   2. Validasi sisi klien saat submit form (cek email & password tidak kosong)
+|   3. Handler toggle tampil/sembunyi kata sandi pada tombol [data-password-toggle]
+|==========================================================================
+*/
 
-// ==== Inisialisasi Halaman Login ====
-// Jalankan setelah DOM siap; berhenti bila form login tidak ada di halaman ini.
+// ------------------------------------------------------------------------
+// [TAHAP 1] Inisialisasi Listener Halaman Login
+// Input   : Event DOMContentLoaded & elemen DOM #login-form
+// Proses  : Memastikan form#login-form tersedia sebelum mendaftarkan handler
+// Output  : Pendaftaran event listener submit dan klik toggle password
+// ------------------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("login-form");
   if (!form) return;
 
-  // ==== Validasi Submit ====
-  // Handler submit: pastikan email & kata sandi terisi; batalkan kirim + toast bila kosong.
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Validasi Submit Form Login
+  // Input   : Nilai input email & password dari form#login-form
+  // Proses  : Mencegah submit dan menampilkan UI.toast bila salah satu kosong
+  // Output  : Form diteruskan ke login.php (jika valid) atau dibatalkan
+  // ------------------------------------------------------------------------
   form.addEventListener("submit", (e) => {
     const email = form.email.value.trim();
     const password = form.password.value;
@@ -30,9 +42,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ==== Toggle Tampil/Sembunyi Kata Sandi ====
-  // Tombol [data-password-toggle]: alihkan type input password<->text, tukar ikon
-  // mata, dan perbarui aria-pressed/aria-label/title untuk aksesibilitas.
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Toggle Tampil/Sembunyi Kata Sandi
+  // Input   : Klik pada tombol [data-password-toggle]
+  // Proses  : Mengubah tipe input#password antara password <-> text, menukar
+  //           ikon .icon-eye/.icon-eye-off, dan memperbarui atribut ARIA
+  // Output  : Perubahan visibilitas input password di DOM
+  // ------------------------------------------------------------------------
   const toggleBtn = form.querySelector("[data-password-toggle]");
   if (toggleBtn) {
     toggleBtn.addEventListener("click", (e) => {

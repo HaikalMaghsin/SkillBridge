@@ -1,8 +1,31 @@
 <?php
-// public/api/admin/vacancies.php
-// GET: Ambil semua lowongan dari seluruh perusahaan untuk moderasi
-// PUT: Update status lowongan (moderasi)
-// DELETE: Hapus lowongan
+/*
+|==========================================================================
+| FITUR        : API Moderasi Lowongan Kerja Perusahaan (Admin)
+| ROLE         : Admin
+| LAYER        : Backend API
+| FILE         : public/api/admin/vacancies.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/pages/admin-vacancies.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : job_vacancies (SELECT/UPDATE/DELETE), companies (SELECT),
+|                careers (SELECT), users (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard autentikasi & role admin, serta koneksi PostgreSQL
+|   2. Handler GET — ambil seluruh lowongan lintas perusahaan untuk moderasi
+|   3. Handler PUT — moderasi status lowongan (active/inactive/closed) + CSRF
+|   4. Handler DELETE — hapus permanen lowongan + CSRF & penanganan error
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Role Admin, & Koneksi PostgreSQL
+// Input   : Sesi user login dan HTTP request method
+// Proses  : Memuat auth/csrf/database, memastikan role 'admin', dan membuka koneksi PDO
+// Output  : $pdo dan $method siap dipakai atau HTTP 401/403/503 JSON
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
@@ -34,7 +57,12 @@ try {
         exit;
     }
 
-    // GET: Ambil seluruh lowongan lintas perusahaan beserta info perusahaan, karier, dan pembuat
+    // ------------------------------------------------------------------------
+    // [TAHAP 2] Handler GET — Daftar Seluruh Lowongan Lintas Perusahaan
+    // Input   : Koneksi PDO
+    // Proses  : JOIN job_vacancies dengan companies, careers, dan users lalu format payload moderasi
+    // Output  : JSON array lowongan diurutkan terbaru
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
         $stmt = $pdo->query('
             SELECT
@@ -78,7 +106,12 @@ try {
         exit;
     }
 
-    // PUT: Ubah status lowongan (moderasi: active / inactive / closed)
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler PUT — Moderasi Status Lowongan (active/inactive/closed)
+    // Input   : Header CSRF & payload JSON (id, status)
+    // Proses  : Validasi CSRF, ID, whitelist status, lalu UPDATE job_vacancies.status
+    // Output  : JSON { success, message } atau HTTP 400/403
+    // ------------------------------------------------------------------------
     if ($method === 'PUT') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -123,7 +156,12 @@ try {
         exit;
     }
 
-    // DELETE: Hapus permanen lowongan berdasarkan ID
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Handler DELETE — Hapus Permanen Lowongan & Penanganan Error
+    // Input   : Header CSRF & payload JSON (id)
+    // Proses  : Validasi CSRF & ID, DELETE FROM job_vacancies, fallback HTTP 405, dan catch exception ke HTTP 500
+    // Output  : JSON { success, message } atau pesan error
+    // ------------------------------------------------------------------------
     if ($method === 'DELETE') {
         if (!csrf_verify()) {
             http_response_code(403);

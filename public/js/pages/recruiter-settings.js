@@ -1,21 +1,32 @@
-// @frontend-doc
-// =============================================================================
-// recruiter-settings.js — Logika halaman pengaturan akun Recruiter & perusahaan
-// =============================================================================
-// Deskripsi : Menangani tab pengaturan (perusahaan, email, keamanan, API),
-//             form profil perusahaan + auto-upload logo, profil akun HR,
-//             preferensi notifikasi email, dan ganti kata sandi.
-//             Dipakai di halaman Settings recruiter.
-// Role      : hr
-// Dipanggil  : Halaman pengaturan recruiter (script dimuat di akhir dokumen)
-// Bergantung : API (client), UI (toast), DOM id/kelas pada markup pengaturan
-// Catatan   : Butuh ANP/API.getRecruiterCompany, updateRecruiterCompany,
-//             uploadAvatar, updateUserProfile, getEmailSettings,
-//             updateEmailSettings, sendTestEmail, changeUserPassword.
-//             Logo/avatar diunggah sebagai base64, batas 2MB.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Logika Pengaturan Perusahaan, Profil HR, Email, & Keamanan
+| ROLE         : HR
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/recruiter-settings.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/hr/settings.php
+| MEMANGGIL    : public/js/ui.js (UI.toast), public/js/api.js
+|                (getRecruiterCompany, updateRecruiterCompany, uploadAvatar,
+|                updateUserProfile, getEmailSettings, updateEmailSettings,
+|                sendTestEmail, changeUserPassword)
+| TABEL DB     : Tidak langsung ke DB (via REST API HR & profile.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konstanta 4 tab, tanggal header, & kontrol perpindahan tab (switchTab/initTabs)
+|   2. Pemuatan & simpan profil perusahaan + auto-upload logo base64 (maks 2 MB)
+|   3. Upload avatar akun HR & simpan nama/email profil akun
+|   4. Pemuatan/simpan preferensi notifikasi email & kirim email uji coba
+|   5. Form ganti kata sandi HR (validasi >= 8 char) & inisialisasi halaman
+|==========================================================================
+*/
 
-// ==== Konstanta & State Global ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Konstanta Tab, Tanggal Header, & Navigasi 4 Tab Pengaturan
+// Input   : Klik pada tombol .rec-tab[data-tab]
+// Proses  : Mengelola kelas .active & aria-selected antar tab company/email/security/api
+// Output  : Panel tab terpilih tampil di DOM
+// ------------------------------------------------------------------------
 const TABS = ["company", "email", "security", "api"];
 let pendingLogoBase64 = null;
 
@@ -58,8 +69,13 @@ function initTabs() {
   }
 }
 
-// ==== Bagian 1: Profil Perusahaan ====
-// 1. Muat profil & logo perusahaan dari API ke form pengaturan
+// ------------------------------------------------------------------------
+// [TAHAP 2] Muat & Simpan Profil Perusahaan + Auto-Upload Logo (Maks 2 MB)
+// Input   : API.getRecruiterCompany(), file logo (#company-logo-file), #form-company-profile
+// Proses  : Mengisi form perusahaan, melakukan auto-upload logo base64 via
+//           API.updateRecruiterCompany(), dan menyimpan perubahan profil
+// Output  : Profil & logo perusahaan tersimpan di backend & header diperbarui
+// ------------------------------------------------------------------------
 async function loadCompanySettings() {
   if (typeof API === "undefined" || !API.getRecruiterCompany) return;
   try {
@@ -200,8 +216,13 @@ function initCompanyForm() {
   }
 }
 
-// ==== Bagian 2: Profil Akun HR ====
-// 2. Pasang listener upload avatar (maks 2MB) dan update nama/email akun HR
+// ------------------------------------------------------------------------
+// [TAHAP 3] Upload Foto Profil Recruiter & Simpan Nama/Email Akun HR
+// Input   : File avatar (#hr-avatar-file <= 2 MB) & submit #form-hr-profile
+// Proses  : Membaca gambar ke base64 lalu kirim via API.uploadAvatar(), serta
+//           menyimpan perubahan nama/email melalui API.updateUserProfile()
+// Output  : Avatar & informasi akun HR diperbarui
+// ------------------------------------------------------------------------
 function initHrProfileForm() {
   const form = document.getElementById("form-hr-profile");
   const avatarInput = document.getElementById("hr-avatar-file");
@@ -294,8 +315,13 @@ function initHrProfileForm() {
   }
 }
 
-// ==== Bagian 3: Preferensi Notifikasi Email ====
-// 3. Muat preferensi notifikasi email perusahaan dari API
+// ------------------------------------------------------------------------
+// [TAHAP 4] Pemuatan/Simpan Preferensi Email & Uji Coba Pengiriman Email
+// Input   : API.getEmailSettings(), #form-email-preferences, #form-test-email
+// Proses  : Mengisi 4 checkbox preferensi + recipient_email, menyimpan lewat
+//           API.updateEmailSettings(), dan mengirim sampel via API.sendTestEmail()
+// Output  : Preferensi email tersimpan & status hasil uji coba tampil di #test-email-result
+// ------------------------------------------------------------------------
 async function loadEmailSettings() {
   if (typeof API === "undefined" || !API.getEmailSettings) return;
   try {
@@ -409,8 +435,13 @@ function initEmailForms() {
   }
 }
 
-// ==== Bagian 4: Keamanan Kata Sandi ====
-// 4. Pasang listener form ganti kata sandi akun HR dengan validasi panjang minimal 8 karakter
+// ------------------------------------------------------------------------
+// [TAHAP 5] Form Ganti Kata Sandi HR & Inisialisasi Seluruh Modul Halaman
+// Input   : #form-hr-password (current, new >= 8 char, confirm) & DOMContentLoaded
+// Proses  : Memvalidasi kata sandi baru, mengirim lewat API.changeUserPassword(),
+//           lalu menginisialisasi seluruh tab & form pengaturan
+// Output  : Kata sandi akun HR diperbarui & seluruh kontrol halaman aktif
+// ------------------------------------------------------------------------
 function initSecurityForm() {
   const form = document.getElementById("form-hr-password");
   const btn = document.getElementById("btn-change-password");

@@ -1,25 +1,38 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// careers.php — Halaman manajemen target karier & skill mapping (panel admin)
-// =============================================================================
-// Deskripsi : Halaman admin untuk mengelola daftar target karier beserta
-//             keterampilan yang dipersyaratkan. Menyediakan pencarian, tabel
-//             data (diisi JS), dan tombol tambah karier. Aksi CRUD lewat API.
-// Role      : admin
-// Dipanggil  : langsung via URL public/admin/careers.php
-// Bergantung : includes/auth/auth.php, includes/layouts/{head,admin_sidebar,
-//             admin_header,admin_footer}.php, public/js/pages/admin-careers.js
-// Catatan   : Data tabel diisi oleh admin-careers.js ke #careers-table-body;
-//             data-admin-page pada body memicu script halaman.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Manajemen Target Karier & Skill Mapping (Admin)
+| ROLE         : Admin
+| LAYER        : Page Shell
+| FILE         : public/admin/careers.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Route langsung /public/admin/careers.php (sidebar admin)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/admin_sidebar.php,
+|                includes/layouts/admin_header.php,
+|                includes/layouts/admin_footer.php,
+|                public/js/pages/admin-careers.js
+| TABEL DB     : Tidak langsung ke DB (via /api/target.php, /api/skills.php, /api/admin/master.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap autentikasi admin (check_auth) & konfigurasi metadata halaman
+|   2. Render layout head & sidebar navigasi admin
+|   3. Render workspace manajemen target karier (heading, toolbar pencarian, tabel)
+|   4. Render footer konsol admin & muat script admin-careers.js
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Autentikasi Admin & Konfigurasi Metadata Halaman
+// Input   : Sesi user aktif
+// Proses  : Memvalidasi role 'admin' via check_auth('admin') dan menyiapkan metadata layout & $page_script
+// Output  : Variabel layout siap dipakai partial head/sidebar/footer
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// ==== Autentikasi ====
 // Proteksi halaman: wajib login sebagai admin
 check_auth('admin');
 
-// ==== Konfigurasi Halaman ====
 // Variabel yang dibaca oleh layout (head/sidebar/header/footer) dan script
 $page_title = 'Manajemen Target Karier · SkillBridge';
 $role = 'admin';
@@ -29,12 +42,22 @@ $body_class = 'admin-body';
 $body_attrs = 'data-admin-page="careers"';
 $page_script = 'admin-careers.js';
 
-// ==== Layout: Head & Sidebar ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Navigasi Admin
+// Input   : Metadata halaman ($page_title, $admin_page, $body_class)
+// Proses  : Meng-include partial head.php dan admin_sidebar.php
+// Output  : Output awal dokumen HTML dan sidebar admin
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
+    <!-- ------------------------------------------------------------------------
+         [TAHAP 3] Render Workspace Manajemen Target Karier (Heading, Search, Tabel)
+         Input   : Elemen interaktif #btn-add-career, #admin-search, #careers-table-body
+         Proses  : Merender admin_header.php, tombol tambah karier, toolbar pencarian, dan tabel karier
+         Output  : Kerangka halaman manajemen target karier siap diisi admin-careers.js
+         ------------------------------------------------------------------------ -->
     <div class="admin-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/admin_header.php'; ?>
 
@@ -77,5 +100,11 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
       </div>
     </main>
 
-<?php // ==== Layout: Footer Admin ==== ?>
-<?php require_once __DIR__ . '/../../includes/layouts/admin_footer.php'; ?>
+<?php
+// ------------------------------------------------------------------------
+// [TAHAP 4] Render Footer Konsol Admin & Script Halaman
+// Input   : $page_script = 'admin-careers.js'
+// Proses  : Meng-include partial admin_footer.php untuk menutup workspace dan memuat JS
+// Output  : Penutup dokumen HTML admin
+// ------------------------------------------------------------------------
+require_once __DIR__ . '/../../includes/layouts/admin_footer.php'; ?>

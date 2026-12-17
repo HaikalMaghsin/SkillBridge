@@ -1,31 +1,39 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// logout.php — Menghapus sesi pengguna lalu mengalihkan ke halaman beranda
-// =============================================================================
-// Deskripsi : Endpoint logout. Memanggil logout() untuk menghancurkan sesi server,
-//             lalu mengirim HTML kecil yang membersihkan localStorage sisi klien
-//             dan mengalihkan pengguna ke index.php.
-// Role      : semua (berguna untuk pengguna terautentikasi maupun tamu)
-// Dipanggil  : ditautkan dari menu navigasi / tombol "Keluar" pada layout
-// Bergantung : includes/auth/auth.php (fungsi logout & base_url)
-// Catatan   : logout() harus dipanggil sebelum output apa pun; redirect memakai
-//             JS karena localStorage hanya dapat dibersihkan di sisi klien.
-// =============================================================================
-// ==== Inisialisasi Sesi & Logout ====
+/*
+|==========================================================================
+| FITUR        : Terminasi Sesi Pengguna (Logout) & Pembersihan Cache Klien
+| ROLE         : Shared: Mahasiswa/HR/Admin
+| LAYER        : Public Endpoint
+| FILE         : public/logout.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Tautan tombol Keluar/Logout pada layout header semua role
+| MEMANGGIL    : includes/auth/auth.php (logout, base_url)
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Terminasi sesi PHP & penghapusan cookie sesi di sisi server (logout)
+|   2. Pembersihan kunci localStorage SkillBridge & redirect JS ke index.php
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Terminasi Sesi Server
+// Input   : Sesi PHP aktif
+// Proses  : Memuat auth.php lalu memanggil logout() sebelum output HTML
+// Output  : Sesi & cookie sesi pengguna dihapus dari server/browser
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/auth/auth.php';
 logout();
 ?>
 <!DOCTYPE html>
 <html lang="id">
-<!-- ==== Kepala Halaman ==== -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Logging out...</title>
 </head>
 <body>
-  <!-- ==== Script Klien: Bersihkan State & Redirect ==== -->
+  <!-- [TAHAP 2] Pembersihan State localStorage Sisi Klien & Redirect ke Beranda -->
   <script>
     // Bersihkan localStorage sebelum redirect
     // Hapus data skill yang ditandai pengguna

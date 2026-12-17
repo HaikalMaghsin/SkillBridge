@@ -1,23 +1,36 @@
-// @frontend-doc
-// =============================================================================
-// api.js — Client REST API PHP backend, diekspos sebagai window.API
-// =============================================================================
-// Deskripsi : Modul API client tunggal. Membungkus semua request ke public/api/*.php
-//             dengan base URL, CSRF token, session cookie, dan penanganan error.
-//             Dipakai hampir di semua halaman ber-JS (dashboard, profile, admin, HR).
-// Role      : semua (public, mahasiswa, hr, admin)
-// Dipanggil  : di-load via <script> pada halaman/layout yang memakai API
-// Bergantung : <meta name="csrf-token"> di <head>, window.APP_BASE_URL | -
-// Catatan   : fetchAPI() adalah inti — kirim JSON kecuali body FormData (multipart),
-//             header X-CSRF-Token otomatis untuk POST/PUT/DELETE/PATCH.
-//             Sebagian fungsi admin lama (jobs/vacancies/content) masih dummy localStorage.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Client REST API Tunggal (window.API) untuk Seluruh Role
+| ROLE         : Shared: Mahasiswa/HR/Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/api.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : includes/layouts/scripts.php, public/login.php,
+|                public/register.php, dan seluruh skrip public/js/pages/*.js
+| MEMANGGIL    : Endpoint backend public/api/*.php, <meta name="csrf-token">,
+|                window.APP_BASE_URL
+| TABEL DB     : Tidak langsung ke DB (berkomunikasi lewat REST API PHP)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Core HTTP client: getBaseUrl(), csrfToken(), & wrapper fetchAPI()
+|   2. Domain Mahasiswa — Skills & Careers (katalog, my-skills, custom skill)
+|   3. Domain Mahasiswa — Evidence (GET, POST, PUT JSON/FormData, DELETE)
+|   4. Domain Mahasiswa — Target Career, Skill Gap, Profile, & Pipeline Status
+|   5. Domain Admin — Master Data, Users, Stats, & Legacy Dummy Collection
+|   6. Domain Recruiter (HR) — Company, Team, Email Settings, Roles, Candidates
+|   7. Export singleton window.API (+ endpoint Admin Vacancies & CV Processing)
+|==========================================================================
+*/
 
-// ==== Modul API (IIFE) ====
-// Semua helper privat dikurung di closure; yang diekspos hanya objek di akhir.
 const API = (() => {
-  // Resolve base URL app dari window.APP_BASE_URL; normalisasi "/" dan trailing slash.
-  // @returns {string} base URL tanpa slash akhir, "" jika root/undefined.
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Core HTTP Client: Base URL, Token CSRF, & Wrapper fetchAPI()
+  // Input   : window.APP_BASE_URL, <meta name="csrf-token">, endpoint & options
+  // Proses  : Menyusun URL /api/{endpoint}, menyisipkan Content-Type JSON
+  //           (kecuali FormData) dan header X-CSRF-Token untuk mutasi, lalu
+  //           melakukan fetch same-origin dan melempar Error saat !response.ok
+  // Output  : Promise hasil JSON dari backend API
+  // ------------------------------------------------------------------------
   function getBaseUrl() {
     return (typeof window !== "undefined" && window.APP_BASE_URL !== undefined)
       ? (window.APP_BASE_URL === "/" ? "" : window.APP_BASE_URL.replace(/\/+$/, ""))
@@ -70,11 +83,13 @@ const API = (() => {
     return response.json();
   }
 
-  // ============ MAHASISWA: Skills & Careers ============
-
-  // GET api/skills.php -> { skills, careers, mappings }
-  // Ambil katalog skill master.
-  // @returns {Promise<Array>} daftar skill ([] jika kosong).
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Domain Mahasiswa — Skills & Careers
+  // Input   : skill_id, name, category, description, evidenceId, skillIds
+  // Proses  : Memanggil api/skills.php, api/my-skills.php, dan relasi skill
+  //           pada api/evidence.php (PUT)
+  // Output  : Promise daftar katalog/skill saya atau hasil mutasi
+  // ------------------------------------------------------------------------
   async function getSkillCatalog() {
     const data = await fetchAPI('skills.php');
     return data.skills || [];
@@ -153,11 +168,13 @@ const API = (() => {
     });
   }
 
-  // ============ MAHASISWA: Evidence ============
-
-  // GET api/evidence.php
-  // Ambil semua evidence milik mahasiswa aktif.
-  // @returns {Promise<any>} daftar evidence.
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Domain Mahasiswa — Evidence (CRUD JSON & Multipart FormData)
+  // Input   : FormData / objek evidence / evidence id
+  // Proses  : Mengelola GET/POST/PUT/DELETE ke api/evidence.php termasuk
+  //           override method POST + X-HTTP-Method-Override: PUT untuk FormData
+  // Output  : Promise daftar evidence atau respons mutasi
+  // ------------------------------------------------------------------------
   async function getEvidence() {
     return await fetchAPI('evidence.php');
   }
@@ -280,11 +297,13 @@ const API = (() => {
     });
   }
 
-  // ============ MAHASISWA: Target Career ============
-
-  // GET api/target.php -> { target_career_id }
-  // Ambil id karir target mahasiswa.
-  // @returns {Promise<number|null>} id karir target.
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Domain Mahasiswa — Target Career, Skill Gap, Profile, & Pipeline
+  // Input   : career_id, data profil, password, is_public, avatar_base64, pipelineId
+  // Proses  : Mengelola api/target.php (dengan cache sinkron getTargetId),
+  //           api/gap.php, api/profile.php, dan api/pipeline-status.php
+  // Output  : Promise respons masing-masing endpoint mahasiswa
+  // ------------------------------------------------------------------------
   async function getTargetCareer() {
     const data = await fetchAPI('target.php');
     return data.target_career_id;
@@ -430,10 +449,13 @@ const API = (() => {
     });
   }
 
-  // ============ ADMIN: Skills & Careers Management ============
-
-  // Alias katalog skill untuk konteks admin.
-  // @returns {Promise<Array>} daftar skill master.
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Domain Admin — Master Data, Users, Stats, & Legacy Collection
+  // Input   : Data user/skill/career/mapping atau nama koleksi legacy
+  // Proses  : Memanggil api/admin/users.php, stats.php, master.php serta
+  //           fallback localStorage untuk koleksi dummy lama
+  // Output  : Promise respons backend admin atau koleksi localStorage
+  // ------------------------------------------------------------------------
   async function getMasterSkills() {
     return await getSkillCatalog(); // Sama dengan katalog biasa
   }
@@ -662,10 +684,12 @@ const API = (() => {
     return seeded;
   }
 
-  // ============ RECRUITER: Company & Team ============
-
-  // GET hr/company.php — profil perusahaan recruiter.
-  // @returns {Promise<any>} data perusahaan (termasuk metrics).
+  // ------------------------------------------------------------------------
+  // [TAHAP 6] Domain Recruiter (HR) — Company, Team, Email, Roles, Candidates
+  // Input   : Data perusahaan, anggota tim, preferensi email, lowongan, kandidat
+  // Proses  : Memanggil endpoint api/hr/*.php dan api/profile.php untuk HR
+  // Output  : Promise respons backend HR
+  // ------------------------------------------------------------------------
   async function getRecruiterCompany() {
     return await fetchAPI('hr/company.php');
   }
@@ -840,9 +864,13 @@ const API = (() => {
     };
   }
 
-  // ============ Export API ============
-
-  // Objek publik modul; dikelompokkan per domain. BASE_URL dihitung sekali saat load.
+  // ------------------------------------------------------------------------
+  // [TAHAP 7] Export Singleton window.API (+ Admin Vacancies & CV Processing)
+  // Input   : Seluruh fungsi domain dari Tahap 1-6 + helper inline vacancies & CV
+  // Proses  : Mengembalikan objek publik API (termasuk extractCVSkills &
+  //           confirmCVSkills ke api/cv.php) lalu mengeksposnya ke window.API
+  // Output  : Global object window.API
+  // ------------------------------------------------------------------------
   return {
     // Core
     getBaseUrl,

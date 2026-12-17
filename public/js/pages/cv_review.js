@@ -1,27 +1,41 @@
-// @frontend-doc
-// =============================================================================
-// cv_review.js — Halaman review CV: konfirmasi skill hasil ekstraksi
-// =============================================================================
-// Deskripsi : Menangani tombol "Confirm & Add to Profile" pada halaman review CV.
-//             Mengumpulkan skill terpilih, memanggil API, lalu redirect ke halaman skills.
-// Role      : mahasiswa
-// Dipanggil  : halaman mahasiswa/cv_review.php
-// Bergantung : API.confirmCVSkills (public/js/api.js), window.CV_DATA, tombol #confirm-btn,
-//              checkbox name="skill_ids[]", tombol #select-all-btn (opsional)
-// Catatan   : window.CV_DATA wajib berisi title, url, content. Redirect memakai window.APP_BASE_URL.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Konfirmasi Skill Hasil Ekstraksi CV & Toggle Pilih Semua
+| ROLE         : Mahasiswa
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/cv_review.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/mahasiswa/cv_review.php
+| MEMANGGIL    : public/js/api.js (API.confirmCVSkills), window.CV_DATA,
+|                window.APP_BASE_URL
+| TABEL DB     : Tidak langsung ke DB (mengirim ke PUT /api/cv.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Inisialisasi elemen tombol konfirmasi & daftar checkbox skill
+|   2. Handler klik #confirm-btn (validasi, konfirmasi, API.confirmCVSkills, redirect)
+|   3. Handler opsional tombol #select-all-btn untuk toggle semua checkbox
+|==========================================================================
+*/
 
-// ==== Ambil Elemen & Guard Awal ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Inisialisasi Elemen DOM & Guard Awal
+// Input   : #confirm-btn & input[type="checkbox"][name="skill_ids[]"]
+// Proses  : Mengambil referensi tombol konfirmasi dan seluruh checkbox skill
+// Output  : Siap memasang event listener (berhenti jika #confirm-btn tak ada)
+// ------------------------------------------------------------------------
 (async () => {
   const confirmBtn = document.getElementById('confirm-btn');
   const checkboxes = document.querySelectorAll('input[type="checkbox"][name="skill_ids[]"]');
 
   if (!confirmBtn) return;
 
-  // ==== Handler Konfirmasi Skill ====
-  // Konfirmasi skill terpilih dari hasil ekstraksi CV lalu simpan ke profil mahasiswa.
-  // Klik #confirm-btn -> validasi pilihan -> API.confirmCVSkills -> redirect ke /mahasiswa/skills.php.
-  // Tidak ada parameter; tidak mengembalikan nilai.
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Handler Konfirmasi & Simpan Skill CV ke Profil Mahasiswa
+  // Input   : Checkbox terpilih & window.CV_DATA ({ title, url, content })
+  // Proses  : Validasi minimal 1 skill, minta konfirmasi dialog, kirim ke
+  //           API.confirmCVSkills() (PUT /api/cv.php), lalu redirect ke skills.php
+  // Output  : Navigasi ke /mahasiswa/skills.php atau pemulihan tombol saat gagal
+  // ------------------------------------------------------------------------
   confirmBtn.addEventListener('click', async () => {
     // Get selected skill IDs
     const selectedSkills = Array.from(checkboxes)
@@ -93,10 +107,12 @@
     }
   });
 
-  // ==== Toggle Semua Checkbox ====
-  // Toggle all checkboxes functionality (optional enhancement).
-  // Klik #select-all-btn: centang semua jika belum semua tercentang, kosongkan jika sudah semua.
-  // Tidak ada parameter; tidak mengembalikan nilai.
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Handler Opsional Toggle Pilih Semua Checkbox (#select-all-btn)
+  // Input   : Klik pada #select-all-btn (bila elemen tersedia di DOM)
+  // Proses  : Membalik status centang seluruh checkbox skill sekaligus
+  // Output  : Seluruh checkbox tercentang atau tidak tercentang
+  // ------------------------------------------------------------------------
   const selectAllBtn = document.getElementById('select-all-btn');
   if (selectAllBtn) {
     selectAllBtn.addEventListener('click', () => {

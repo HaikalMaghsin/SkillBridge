@@ -1,21 +1,33 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// register.php — Halaman registrasi akun mahasiswa baru
-// =============================================================================
-// Deskripsi : Form pendaftaran akun mahasiswa (nama, email, kata sandi). Validasi
-//             input, buat user + baris profil mahasiswa dalam satu transaksi,
-//             lalu auto-login bila sukses. Halaman publik SkillBridge.
-// Role      : public
-// Dipanggil  : Langsung via URL /register.php (tidak di-include file lain).
-// Bergantung : includes/auth/auth.php, includes/layouts/head.php,
-//              js/ui.js, js/api.js, js/pages/register.js
-// Catatan   : POST divalidasi CSRF; bcrypt dibatasi 72 byte; email unik (kode PG 23505).
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Registrasi Akun Mahasiswa Baru
+| ROLE         : Mahasiswa (Publik)
+| LAYER        : Page Shell
+| FILE         : public/register.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /register.php & ditautkan dari login.php
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/register.js
+| TABEL DB     : users (INSERT), student_profiles (INSERT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard redirect jika sudah login, & metadata halaman
+|   2. Validasi input POST registrasi (CSRF, panjang, format email, sandi 8-72)
+|   3. Transaksi PDO pembuatan akun (INSERT users + student_profiles) & auto-login
+|   4. Render layout head, markup kartu form registrasi, & bundle skrip
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Sesi, & Metadata Halaman
+// Input   : Sesi pengguna aktif (is_logged_in)
+// Proses  : Mengalihkan pengguna yang sudah login ke dashboard role-nya;
+//           menyiapkan $page_title, $role, $path_prefix, dan $error
+// Output  : Redirect (jika sudah login) atau state awal halaman registrasi
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/auth/auth.php';
 
-// ==== Guard sesi & metadata halaman ====
-// Alihkan pengguna yang sudah login ke dashboard sesuai perannya.
 if (is_logged_in()) {
     redirect_to_dashboard(get_user_role());
 }
@@ -25,7 +37,13 @@ $role = 'public';                        // akses publik
 $path_prefix = '';                       // halaman di root public/
 $error = '';                             // pesan error form (string kosong = tidak ada)
 
-// ==== Pemrosesan POST registrasi ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Validasi Input POST Registrasi
+// Input   : $_POST['name'], $_POST['email'], $_POST['password'], CSRF token
+// Proses  : Menormalisasi input lalu memeriksa CSRF, field wajib, batas
+//           karakter nama/email, format email, dan panjang sandi 8-72 byte
+// Output  : $error terisi jika gagal, atau lanjut ke Tahap 3
+// ------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Ambil & normalisasi input: name dipangkas, email lowercase + dipangkas.
     $name = trim($_POST['name'] ?? '');
@@ -47,7 +65,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // bcrypt hanya memakai 72 byte pertama
         $error = 'Kata sandi maksimal 72 karakter.';
     } else {
-        // ==== Buat akun: transaksi insert user + profil ====
+        // ------------------------------------------------------------------------
+        // [TAHAP 3] Transaksi PDO Pembuatan Akun Mahasiswa & Auto-Login
+        // Input   : $name, $email, $password tervalidasi
+        // Proses  : Membuka transaksi PDO, menyisipkan baris ke users (role='user')
+        //           dan student_profiles, commit, lalu memanggil attempt_login()
+        //           dan menangani pelanggaran unik email (PG SQLSTATE 23505)
+        // Output  : Redirect ke dashboard mahasiswa / login.php atau pesan $error
+        // ------------------------------------------------------------------------
         $pdo = get_db_connection();
         if (!$pdo) {
             $error = 'Layanan pendaftaran sedang tidak tersedia. Coba lagi beberapa saat lagi.';
@@ -97,7 +122,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Render layout header (head.php membuka <html>/<head>/<body>).
+// ------------------------------------------------------------------------
+// [TAHAP 4] Render Layout Head, Form Registrasi, & Bundle Skrip
+// Input   : $page_title, $error, csrf_token(), nilai $_POST sebelumnya
+// Proses  : Meng-include head.php lalu mencetak form registrasi, skrip
+//           toggle visibilitas sandi, dan ui.js/api.js/pages/register.js
+// Output  : Dokumen HTML halaman registrasi
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
     <!-- ==== Kartu Registrasi ==== -->

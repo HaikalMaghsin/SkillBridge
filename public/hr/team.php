@@ -1,27 +1,35 @@
 <?php
-// @frontend-doc
-// =============================================================================
-// public/hr/team.php — Halaman manajemen anggota tim recruiter (role hr)
-// =============================================================================
-// Deskripsi : Workspace HR untuk mengelola anggota tim recruiter: metrik ringkas,
-//             daftar tim, filter peran/status, tambah anggota, serta ubah peran
-//             dan status akun. Diakses pengguna dengan role 'hr'.
-// Role      : hr
-// Dipanggil  : URL langsung public/hr/team.php (via sidebar/routing HR)
-// Bergantung : includes/auth/auth.php; includes/layouts/{head,hr_sidebar,hr_header,hr_footer}.php;
-//              public/js/pages/recruiter-team.js; kelas CSS .rec-*
-// Catatan   : $page_script memuat recruiter-team.js; tabel & statistik diisi
-//             lewat JS (endpoint API), bukan render server-side.
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Halaman Manajemen Anggota Tim Recruiter (HR)
+| ROLE         : HR
+| LAYER        : Page Shell
+| FILE         : public/hr/team.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /hr/team.php & menu Tim sidebar HR
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/{head,hr_sidebar,
+|                hr_header,hr_footer}.php, public/js/pages/recruiter-team.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via recruiter-team.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role HR (check_auth), & metadata layout
+|   2. Render head, sidebar, & header konsol HR
+|   3. Render shell statistik tim, toolbar filter, tabel paginasi, & 2 modal CRUD
+|   4. Skrip inline togglePasswordVisibility & render footer konsol HR
+|==========================================================================
+*/
 
-// ==== Autentikasi & Otorisasi ====
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role HR, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('hr')
+// Proses  : Memproteksi halaman khusus HR dan menetapkan variabel layout &
+//           $page_script = 'recruiter-team.js'
+// Output  : Variabel konfigurasi siap dipakai layout HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 
-// Proteksi halaman: wajib login sebagai role 'hr'
 check_auth('hr');
 
-// ==== Konfigurasi layout & script halaman ====
-// Variabel yang dikonsumsi includes/layouts/* dan loader script.
 $page_title = 'Manajemen Recruiter / Tim · SkillBridge';
 $role = 'hr';
 $path_prefix = '../';
@@ -30,12 +38,17 @@ $body_class = 'rec-body';
 $body_attrs = 'data-rec-page="team"';
 $page_script = 'recruiter-team.js';
 
-// ==== Render layout: head & sidebar ====
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Konsol HR
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan hr_sidebar.php
+// Output  : Struktur HTML awal + navigasi samping HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
+    <!-- [TAHAP 3] Area Kerja Utama: Statistik Tim, Toolbar Filter, Tabel, & 2 Modal CRUD -->
     <div class="rec-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/hr_header.php'; ?>
 
@@ -217,7 +230,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
       </div>
     </div>
 
-    <!-- ==== Script: Toggle Visibilitas Password ==== -->
+    <!-- [TAHAP 4] Skrip Inline Toggle Password & Render Footer Konsol HR -->
     <script>
       // Buka/tutup tampilan password pada input terkait.
       // Param: inputId (string, id input fallback), btn (elemen tombol toggle, opsional).

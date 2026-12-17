@@ -1,31 +1,38 @@
-// @frontend-doc
-// =============================================================================
-// admin-skills.js — Manajemen katalog master keterampilan (Admin Console)
-// =============================================================================
-// Deskripsi : Loader + renderer tabel keterampilan master. Memuat katalog dari API,
-//             menyaring via pencarian/kategori, merender baris tabel, serta menangani
-//             modal tambah/edit dan hapus keterampilan. Markup tabel kosong disediakan
-//             oleh public/admin/skills.php (#skills-table-body diisi di sini).
-// Role      : admin
-// Dipanggil  : public/admin/skills.php via $page_script = 'admin-skills.js'
-// Bergantung : public/js/ui.js (UI: el, clear, modal, toast), public/js/api.js (API),
-//              endpoint public/api/admin/master.php
-// Catatan   : Backend menolak hapus bila skill masih dipakai relasi lain. Kategori pada
-//             modal edit/tambah memakai daftar statis (bukan dari API).
-// =============================================================================
+/*
+|==========================================================================
+| FITUR        : Controller Frontend Manajemen Master Keterampilan
+| ROLE         : Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/admin-skills.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/admin/skills.php (melalui admin_footer.php)
+| MEMANGGIL    : public/js/api.js (getMasterSkills, createMasterSkill,
+|                updateMasterSkill, deleteMasterSkill), public/js/ui.js
+| TABEL DB     : Tidak langsung ke DB (via /api/skills.php & /api/admin/master.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. State modul, pemuatan katalog master skills, & pengisian filter kategori
+|   2. Filter pencarian/kategori & render baris tabel keterampilan
+|   3. Modal edit nama & kategori keterampilan
+|   4. Aksi hapus keterampilan dengan konfirmasi
+|   5. Inisialisasi DOM, delegasi aksi tabel, binding filter, & modal tambah skill
+|==========================================================================
+*/
 
-// ==== Awal Modul (IIFE async) ====
 // Self-invoking agar seluruh logika terisolasi dari scope global.
 (async () => {
   const { el, clear } = UI;
 
-  // ==== State Modul ====
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] State Modul, Pemuatan Master Skills, & Pengisian Filter Kategori
+  // Input   : API.getMasterSkills()
+  // Proses  : Menyimpan katalog ke allSkills, mengekstrak kategori unik ke #admin-cat-filter, lalu memicu applyFilter()
+  // Output  : State allSkills terisi dan dropdown kategori diperbarui
+  // ------------------------------------------------------------------------
   // Cache master skill dari server; dipakai untuk filter, render, dan lookup aksi.
   let allSkills = [];
 
-  // ==== Muat & Filter Data ====
   // Muat seluruh katalog master skills lalu isi opsi filter & render tabel.
-  // Tidak ada parameter. Gagal muat -> fallback ke array kosong.
   async function load() {
     try {
       allSkills = await API.getMasterSkills();
@@ -48,9 +55,12 @@
     }
   }
 
-  // ==== Filter & Render Tabel ====
-  // Filter skill berdasarkan pencarian nama dan kategori terpilih.
-  // Tanpa parameter; membaca #admin-search dan #admin-cat-filter, lalu panggil render().
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Filter Pencarian/Kategori & Render Baris Tabel Keterampilan
+  // Input   : Nilai #admin-search, #admin-cat-filter, dan array allSkills
+  // Proses  : Menyaring allSkills lalu merender baris tabel (atau empty state) ke #skills-table-body
+  // Output  : Baris tabel keterampilan tampil di DOM dengan tombol aksi edit/hapus
+  // ------------------------------------------------------------------------
   function applyFilter() {
     const q = (document.getElementById("admin-search")?.value || "").toLowerCase();
     const cat = document.getElementById("admin-cat-filter")?.value || "";
@@ -113,10 +123,12 @@
     }
   }
 
-  // ==== Modal Edit ====
-  // Buka modal edit nama dan kategori skill.
-  // Parameter: skill = objek skill terpilih. onSubmit memanggil API.updateMasterSkill,
-  // lalu menutup modal + memuat ulang tabel. Nilai balik: -
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Modal Edit Keterampilan
+  // Input   : Objek skill terpilih (id, name, category)
+  // Proses  : Membuka UI.modal untuk mengubah nama & kategori lalu memanggil API.updateMasterSkill()
+  // Output  : Data skill diperbarui di backend dan tabel dimuat ulang
+  // ------------------------------------------------------------------------
   function openEditModal(skill) {
     UI.modal({
       title: "Edit Keterampilan",
@@ -156,9 +168,12 @@
     });
   }
 
-  // ==== Hapus Skill ====
-  // Hapus skill via API (backend akan menolak jika skill masih dipakai).
-  // Parameter: skill = objek skill terpilih. Minta konfirmasi lalu reload tabel. Nilai balik: -
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Aksi Hapus Keterampilan
+  // Input   : Objek skill terpilih
+  // Proses  : Meminta konfirmasi admin lalu memanggil API.deleteMasterSkill(skill.id)
+  // Output  : Skill terhapus & tabel dimuat ulang atau toast error jika masih dipakai
+  // ------------------------------------------------------------------------
   async function handleDelete(skill) {
     if (!confirm(`Hapus keterampilan "${skill.name}"?`)) return;
     try {
@@ -170,8 +185,12 @@
     }
   }
 
-  // ==== Inisialisasi & Binding Event ====
-  // Jalankan setelah DOM siap: muat data, pasang delegasi klik tabel, input filter, tombol tambah.
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Inisialisasi DOM, Delegasi Aksi Tabel, Filter, & Modal Tambah Skill
+  // Input   : Event DOMContentLoaded, klik tabel, input filter, dan klik #btn-add-skill
+  // Proses  : Memuat data awal, memasang event delegation edit/hapus, filter pencarian/kategori, dan modal create skill
+  // Output  : Seluruh interaksi CRUD halaman manajemen keterampilan aktif
+  // ------------------------------------------------------------------------
   document.addEventListener("DOMContentLoaded", () => {
     load();
 
