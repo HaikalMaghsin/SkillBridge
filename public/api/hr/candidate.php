@@ -1,12 +1,37 @@
 <?php
-// public/api/hr/candidate.php
-// GET: Detail kandidat publik untuk HR (read-only).
+/*
+|==========================================================================
+| FITUR        : API Detail Profil Publik Kandidat Read-Only (HR)
+| ROLE         : HR
+| LAYER        : Backend API
+| FILE         : public/api/hr/candidate.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (getRecruiterCandidate) ->
+|                public/js/pages/recruiter-candidate.js
+| MEMANGGIL    : includes/auth/auth.php, includes/config/database.php,
+|                includes/config/r2.php
+| TABEL DB     : users (SELECT), student_profiles (SELECT), careers (SELECT),
+|                user_skills (SELECT), skills (SELECT), evidence (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard otorisasi HR, validasi HTTP GET & parameter ?id
+|   2. Query profil publik kandidat (is_public=TRUE & role='user')
+|   3. Query daftar skill confirmed & evidence kandidat, lalu output JSON read-only
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi HR, & Validasi Parameter ?id
+// Input   : Sesi aktif (role === 'hr') & $_GET['id']
+// Proses  : Menolak non-login (401), non-HR (403), non-GET (405), dan id <= 0 (400)
+// Output  : Variabel $candidate_id tervalidasi
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
+require_once __DIR__ . '/../../../includes/config/r2.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai HR
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -34,6 +59,13 @@ if ($candidate_id <= 0) {
     exit;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Koneksi PDO & Query Profil Publik Kandidat (is_public = TRUE)
+// Input   : $candidate_id
+// Proses  : Membuka PDO (503) lalu mengambil profil mahasiswa yang berstatus
+//           publik saja (404 jika tidak ditemukan atau privat)
+// Output  : Array $candidate
+// ------------------------------------------------------------------------
 try {
     $pdo = get_db_connection();
 
@@ -43,12 +75,12 @@ try {
         exit;
     }
 
-    // Hanya profil publik; detail tidak pernah membuka profil privat.
     $stmt = $pdo->prepare("
         SELECT
             u.id,
             u.name,
             u.email,
+            u.avatar_url,
             COALESCE(c.name, 'Belum Ditentukan') AS target_role
         FROM users u
         JOIN student_profiles sp ON sp.user_id = u.id AND sp.is_public = TRUE
@@ -65,7 +97,13 @@ try {
         exit;
     }
 
-    // Hanya skill berstatus confirmed.
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Query Skill Confirmed, Evidence, & Output JSON Read-Only
+    // Input   : $candidate_id & $candidate
+    // Proses  : Mengambil skill berstatus confirmed dan daftar evidence kandidat,
+    //           mengonversi avatar via r2_display_url(), lalu mencetak JSON
+    // Output  : JSON { "candidate": {...}, "skills": [...], "evidence": [...] }
+    // ------------------------------------------------------------------------
     $stmt = $pdo->prepare("
         SELECT s.name
         FROM user_skills us
@@ -94,11 +132,13 @@ try {
         ];
     }, $stmt->fetchAll(PDO::FETCH_ASSOC));
 
+    // Kembalikan profil publik, daftar skill confirmed, dan evidence kandidat (read-only)
     echo json_encode([
         'candidate' => [
             'id'          => (int) $candidate['id'],
             'name'        => $candidate['name'],
             'email'       => $candidate['email'],
+            'avatar_url'  => r2_display_url($candidate['avatar_url'] ?? null),
             'target_role' => $candidate['target_role'],
         ],
         'skills'   => $skills,

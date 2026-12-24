@@ -1,7 +1,33 @@
 <?php
-// public/mahasiswa/skills.php
-// Halaman My Skills · SkillBridge
+/*
+|==========================================================================
+| FITUR        : Halaman My Skills Mahasiswa (Profil Keterampilan & Triangulasi)
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/skills.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /mahasiswa/skills.php & menu My Skills
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/skills.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via skills.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role mahasiswa (check_auth), & metadata layout
+|   2. Render layout head & navbar mahasiswa
+|   3. Render shell konten 2 kolom (Target, Skills Summary, Evidence, Skill Gap)
+|   4. Render footer mahasiswa & pemuatan bundle skrip (ui, api, skills.js)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role Mahasiswa, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('mahasiswa')
+// Proses  : Memproteksi halaman khusus mahasiswa dan menyiapkan variabel layout
+// Output  : Variabel $page_title, $role, $path_prefix, $nav_active, $body_attrs
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
 check_auth('mahasiswa');
 
 $page_title = 'My Skills · SkillBridge';
@@ -10,11 +36,18 @@ $path_prefix = '../';
 $nav_active = 'skills';
 $body_attrs = 'data-nav="skills"';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Navbar Mahasiswa
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan mahasiswa_header.php
+// Output  : Struktur HTML awal + top navigation bar mahasiswa
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
+    <!-- [TAHAP 3] Render Shell Konten My Skills (Header + Grid 2 Kolom Kartu) -->
     <main class="container">
       <div class="page-head">
         <div class="page-head-left" style="max-width: 760px">
@@ -32,10 +65,11 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </button>
       </div>
 
+      <!-- ==== Grid Utama: 2 Kolom (kiri konten utama, kanan ringkasan) ==== -->
       <div class="skills-layout-grid" style="display: grid; grid-template-columns: 1fr 360px; gap: 24px">
-        <!-- Left Column -->
+        <!-- ==== Kolom Kiri: konten utama ==== -->
         <div style="display: grid; gap: 20px; align-content: start">
-          <!-- Target Career -->
+          <!-- ==== Kartu: Target Career ==== -->
           <article class="card-lg" style="display: grid; gap: 18px">
             <div style="display: flex; justify-content: space-between; align-items: flex-start">
               <h3>Target career</h3>
@@ -48,7 +82,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             <div id="card-target"></div>
           </article>
 
-          <!-- Skills Summary -->
+          <!-- ==== Kartu: Skills Summary ==== -->
           <article class="card-lg" style="display: grid; gap: 18px">
             <div style="display: flex; justify-content: space-between; align-items: flex-start">
               <div>
@@ -66,9 +100,9 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
           </article>
         </div>
 
-        <!-- Right Column -->
+        <!-- ==== Kolom Kanan: ringkasan bukti & gap ==== -->
         <div style="display: grid; gap: 20px; align-content: start">
-          <!-- Evidence Summary -->
+          <!-- ==== Kartu: Evidence Summary ==== -->
           <article class="card-lg" style="display: grid; gap: 18px">
             <div style="display: flex; justify-content: space-between; align-items: flex-start">
               <h3>Evidence summary</h3>
@@ -81,7 +115,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             <div id="card-evidence"></div>
           </article>
 
-          <!-- Simple Skill Gap -->
+          <!-- ==== Kartu: Simple Skill Gap ==== -->
           <article class="card-lg" style="display: grid; gap: 18px">
             <div style="display: flex; justify-content: space-between; align-items: flex-start">
               <h3>Simple skill gap</h3>
@@ -100,10 +134,14 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 
     
 
+    <!-- [TAHAP 4] Render Footer Mahasiswa & Pemuatan Bundle Skrip Halaman -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
+    <!-- UI helper -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
+    <!-- API client: endpoint skills mahasiswa -->
     <script src="<?= e(asset('js/api.js')) ?>"></script>
+    <!-- Logika halaman: render kartu target/skills/evidence/gap -->
     <script src="<?= e(asset('js/pages/skills.js')) ?>"></script>
   </body>
 </html>

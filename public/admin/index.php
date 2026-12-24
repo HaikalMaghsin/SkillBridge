@@ -1,9 +1,38 @@
 <?php
-// public/admin/index.php
-// Admin Dashboard · SkillBridge
+/*
+|==========================================================================
+| FITUR        : Dashboard Utama Konsol Admin
+| ROLE         : Admin
+| LAYER        : Page Shell
+| FILE         : public/admin/index.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Route langsung /public/admin/index.php (setelah login admin)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/admin_sidebar.php,
+|                includes/layouts/admin_header.php,
+|                includes/layouts/admin_footer.php, public/js/pages/admin.js
+| TABEL DB     : Tidak langsung ke DB (statistik via /api/admin/stats.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap autentikasi admin (check_auth) & konfigurasi metadata halaman
+|   2. Render layout head & sidebar navigasi admin
+|   3. Render workspace dashboard (header, strip status, grid KPI, 2 panel aktivitas)
+|   4. Render footer konsol admin & muat script admin.js
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Autentikasi Admin & Konfigurasi Metadata Halaman
+// Input   : Sesi user aktif
+// Proses  : Memvalidasi role 'admin' via check_auth('admin') dan menyiapkan metadata layout & $page_script
+// Output  : Variabel $user, $page_title, $admin_page, $page_script siap dipakai layout
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
+// Pastikan hanya user login ber-role 'admin' yang bisa mengakses halaman ini
 check_auth('admin');
 
+// Siapkan metadata halaman dan script JS khusus dashboard
 $user = current_user();
 $page_title = 'Admin Dashboard · SkillBridge';
 $role = 'admin';
@@ -13,16 +42,28 @@ $body_class = 'admin-body';
 $body_attrs = 'data-admin-page="dashboard"';
 $page_script = 'admin.js';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Navigasi Admin
+// Input   : Metadata halaman ($page_title, $role, $admin_page, $body_class)
+// Proses  : Meng-include partial head.php dan admin_sidebar.php
+// Output  : Output awal dokumen HTML dan sidebar admin
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
+    <!-- ------------------------------------------------------------------------
+         [TAHAP 3] Render Workspace Dashboard Admin (Header, Grid KPI, 2 Panel Aktivitas)
+         Input   : $user['name'] untuk sapaan; kontainer dinamis #admin-stats-grid, #system-activity-body, #admin-activity-body
+         Proses  : Merender admin_header.php, strip status sistem, kontainer kartu statistik, dan 2 panel tabel aktivitas
+         Output  : Markup konten utama dashboard admin
+         ------------------------------------------------------------------------ -->
     <div class="admin-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/admin_header.php'; ?>
 
       <main class="admin-page-content">
 
+        <!-- ==== Judul halaman ==== -->
         <!-- Page heading -->
         <div class="admin-page-heading">
           <div>
@@ -32,6 +73,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
           </div>
         </div>
 
+        <!-- ==== Strip sambutan & status sistem ==== -->
         <!-- Welcome strip -->
         <div class="admin-welcome-strip">
           <div class="admin-welcome-icon">
@@ -44,14 +86,17 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
           <span class="admin-badge-pill">Aktif</span>
         </div>
 
+        <!-- ==== Statistik platform (5 kartu, diisi admin.js) ==== -->
         <!-- Platform statistics — 5 cards -->
         <div class="admin-stats-grid" id="admin-stats-grid">
           <!-- filled by admin.js -->
         </div>
 
+        <!-- ==== Ringkasan aktivitas (2 panel) ==== -->
         <!-- Activity overview — 2 panels -->
         <div class="admin-activity-grid">
 
+          <!-- ==== Panel: aktivitas sistem ==== -->
           <!-- System activity -->
           <div class="admin-card">
             <div class="admin-card-head">
@@ -73,6 +118,7 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
             </div>
           </div>
 
+          <!-- ==== Panel: aktivitas administrasi ==== -->
           <!-- Administrative activity -->
           <div class="admin-card">
             <div class="admin-card-head">
@@ -95,4 +141,11 @@ require_once __DIR__ . '/../../includes/layouts/admin_sidebar.php';
         </div>
       </main>
 
-<?php require_once __DIR__ . '/../../includes/layouts/admin_footer.php'; ?>
+<?php
+// ------------------------------------------------------------------------
+// [TAHAP 4] Render Footer Konsol Admin & Script Halaman
+// Input   : $page_script = 'admin.js'
+// Proses  : Meng-include partial admin_footer.php untuk menutup workspace dan memuat JS
+// Output  : Penutup dokumen HTML admin
+// ------------------------------------------------------------------------
+require_once __DIR__ . '/../../includes/layouts/admin_footer.php'; ?>

@@ -1,9 +1,34 @@
-// admin-users.js - manajemen pengguna (Admin Console)
-// Terhubung ke PostgreSQL via public/api/admin/users.php
+/*
+|==========================================================================
+| FITUR        : Controller Frontend Manajemen Pengguna Mahasiswa (Admin)
+| ROLE         : Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/admin-users.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/admin/users.php (melalui admin_footer.php)
+| MEMANGGIL    : public/js/api.js (getAdminUsers, createAdminUser,
+|                updateAdminUser), public/js/ui.js
+| TABEL DB     : Tidak langsung ke DB (via /api/admin/users.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konstanta status, state allUsers, & helper inisial avatar
+|   2. Pemuatan daftar pengguna dari API & filter pencarian/status
+|   3. Render baris tabel pengguna ke #users-table-body
+|   4. Modal edit pengguna & delegasi aksi baris (edit / toggle aktif-nonaktif)
+|   5. Binding filter, modal tambah pengguna baru, & pemuatan data awal
+|==========================================================================
+*/
 
 document.addEventListener("DOMContentLoaded", () => {
   const { el, clear } = UI;
 
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] Konstanta Status, State Modul, & Helper Inisial
+  // Input   : Nama lengkap pengguna untuk helper initials()
+  // Proses  : Menyiapkan mapping badge STATUS, cache array allUsers, dan generator 2 huruf inisial
+  // Output  : Konstanta STATUS, state allUsers, dan fungsi initials()
+  // ------------------------------------------------------------------------
+  // Mapping badge status aktif/non-aktif akun pengguna
   const STATUS = {
     active: { cls: "", label: "Aktif" },
     inactive: { cls: "admin-badge-danger", label: "Non-aktif" },
@@ -11,10 +36,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let allUsers = [];
 
+  // ==== Helper ====
+
+  // Ambil maksimal 2 huruf inisial untuk avatar default pengguna
+  // Param: name (string) — nama lengkap; Return: string inisial uppercase (maks 2 huruf)
   function initials(name) {
     return name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   }
 
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Pemuatan Data Pengguna & Filter Pencarian/Status
+  // Input   : API.getAdminUsers(), input #user-search, dan select #user-status-filter
+  // Proses  : Memuat daftar mahasiswa ke allUsers lalu menyaring berdasarkan nama/email dan status
+  // Output  : Daftar pengguna terfilter diteruskan ke render()
+  // ------------------------------------------------------------------------
   async function load() {
     try {
       allUsers = await API.getAdminUsers();
@@ -24,6 +59,8 @@ document.addEventListener("DOMContentLoaded", () => {
     applyFilter();
   }
 
+  // Filter daftar berdasarkan kata kunci pencarian (nama/email) dan status
+  // Param: - ; Return: void — membaca input filter lalu memanggil render(list)
   function applyFilter() {
     const q = (document.getElementById("user-search")?.value || "").toLowerCase();
     const status = document.getElementById("user-status-filter")?.value || "all";
@@ -36,6 +73,12 @@ document.addEventListener("DOMContentLoaded", () => {
     render(list);
   }
 
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Render Baris Tabel Pengguna
+  // Input   : Array list pengguna hasil filter
+  // Proses  : Mengosongkan #users-table-body lalu merender baris profil, target karier, skill, evidence, status, tanggal, dan tombol aksi
+  // Output  : Baris tabel pengguna (atau empty state) tampil di DOM
+  // ------------------------------------------------------------------------
   function render(list) {
     const body = document.getElementById("users-table-body");
     if (!body) return;
@@ -94,6 +137,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Modal Edit Pengguna & Delegasi Aksi Baris Tabel
+  // Input   : Objek pengguna u dan event klik pada #users-table-body
+  // Proses  : Membuka modal ubah nama/email (API.updateAdminUser) serta menangani toggle aktif/non-aktif dengan konfirmasi
+  // Output  : Perubahan akun tersimpan di backend dan tabel dimuat ulang
+  // ------------------------------------------------------------------------
   function openEditModal(u) {
     UI.modal({
       title: "Edit Pengguna",
@@ -129,7 +178,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Event delegation untuk tombol aksi di tabel
+  // ==== Handler Aksi Baris Tabel ====
+
+  // Event delegation untuk tombol edit dan toggle aktif/non-aktif pada setiap baris
   document.getElementById("users-table-body")?.addEventListener("click", async (e) => {
     const btn = e.target.closest("button[data-action]");
     if (!btn) return;
@@ -154,9 +205,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Binding Filter, Modal Tambah Pengguna Baru, & Muat Data Awal
+  // Input   : Event input/change filter dan klik #btn-add-user
+  // Proses  : Memasang listener filter, membuka modal registrasi pengguna baru (validasi password 8-72), lalu memanggil load()
+  // Output  : Halaman manajemen pengguna terinisialisasi penuh
+  // ------------------------------------------------------------------------
   document.getElementById("user-search")?.addEventListener("input", applyFilter);
   document.getElementById("user-status-filter")?.addEventListener("change", applyFilter);
 
+  // ==== Modal Tambah Pengguna ====
+
+  // Modal tambah pengguna mahasiswa baru beserta validasi panjang password (8-72 karakter)
   document.getElementById("btn-add-user")?.addEventListener("click", () => {
     UI.modal({
       title: "Tambah Pengguna Baru",
@@ -215,5 +275,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // ==== Inisialisasi ====
+
+  // Muat data awal saat halaman siap
   load();
 });

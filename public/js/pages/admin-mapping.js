@@ -1,11 +1,39 @@
-// admin-mapping.js - relasi career <-> skill (Owner Console)
-// Terhubung ke PostgreSQL via public/api/admin/master.php
+/*
+|==========================================================================
+| FITUR        : Controller Frontend Legacy Pemetaan Karier-Skill (Admin)
+| ROLE         : Admin
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/admin-mapping.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Tidak dimuat aktif saat ini (legacy; mapping kini menyatu di
+|                public/admin/careers.php & admin-careers.js)
+| MEMANGGIL    : public/js/api.js (getCareerSkillMapping,
+|                deleteCareerSkillMapping, createCareerSkillMapping,
+|                getMasterCareers, getMasterSkills), public/js/ui.js
+| TABEL DB     : Tidak langsung ke DB (via /api/admin/master.php)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. State modul, pemuatan relasi karier-skill, & pengisian filter karier
+|   2. Filter pencarian/karier & render tabel relasi
+|   3. Aksi hapus relasi karier-skill dengan konfirmasi
+|   4. Inisialisasi DOM, delegasi hapus, filter, & modal tambah relasi
+|==========================================================================
+*/
 
+// IIFE async: seluruh state dan handler dibungkus agar tidak bocor ke global.
 (async () => {
   const { el, clear } = UI;
 
+  // ------------------------------------------------------------------------
+  // [TAHAP 1] State Modul, Pemuatan Relasi Karier-Skill, & Filter Karier
+  // Input   : API.getCareerSkillMapping()
+  // Proses  : Mengambil daftar relasi ke allRows, mengisi dropdown #mapping-career-filter, lalu memicu applyFilter()
+  // Output  : State allRows terisi dan opsi filter karier diperbarui
+  // ------------------------------------------------------------------------
+  // State: cache seluruh baris relasi dari API, sumber data untuk filter & render.
   let allRows = [];
 
+  // Muat seluruh relasi karier <-> skill dari API, lalu bangun filter dan render.
   async function load() {
     try {
       allRows = await API.getCareerSkillMapping();
@@ -16,6 +44,8 @@
     applyFilter();
   }
 
+  // Isi dropdown filter karier dengan daftar nama karier unik dari data.
+  // Param: -. Balik: void. No-op bila elemen #mapping-career-filter tidak ada.
   function fillCareerFilter() {
     const sel = document.getElementById("mapping-career-filter");
     if (!sel) return;
@@ -25,6 +55,12 @@
     for (const c of careers) sel.append(el("option", { value: c, text: c }));
   }
 
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Filter Pencarian/Karier & Render Tabel Relasi
+  // Input   : Nilai #admin-search, #mapping-career-filter, dan array allRows
+  // Proses  : Menyaring relasi berdasarkan kata kunci dan karier lalu merender baris ke #mapping-table-body
+  // Output  : Baris relasi karier-skill tampil di DOM
+  // ------------------------------------------------------------------------
   function applyFilter() {
     const q = (document.getElementById("admin-search")?.value || "").toLowerCase();
     const career = document.getElementById("mapping-career-filter")?.value || "all";
@@ -39,11 +75,15 @@
     render(list);
   }
 
+  // Render daftar relasi ke tabel #mapping-table-body: kolom karier, keterampilan,
+  // kategori, dan tombol hapus (data-action="delete" membawa data-career-id/skill-id).
+  // Param: list = array baris relasi terfilter. Balik: void.
   function render(list) {
     const body = document.getElementById("mapping-table-body");
     if (!body) return;
     clear(body);
 
+    // Keadaan kosong: satu baris placeholder span 4 kolom.
     if (list.length === 0) {
       body.append(el("tr", {}, [el("td", { colspan: "4", class: "admin-empty", text: "Belum ada relasi." })]));
       return;
@@ -74,9 +114,17 @@
     }
   }
 
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Aksi Hapus Relasi Karier-Skill
+  // Input   : careerId, skillId, careerName, skillName
+  // Proses  : Meminta konfirmasi admin lalu memanggil API.deleteCareerSkillMapping()
+  // Output  : Relasi terhapus di backend dan daftar dimuat ulang
+  // ------------------------------------------------------------------------
   async function handleDelete(careerId, skillId, careerName, skillName) {
+    // Konfirmasi eksplisit sebelum operasi destruktif.
     if (!confirm(`Hapus relasi "${careerName} → ${skillName}"?`)) return;
     try {
+      // Panggil API hapus, beri toast, lalu muat ulang daftar.
       await API.deleteCareerSkillMapping(careerId, skillId);
       UI.toast(`Relasi "${careerName} → ${skillName}" dihapus`);
       await load();
@@ -85,9 +133,16 @@
     }
   }
 
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Inisialisasi DOM, Delegasi Hapus, Filter, & Modal Tambah Relasi
+  // Input   : Event DOMContentLoaded, klik tabel, input filter, dan klik #btn-add-mapping
+  // Proses  : Memuat data awal, memasang delegasi hapus, filter, dan modal pemilihan pasangan karier-skill
+  // Output  : Seluruh interaksi halaman legacy mapping aktif
+  // ------------------------------------------------------------------------
   document.addEventListener("DOMContentLoaded", () => {
     load();
 
+    // Delegasi klik tombol hapus pada tabel: cari baris di allRows via id karier+skill.
     document.getElementById("mapping-table-body")?.addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-action='delete']");
       if (!btn) return;
@@ -98,13 +153,16 @@
       handleDelete(careerId, skillId, r.career_name, r.skill_name);
     });
 
+    // Filter ulang saat kotak pencarian berubah atau pilihan karier berganti.
     document.getElementById("admin-search")?.addEventListener("input", applyFilter);
     document.getElementById("mapping-career-filter")?.addEventListener("change", applyFilter);
 
+    // Tombol "Tambah": ambil master karier & skill dulu, lalu tampilkan modal form relasi.
     document.getElementById("btn-add-mapping")?.addEventListener("click", async () => {
       let careers = [];
       let skills = [];
       try {
+        // Ambil master karier dan skill paralel; gagal -> toast dan batalkan.
         const [cRes, sRes] = await Promise.all([
           API.getMasterCareers(),
           API.getMasterSkills()
@@ -116,11 +174,13 @@
         return;
       }
 
+      // Butuh kedua master terisi; jika salah satu kosong, relasi tak bisa dibuat.
       if (careers.length === 0 || skills.length === 0) {
         UI.toast("Pastikan master karier dan master keahlian sudah terisi.");
         return;
       }
 
+      // Modal form: dua select (karier, skill); simpan lewat API lalu reload tabel.
       UI.modal({
         title: "Tambah Relasi Karier - Keterampilan",
         body: [
@@ -138,6 +198,8 @@
           ]),
         ],
         submitLabel: "Simpan",
+        // Handler submit: validasi id wajib, buat relasi via API.
+        // Param: close = callback penutup modal. Balik: true bila sukses (menutup modal), false bila gagal.
         onSubmit: async (close) => {
           const careerId = Number(document.getElementById("f-mcareer")?.value);
           const skillId = Number(document.getElementById("f-mskill")?.value);

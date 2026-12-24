@@ -1,6 +1,34 @@
 <?php
-// public/index.php
-// Landing Page Publik SkillBridge
+/*
+|==========================================================================
+| FITUR        : Halaman Landing Publik SkillBridge (Beranda)
+| ROLE         : Shared: Mahasiswa/HR/Admin (Publik)
+| LAYER        : Page Shell
+| FILE         : public/index.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Entry point web root (URL /)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/public_header.php,
+|                includes/layouts/public_footer.php,
+|                public/js/ui.js, public/js/landing.js
+| TABEL DB     : Tidak langsung ke DB
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap autentikasi & konfigurasi metadata halaman publik
+|   2. Render layout head & header publik (head.php, public_header.php)
+|   3. Render konten utama landing page (Hero, How It Works, Paths, Categories,
+|      Growing Together, Possibilities, Invitations, Insights)
+|   4. Render footer publik & pemuatan bundle skrip (ui.js, landing.js)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Autentikasi & Konfigurasi Metadata Halaman
+// Input   : Tidak ada (akses publik langsung)
+// Proses  : Memuat auth.php lalu menetapkan variabel $page_title, $role,
+//           $path_prefix, $body_class, dan $nav_active untuk layout
+// Output  : Variabel konfigurasi siap dikonsumsi head.php & public_header.php
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/auth/auth.php';
 
 $page_title = 'SkillBridge · Discover Your Skills. Build Your Future.';
@@ -9,8 +37,16 @@ $path_prefix = '';
 $body_class = 'landing';
 $nav_active = 'home';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Header Publik
+// Input   : Variabel metadata halaman dari Tahap 1
+// Proses  : Meng-include head.php (<head> + pembuka <body>) dan public_header.php
+// Output  : Struktur HTML awal + navigasi publik tercetak
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../includes/layouts/head.php';
 ?>
+    <!-- [TAHAP 3] Render Konten Utama Landing Page (Hero s.d. Insights) -->
+    <!-- Tautan lewati navigasi untuk aksesibilitas keyboard -->
     <a class="lp-skip-link" href="#main">Skip to content</a>
 
     <?php require_once __DIR__ . '/../includes/layouts/public_header.php'; ?>
@@ -18,10 +54,12 @@ require_once __DIR__ . '/../includes/layouts/head.php';
     <main id="main">
       <!-- ============ Hero ============ -->
       <section class="lp-hero" aria-labelledby="hero-title">
+        <!-- Ornamen orbit dekoratif di belakang hero -->
         <div class="lp-hero-orbit" aria-hidden="true">
           <img src="assets/landing/orbit.svg" alt="" width="1120" height="650" />
         </div>
 
+        <!-- Judul utama + deskripsi singkat -->
         <div class="lp-hero-intro">
           <p class="lp-promise">
             <img src="assets/landing/sparkles.svg" alt="" width="16" height="16" />
@@ -37,6 +75,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           </p>
         </div>
 
+        <!-- Form pencarian hero; handler di public/js/landing.js (id="hero-search") -->
         <form class="lp-search" id="hero-search" role="search">
           <label class="lp-search-field">
             <span class="visually-hidden">Search skills, courses, or career paths</span>
@@ -52,6 +91,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <button class="lp-btn lp-btn-accent" type="submit">Explore Opportunities</button>
         </form>
 
+        <!-- Chip skill populer sebagai pintasan ke halaman skills -->
         <div class="lp-popular">
           <span class="lp-popular-label">Start with a skill:</span>
           <a class="lp-chip" href="mahasiswa/skills.php">
@@ -68,6 +108,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           </a>
         </div>
 
+        <!-- Tiga kartu pratinjau fitur (skills, portfolio, career) -->
         <div class="lp-previews">
           <article class="lp-preview lp-preview--skills">
             <h3>Discover what you can build</h3>
@@ -137,6 +178,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <p class="lp-lead">Start where you are. Take the next step that feels right for you.</p>
         </div>
 
+        <!-- 4 langkah cara kerja SkillBridge; nomor via CSS counter -->
         <ol class="lp-steps" style="list-style: none; padding: 0; margin: 0">
           <li class="lp-step">
             <div class="lp-step-marker">
@@ -198,6 +240,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           </a>
         </div>
 
+        <!-- Grid 6 kartu learning path (konten statis/illustratif) -->
         <div class="lp-path-grid">
           <article class="lp-path-card">
             <div class="lp-path-identity">
@@ -369,6 +412,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <p class="lp-lead">Different interests. More possibilities. One place to begin.</p>
         </div>
 
+        <!-- Grid taksonomi kategori skill; tiap tile tautan ke halaman skills -->
         <div class="lp-cat-grid">
           <a class="lp-cat-tile is-featured" href="mahasiswa/skills.php">
             <img src="assets/landing/cat-pen-tool.svg" alt="" width="22" height="22" aria-hidden="true" />
@@ -439,6 +483,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <p class="lp-lead">A shared commitment to learning. A journey that is uniquely yours.</p>
         </div>
 
+        <!-- 3 kartu benefit "growing together"; tiap kartu berisi ilustrasi halo + art -->
         <div class="lp-benefits">
           <article class="lp-benefit">
             <div class="lp-benefit-art">
@@ -529,6 +574,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
             </p>
           </div>
 
+          <!-- Daftar checklist keunggulan; list-style di-reset inline -->
           <ul class="lp-checklist" style="list-style: none; padding: 0; margin: 0">
             <li class="lp-check">
               <img src="assets/landing/circle-check.svg" alt="" width="20" height="20" aria-hidden="true" />
@@ -545,6 +591,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           </ul>
         </div>
 
+        <!-- Diagram koneksi skill (murni dekoratif, dijelaskan via aria-label) -->
         <div class="lp-map" role="img" aria-label="Skills connect to learning, evidence, and a career target.">
           <img
             class="lp-map-orbit lp-map-orbit--inner"
@@ -604,6 +651,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
 
       <!-- ============ Next step invitations ============ -->
       <section class="lp-invitations" aria-label="Get started with SkillBridge">
+        <!-- Ajakan membuat akun/mulai belajar -->
         <article class="lp-invite lp-invite--pink">
           <img src="assets/landing/book-open-accent.svg" alt="" width="32" height="32" aria-hidden="true" />
           <h3>Ready to Grow Your Skills?</h3>
@@ -633,6 +681,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
           <p class="lp-lead">Ideas to help you build skills, make your work visible, and find your direction.</p>
         </div>
 
+        <!-- Grid 3 kartu insight; tautan Read More memakai data-article (ditangani landing.js) -->
         <div class="lp-resource-grid">
           <article class="lp-resource">
             <div class="lp-resource-thumb lp-resource-thumb--pink">
@@ -777,6 +826,7 @@ require_once __DIR__ . '/../includes/layouts/head.php';
       </section>
     </main>
 
+    <!-- [TAHAP 4] Render Footer Publik & Pemuatan Bundle Skrip -->
     <?php require_once __DIR__ . '/../includes/layouts/public_footer.php'; ?>
 
     <script src="<?= e(asset('js/ui.js')) ?>"></script>

@@ -1,7 +1,35 @@
-// Panel Perusahaan & Recruiter — dashboard utama.
+/*
+|==========================================================================
+| FITUR        : Render Dinamis Dashboard Panel Perusahaan & Recruiter (HR)
+| ROLE         : HR
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/recruiter.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/hr/index.php
+| MEMANGGIL    : public/js/ui.js (UI.el, UI.clear, UI.formatDateTime),
+|                public/js/api.js (getRecruiterCompany, getRecruiterStats,
+|                getRecruiterRoles, getRecruiterCandidates, getRecruiterTeam,
+|                getRecruiterActivity)
+| TABEL DB     : Tidak langsung ke DB (via REST API HR)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Konstanta peta badge/label status tim & aktivitas + helper initials()
+|   2. Render strip profil perusahaan & 5 kartu statistik KPI (#rec-stats-grid)
+|   3. Render ringkasan 4 anggota tim recruiter & daftar target role/skill mapping
+|   4. Render 4 aktivitas terbaru + update badge lonceng notifikasi pelamar baru
+|   5. Format tanggal lokal & orkestrasi pemuatan paralel Promise.allSettled (load)
+|==========================================================================
+*/
+
 const { el, clear } = UI;
 
-// Map status/role tim ke badge pill (selaras desain Figma)
+// ------------------------------------------------------------------------
+// [TAHAP 1] Konstanta Peta Badge/Label & Helper Inisial Avatar
+// Input   : Kode status tim ('active'|'inactive'|'pending'), tipe aktivitas, nama
+// Proses  : Menyediakan kamus kelas CSS badge, label bahasa Indonesia, dan
+//           fungsi initials() maksimal 2 huruf kapital
+// Output  : Konstanta STATUS_*, ACTIVITY_*, dan helper initials()
+// ------------------------------------------------------------------------
 const STATUS_BADGE = {
   active: "rec-badge--indigo",
   inactive: "rec-badge--gray",
@@ -16,6 +44,7 @@ const STATUS_LABEL = {
 
 const ACTIVITY_BADGE = {
   candidate_status_update: "rec-badge--indigo",
+  status_update: "rec-badge--indigo",
   candidate_shortlist: "rec-badge--indigo",
   candidate_interview: "rec-badge--pink",
   vacancy_created: "rec-badge--pink",
@@ -23,11 +52,16 @@ const ACTIVITY_BADGE = {
 
 const ACTIVITY_LABEL = {
   candidate_status_update: "Kandidat",
+  status_update: "Kandidat",
   candidate_shortlist: "Kandidat",
   candidate_interview: "Interview",
   vacancy_created: "Target Role",
 };
 
+// ==== Helper ====
+
+// Ambil maksimal 2 huruf inisial untuk avatar anggota tim
+// Param: name — nama lengkap; Return: string inisial (<=2 huruf, uppercase)
 function initials(name) {
   return String(name || "")
     .split(" ")
@@ -37,6 +71,14 @@ function initials(name) {
     .toUpperCase();
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Banner Perusahaan & 5 Kartu Statistik KPI
+// Input   : API.getRecruiterCompany(), getRecruiterStats(), getRecruiterRoles(),
+//           getRecruiterCandidates()
+// Proses  : Memperbarui judul/badge/subjudul perusahaan serta menghitung
+//           5 metrik KPI (tim, role dibuka, kursi kosong, kandidat publik, skill terpetakan)
+// Output  : Banner perusahaan & 5 kartu metrik di #rec-stats-grid
+// ------------------------------------------------------------------------
 async function renderCompany() {
   const data = await API.getRecruiterCompany();
   const c = data?.company;
@@ -49,6 +91,8 @@ async function renderCompany() {
     : "Belum terhubung ke perusahaan.";
 }
 
+// Muat metrik rekrutmen, daftar role, dan kandidat publik ke 5 kartu statistik
+// Gabung getRecruiterStats + getRecruiterRoles + getRecruiterCandidates; render ke #rec-stats-grid
 async function renderStats() {
   const [s, roles, candidates] = await Promise.all([
     API.getRecruiterStats(),
@@ -88,6 +132,13 @@ async function renderStats() {
   }
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 3] Render Ringkasan Tim Recruiter & Target Role / Skill Mapping
+// Input   : API.getRecruiterTeam(), API.getRecruiterRoles()
+// Proses  : Merender 4 anggota tim teratas ke #rec-team-body serta daftar
+//           target role lengkap dengan chip skill dan jumlah kandidat ke #rec-roles-body
+// Output  : Tabel ringkasan tim & target role tercetak di DOM
+// ------------------------------------------------------------------------
 async function renderTeam() {
   const [team, roles] = await Promise.all([API.getRecruiterTeam(), API.getRecruiterRoles()]);
   const active = team.filter((t) => t.status === "active").length;
@@ -128,6 +179,8 @@ async function renderTeam() {
   }
 }
 
+// Render daftar target role yang dibuka beserta skill kebutuhan dan jumlah kandidat
+// Isi #roles-summary, baris ke #rec-roles-body, footer ke #roles-footer
 async function renderRoles() {
   const roles = await API.getRecruiterRoles();
   document.getElementById("roles-summary").textContent = `Sorotan dari ${roles.length} target role yang dibuka`;
@@ -157,21 +210,51 @@ async function renderRoles() {
     `${roles.length} target role utama · Berdasarkan kecocokan skill kandidat`;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 4] Render Aktivitas Terbaru & Badge Notifikasi Pelamar Baru
+// Input   : API.getRecruiterActivity() (array atau { activities, new_count })
+// Proses  : Memperbarui angka badge #hr-notif-badge di header lalu merender
+//           maksimal 4 log aktivitas terbaru ke #rec-activity-body
+// Output  : Feed aktivitas & badge lonceng notifikasi terbarui
+// ------------------------------------------------------------------------
 async function renderActivity() {
-  const items = await API.getRecruiterActivity();
+  const res = await API.getRecruiterActivity();
+  const items = Array.isArray(res) ? res : (res.activities || []);
+  const newCount = res && typeof res.new_count === 'number' ? res.new_count : 0;
+
+  // Update notification badge in header
+  const notifBadge = document.getElementById("hr-notif-badge");
+  if (notifBadge) {
+    if (newCount > 0) {
+      notifBadge.textContent = String(newCount);
+      notifBadge.style.display = "flex";
+    } else {
+      notifBadge.style.display = "none";
+    }
+  }
+
   const body = document.getElementById("rec-activity-body");
+  if (!body) return;
   clear(body);
-  for (const a of (items || []).slice(0, 3)) {
+
+  if (items.length === 0) {
+    body.appendChild(el("p", { class: "rec-empty", text: "Belum ada aktivitas recruiter terbaru." }));
+    return;
+  }
+
+  for (const a of items.slice(0, 4)) {
     const action = a.action || "activity";
-    const label = ACTIVITY_LABEL[action] || action;
-    const text = `${a.recruiter || "—"} ${a.description || ""}`.trim();
+    const label = a.type === 'application' ? 'Pelamar Baru' : (ACTIVITY_LABEL[action] || action);
+    const text = a.description || `${a.actor || a.recruiter || "—"} melakukan pembaruan`;
+    const time = a.time || a.timestamp || "Baru saja";
+
     body.appendChild(
       el("div", { class: "rec-activity-item" }, [
-        el("span", { class: "rec-activity-time", text: a.timestamp || "—" }),
+        el("span", { class: "rec-activity-time", text: UI.formatDateTime(time) }),
         el("div", { class: "rec-activity-content" }, [
           el("span", { class: "rec-activity-text", text }),
           el("span", {
-            class: `rec-badge rec-activity-badge ${ACTIVITY_BADGE[action] || "rec-badge--gray"}`,
+            class: `rec-badge rec-activity-badge ${a.type === 'application' ? 'rec-badge--pink' : (ACTIVITY_BADGE[action] || "rec-badge--gray")}`,
             text: label,
           }),
         ]),
@@ -180,6 +263,13 @@ async function renderActivity() {
   }
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 5] Format Tanggal Lokal & Orkestrasi Pemuatan Paralel Dashboard
+// Input   : Tanggal sistem & 5 fungsi render asinkron
+// Proses  : Mengisi #rec-today format Indonesia lalu menjalankan seluruh
+//           sub-render paralel via Promise.allSettled agar error terisolasi
+// Output  : Seluruh panel dashboard HR terisi penuh
+// ------------------------------------------------------------------------
 function renderDate() {
   const months = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -190,13 +280,19 @@ function renderDate() {
     `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
 }
 
+// ==== Inisialisasi ====
+
+// Muat seluruh panel dashboard HR secara paralel
+// (tiap sub-render dibungkus catch agar satu kegagalan tidak membatalkan sisanya)
 async function load() {
   renderDate();
-  try {
-    await Promise.all([renderCompany(), renderStats(), renderTeam(), renderRoles(), renderActivity()]);
-  } catch (err) {
-    UI.toast("Gagal memuat data perusahaan: " + err.message);
-  }
+  await Promise.allSettled([
+    renderCompany().catch(e => console.error("renderCompany err:", e)),
+    renderStats().catch(e => console.error("renderStats err:", e)),
+    renderTeam().catch(e => console.error("renderTeam err:", e)),
+    renderRoles().catch(e => console.error("renderRoles err:", e)),
+    renderActivity().catch(e => console.error("renderActivity err:", e))
+  ]);
 }
 
 load();

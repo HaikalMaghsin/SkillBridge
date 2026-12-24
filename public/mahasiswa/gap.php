@@ -1,7 +1,33 @@
 <?php
-// public/mahasiswa/gap.php
-// Halaman Skill Gap · SkillBridge
+/*
+|==========================================================================
+| FITUR        : Halaman Analisis Skill Gap Mahasiswa
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/gap.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /mahasiswa/gap.php (?vacancy_id= opsional)
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/gap.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via gap.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role mahasiswa (check_auth), & metadata layout
+|   2. Render layout head & navbar mahasiswa
+|   3. Render shell konten 2 kolom (target/stat/have di kiri, explore/next-step di kanan)
+|   4. Render footer mahasiswa & pemuatan bundle skrip (ui, api, gap.js)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role Mahasiswa, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('mahasiswa')
+// Proses  : Memproteksi rute khusus mahasiswa dan menetapkan variabel layout
+// Output  : Variabel $page_title, $role, $path_prefix, $nav_active, $body_attrs
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
 check_auth('mahasiswa');
 
 $page_title = 'Skill Gap · SkillBridge';
@@ -10,12 +36,20 @@ $path_prefix = '../';
 $nav_active = 'gap';
 $body_attrs = 'data-nav="gap"';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Navbar Mahasiswa
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan mahasiswa_header.php
+// Output  : Struktur HTML awal + top navigation bar mahasiswa
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
+    <!-- [TAHAP 3] Render Shell Konten Skill Gap (Grid 2 Kolom & Slot Render JS) -->
     <main class="container">
+      <!-- ==== Judul Halaman ==== -->
       <div class="page-head">
         <div class="page-head-left">
           <p class="eyebrow">Target comparison</p>
@@ -25,10 +59,13 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
       </div>
 
       <!-- Two columns: left (target + have) + right (explore) -->
+      <!-- ==== Grid Dua Kolom: Kiri (Target + Dimiliki) + Kanan (Eksplorasi) ==== -->
       <div class="gap-layout-grid" style="display: grid; grid-template-columns: 1fr 400px; gap: 24px; align-items: start">
         <!-- Left column -->
+        <!-- ==== Kolom Kiri ==== -->
         <div style="display: grid; gap: 24px">
           <!-- Target Career Tile -->
+          <!-- ==== Kartu Target Karier (info target + 3 stat tile) ==== -->
           <div class="card-lg" style="display: grid; gap: 20px">
             <div style="display: grid; gap: 8px">
               <p class="eyebrow">Target career</p>
@@ -38,6 +75,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
           </div>
 
           <!-- Skills You Already Have -->
+          <!-- ==== Kartu Skills You Already Have ==== -->
           <article class="card-lg" style="display: grid; gap: 18px">
             <div class="section-heading">
               <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2">
@@ -52,6 +90,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </div>
 
         <!-- Right column: What to Explore Next -->
+        <!-- ==== Kolom Kanan: What to Explore Next ==== -->
         <article class="card-lg" style="display: grid; gap: 18px; align-content: start">
           <div class="section-heading">
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2">
@@ -66,10 +105,11 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
       </div>
     </main>
 
-    
 
+    <!-- [TAHAP 4] Render Footer Mahasiswa & Pemuatan Bundle Skrip Halaman -->
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
+    <!-- ==== Script: UI helper, API client, logika halaman gap ==== -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
     <script src="<?= e(asset('js/api.js')) ?>"></script>
     <script src="<?= e(asset('js/pages/gap.js')) ?>"></script>

@@ -1,13 +1,36 @@
 <?php
-// public/api/cv-extract.php
-// POST: Extract skills dari teks CV (keyword matching)
+/*
+|==========================================================================
+| FITUR        : API Ekstraksi Skill dari Teks CV & Penyimpanan Kandidat (Jalur Alternatif)
+| ROLE         : Mahasiswa
+| LAYER        : Backend API
+| FILE         : public/api/cv-extract.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Jalur alternatif ekstraksi CV berbasis teks (pasangan cv-confirm.php)
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : skills (SELECT), evidence (INSERT),
+|                user_skills (INSERT), evidence_skills (INSERT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap, guard otorisasi mahasiswa, validasi HTTP POST & CSRF
+|   2. Validasi teks CV & pencocokan keyword katalog skills via regex word-boundary
+|   3. Penyimpanan CV ke evidence & pendaftaran skill terdeteksi (status candidate)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap, Guard Otorisasi Mahasiswa, Validasi POST & CSRF
+// Input   : Sesi aktif, HTTP POST, header X-CSRF-Token
+// Proses  : Memastikan user login sebagai mahasiswa, method POST, dan CSRF valid
+// Output  : Variabel $user tervalidasi (atau HTTP 401/403/405 + exit)
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
 require_once __DIR__ . '/../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../includes/config/database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-// Wajib login sebagai mahasiswa
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -33,6 +56,13 @@ if (!csrf_verify()) {
     exit;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Koneksi PDO, Validasi Teks CV, & Pencocokan Skill Word-Boundary
+// Input   : JSON { cv_text, cv_title?, cv_url? }
+// Proses  : Menormalisasi teks ke huruf kecil, mengambil seluruh skills urut
+//           panjang nama DESC, lalu mencocokkan via regex /\b...\b/u
+// Output  : Array $matched_skills
+// ------------------------------------------------------------------------
 try {
     $pdo = get_db_connection();
 
@@ -61,7 +91,7 @@ try {
     $stmt = $pdo->query('SELECT id, name, category FROM skills ORDER BY LENGTH(name) DESC');
     $all_skills = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // Keyword matching: cari skill yang ada di CV
+    // Cocokkan nama skill master dengan teks CV menggunakan word-boundary regex
     $matched_skills = [];
     foreach ($all_skills as $skill) {
         $skill_name_lower = mb_strtolower($skill['name'], 'UTF-8');
@@ -79,7 +109,14 @@ try {
         }
     }
 
-    // Simpan CV sebagai evidence
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Simpan CV sebagai Evidence & Tautkan Skill Kandidat
+    // Input   : $user['id'], $cv_title, $cv_url, $matched_skills
+    // Proses  : INSERT baris evidence (source_type='cv'), lalu untuk tiap skill
+    //           INSERT user_skills (source='cv_extracted', status='candidate')
+    //           dan INSERT relasi evidence_skills
+    // Output  : JSON { "success": true, "evidence_id": int, "matched_skills": [...], "total_matched": int }
+    // ------------------------------------------------------------------------
     $user_id = $user['id'];
 
     $stmt = $pdo->prepare('

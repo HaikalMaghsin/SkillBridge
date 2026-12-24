@@ -1,6 +1,36 @@
+/* @frontend-doc
+   @cari: role=hr | modul=Stylesheet · Recruiter | file=recruiter.css | topik=rec-sidebar, rec-native-table, rec-stats-grid, rec-pager-link, rec-field, rec-skill-chip, rec-tab, off-canvas
+   =============================================================================
+   recruiter.css — Gaya Panel Recruiter SkillBridge
+   =============================================================================
+   Deskripsi : Stylesheet panel Recruiter: variabel alias, sidebar, header workspace,
+               kartu statistik, tabel (tim/kandidat/role), form, mapping skill,
+               settings, pagination, dan aturan responsive.
+               Layout & komponen memakai token :root dari style.css (dimuat lebih dulu).
+               Class berawalan rec- agar tidak bentrok dengan .admin-* (Owner Console).
+   Role      : hr
+   Dipanggil : halaman recruiter-*.php melalui layout recruiter di includes/layouts/
+   Bergantung : public/css/style.css (token :root) | -
+   Catatan   : Breakpoint responsive 1279 / 1023 / 767 / 520 / 380 px.
+               Sidebar menjadi off-canvas (.is-open) di bawah 1024 px.
+   ============================================================================= */
+
+/* ===== Token Recruiter (alias ke palet style.css) ===== */
 /* ============ SkillBridge — Panel Recruiter ============ */
 /* Layout & komponen memakai token :root dari style.css (dimuat lebih dulu).
    Class berawalan rec- agar tidak bentrok dengan .admin-* (Owner Console). */
+/* Peta bagian (Ctrl+F nama section):
+     tokens recruiter ..... alias ke palet style.css
+     Sidebar .............. .rec-sidebar, .rec-brand, .rec-nav-*, .rec-context
+     Workspace/header ..... .rec-workspace, .rec-header, .rec-workspace-title, .rec-role-pill
+     Page content ......... .rec-page-content, .rec-page-heading, .rec-company-strip
+     Stat cards ........... .rec-stats-grid, .rec-stat-card
+     Cards generik ........ .rec-card
+     Tabel flex (div) ..... .rec-table-head/.rec-row (+ kolom .rec-col-*)
+     Tabel asli .......... table.rec-native-table / .rec-table-wrap
+     Komponen ............. .rec-badge, .rec-skill-chip, .rec-info-strip, .rec-toolbar,
+                            .rec-pager, .rec-field, .rec-logo-*, .rec-mapping-*, .rec-tabs
+     Responsive ........... 1279 / 1023 (drawer) / 767 / 520 / 380 / reduced-motion */
 
 /* ---- tokens recruiter: alias ke palet style.css ---- */
 :root {
@@ -25,6 +55,7 @@
   --rec-amber-text: var(--amber-text);
 }
 
+/* ===== Body Halaman ===== */
 .rec-body {
   background: var(--rec-bg);
   min-height: 100vh;
@@ -94,6 +125,7 @@
   gap: 4px;
 }
 
+/* ===== Grup Navigasi Sidebar (details/summary) ===== */
 /* kategori nav (sub-heading) */
 .rec-nav-group {
   display: flex;
@@ -161,6 +193,7 @@
   color: var(--rec-primary);
 }
 
+/* ===== Item Navigasi Sidebar ===== */
 /* item nav */
 .rec-nav-item {
   position: relative;
@@ -193,6 +226,8 @@
   outline-offset: 2px;
 }
 
+/* ===== Kartu Konteks & Footer Logout Sidebar ===== */
+/* spacer mendorong blok konteks/logout ke dasar sidebar */
 .rec-sidebar-spacer {
   flex: 1;
   min-height: 40px;
@@ -260,6 +295,8 @@
   flex-direction: column;
 }
 
+/* ===== Header Workspace (sticky) ===== */
+/* identitas workspace di kiri, profil pengguna di kanan */
 .rec-header {
   height: 88px;
   background: var(--rec-surface);
@@ -818,6 +855,7 @@ table.rec-native-table .rec-col-actions {
   color: var(--rec-muted);
 }
 
+/* varian warna badge: indigo (netral/brand), amber (menunggu), gray (nonaktif), pink (bahaya) */
 .rec-badge--indigo { background: var(--rec-tint-indigo); color: var(--rec-primary-soft); }
 .rec-badge--amber { background: var(--rec-amber-bg); color: var(--rec-amber-text); }
 .rec-badge--gray { background: var(--rec-gray-bg); color: var(--rec-muted); }
@@ -1085,7 +1123,7 @@ table.rec-native-table tbody tr.rec-cand-row > td {
 
 .rec-activity-item {
   display: flex;
-  gap: 12px;
+  gap: 16px;
   align-items: center;
   padding: 12px 0;
   border-bottom: 1px solid var(--border);
@@ -1096,18 +1134,21 @@ table.rec-native-table tbody tr.rec-cand-row > td {
 }
 
 .rec-activity-time {
-  width: 72px;
+  min-width: 118px;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--rec-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .rec-activity-content {
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
+  justify-content: space-between;
 }
 
 .rec-activity-text {
@@ -1115,10 +1156,23 @@ table.rec-native-table tbody tr.rec-cand-row > td {
   min-width: 0;
   font-size: 13px;
   color: var(--rec-ink);
+  overflow-wrap: anywhere;
 }
 
 .rec-activity-badge {
   flex-shrink: 0;
+}
+
+@media (max-width: 639px) {
+  .rec-activity-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .rec-activity-content {
+    width: 100%;
+  }
 }
 
 /* ===== Info strip ===== */
@@ -1283,6 +1337,7 @@ table.rec-native-table tbody tr.rec-cand-row > td {
   color: var(--rec-pink-text);
 }
 
+/* lebar kolom tanggal pada tabel horizontal */
 .rec-col-date {
   width: 130px;
   flex-shrink: 0;
@@ -1590,6 +1645,8 @@ table.rec-native-table tbody tr:hover {
   color: var(--rec-ink);
 }
 
+/* CATATAN: .rec-check-category didefinisikan dua kali berturut-turut
+   dengan nilai identik — duplikat, aman dihapus. */
 .rec-check-category {
   font-size: 11px;
   color: var(--rec-muted);
@@ -1837,6 +1894,9 @@ table.rec-native-table tbody tr:hover {
 }
 
 /* ===== Responsive ===== */
+/* 1279: stats 3 kolom, grid 2-kolom jadi 1. 1023: sidebar jadi drawer
+   off-canvas (.is-open). 767: tabel flex berubah jadi kartu bertumpuk.
+   520: sembunyikan role pill. 380: stats 1 kolom. */
 @media (max-width: 1279px) {
   .rec-stats-grid {
     grid-template-columns: repeat(3, 1fr);
@@ -1863,8 +1923,9 @@ table.rec-native-table tbody tr:hover {
     z-index: 1050;
     transform: translateX(-100%);
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
-    background: #0f172a;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
+    background: var(--rec-surface, #ffffff);
+    border-right: 1px solid var(--rec-border, #e2e8f0);
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -1889,14 +1950,15 @@ table.rec-native-table tbody tr:hover {
     height: 36px;
     background: transparent;
     border: none;
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--text-muted, #64748b);
     cursor: pointer;
     border-radius: 8px;
     padding: 0;
+    transition: color 0.15s ease, background-color 0.15s ease;
   }
   .sidebar-close-btn:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary, #0f172a);
+    background: var(--tint-gray, #f1f5f9);
   }
 
   .sidebar-backdrop {
@@ -1930,6 +1992,9 @@ table.rec-native-table tbody tr:hover {
   .rec-workspace {
     margin-left: 0 !important;
     width: 100% !important;
+    min-width: 0;
+    max-width: 100vw;
+    overflow-x: hidden;
   }
 
   .rec-header {
@@ -1947,25 +2012,139 @@ table.rec-native-table tbody tr:hover {
 }
 
 @media (max-width: 767px) {
+  .rec-header {
+    height: 68px;
+    padding: 0 16px;
+    gap: 8px;
+  }
+
+  .rec-header-left {
+    min-width: 0;
+    flex: 1;
+    gap: 8px;
+  }
+
+  .sidebar-toggle {
+    margin-right: 0;
+    flex-shrink: 0;
+  }
+
+  .rec-workspace-title {
+    padding: 6px 10px;
+    min-width: 0;
+  }
+
+  .rec-workspace-title span {
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rec-role-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .rec-header-right {
+    gap: 8px !important;
+    flex-shrink: 0;
+  }
+
   .rec-stats-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px;
+  }
+
+  .rec-stats-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .rec-page-content {
-    padding: 20px;
+    padding: 16px;
+    gap: 16px;
   }
 
   .rec-page-title {
-    font-size: 24px;
+    font-size: 22px;
+  }
+
+  .rec-card {
+    min-width: 0;
+    padding: 16px;
+  }
+
+  .rec-card-head {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .rec-company-strip {
     flex-wrap: wrap;
     height: auto;
+    padding: 16px;
+    gap: 12px;
   }
 
   .rec-header-right .rec-header-profile-text {
     display: none;
+  }
+
+  /* Responsive Team / Generic Table Rows */
+  .rec-table-head {
+    display: none;
+  }
+
+  .rec-row {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 12px;
+    min-height: auto;
+  }
+
+  .rec-row-name {
+    flex: 1 1 100%;
+  }
+
+  .rec-col-role,
+  .rec-col-status,
+  .rec-col-actions {
+    width: auto;
+    flex: 0 0 auto;
+  }
+
+  .rec-col-actions {
+    margin-left: auto;
+  }
+
+  /* Responsive Target Role & Skill Mapping Rows */
+  .rec-role-head {
+    display: none;
+  }
+
+  .rec-role-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: auto;
+    padding: 14px 12px;
+  }
+
+  .rec-role-identity,
+  .rec-role-skills {
+    width: 100%;
+  }
+
+  .rec-skill-chip {
+    white-space: nowrap;
+  }
+
+  .rec-role-match {
+    width: auto;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    text-align: left;
   }
 
   .rec-field-grid {
@@ -1974,6 +2153,18 @@ table.rec-native-table tbody tr:hover {
 
   .rec-role-cards {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .rec-role-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .rec-stats-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 

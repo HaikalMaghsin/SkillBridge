@@ -1,17 +1,45 @@
 <?php
-// includes/auth/auth.php
-// Autentikasi, sesi, dan hak akses multi-role (mahasiswa, hr, admin).
-//
-// Role di database (enum user_role): 'user' | 'admin' (| 'hr' bila migrasi opsional dijalankan).
-// Role di aplikasi (folder & sesi):  'mahasiswa' | 'hr' | 'admin'.
-// 'user' (DB) <-> 'mahasiswa' (aplikasi) dipetakan oleh dua fungsi di bawah.
+/*
+|==========================================================================
+| FITUR        : Autentikasi, Sinkronisasi Sesi Multi-Role, & Guard Otorisasi
+| ROLE         : Shared: Mahasiswa/HR/Admin
+| LAYER        : Core/Auth
+| FILE         : includes/auth/auth.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : includes/auth/middleware.php, includes/auth/password_reset.php,
+|                public/index.php, public/login.php, public/register.php,
+|                public/logout.php, serta halaman & API terproteksi
+| MEMANGGIL    : includes/auth/session.php, includes/auth/csrf.php,
+|                includes/config/app.php, includes/config/database.php
+| TABEL DB     : users (SELECT), company_recruiters (SELECT), companies (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Deteksi mode demo khusus host lokal (demo_mode)
+|   2. Pemetaan role DB <-> aplikasi & normalisasi boolean PostgreSQL
+|   3. Sinkronisasi sesi pengguna dengan baris users terbaru (sync_session_user)
+|   4. Akses state sesi pengguna aktif (current_user, is_logged_in, get_user_role)
+|   5. Helper format inisial & label role (make_initials, role_label)
+|   6. Guard otorisasi akses halaman (check_auth)
+|   7. Injeksi sesi pengguna demo (login_demo_user)
+|   8. Proses autentikasi login email & kata sandi (attempt_login)
+|   9. Pengalihan ke dashboard sesuai role (redirect_to_dashboard)
+|  10. Terminasi sesi & penghapusan cookie sesi (logout)
+|  11. Pengambilan profil perusahaan untuk recruiter HR (current_user_company)
+|==========================================================================
+*/
 
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/database.php';
 
-/** Mode demo: hanya aktif jika APP_DEMO=1 DAN host adalah localhost/127.0.0.1. Default MATI. */
+// ------------------------------------------------------------------------
+// [TAHAP 1] Deteksi Mode Demo Lokal
+// Input   : Env APP_DEMO, $_SERVER['HTTP_HOST'], $_SERVER['SERVER_NAME']
+// Proses  : Mengaktifkan mode demo hanya jika APP_DEMO=1 DAN host adalah
+//           localhost/127.0.0.1 agar tidak pernah aktif di produksi
+// Output  : bool (true jika mode demo diizinkan)
+// ------------------------------------------------------------------------
 function demo_mode() {
     if (getenv('APP_DEMO') !== '1') {
         return false;
@@ -26,6 +54,13 @@ function demo_mode() {
     return $is_local;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Pemetaan Role DB <-> Aplikasi & Normalisasi Boolean PostgreSQL
+// Input   : string $role / mixed $value dari kolom boolean PostgreSQL
+// Proses  : Memetakan enum DB 'user' <-> role aplikasi 'mahasiswa' serta
+//           menormalisasi representasi boolean PG ('t'/'f', 1/0, true/false)
+// Output  : string role terpetakan atau bool PHP
+// ------------------------------------------------------------------------
 function db_role_to_app_role($role) {
     return $role === 'user' ? 'mahasiswa' : (string) $role;
 }
@@ -42,14 +77,14 @@ function db_is_true($value) {
     return in_array($value, [1, '1', 't', 'true', 'TRUE', 'y', 'yes'], true);
 }
 
-/**
- * Sinkronkan sesi dengan baris users terbaru (A4).
- *
- * - role, nama, dan email mengikuti database, bukan hanya nilai saat login;
- * - akun yang dinonaktifkan atau sudah tidak ada langsung di-logout dari sesi;
- * - bila database sedang tidak tersedia, sesi lama dipertahankan agar halaman
- *   user tidak ikut mati; endpoint yang membutuhkan database tetap menolak.
- */
+// ------------------------------------------------------------------------
+// [TAHAP 3] Sinkronisasi Sesi Pengguna dengan Database
+// Input   : $_SESSION['user']['id']
+// Proses  : Memuat ulang profil, role, avatar, dan status is_active dari
+//           tabel users (serta relasi company_recruiters/companies untuk HR);
+//           langsung menghapus sesi jika akun dihapus atau dinonaktifkan
+// Output  : bool (true jika sesi valid & tersinkron, false jika tidak login/nonaktif)
+// ------------------------------------------------------------------------
 function sync_session_user() {
     static $synced = false;
 
@@ -73,7 +108,7 @@ function sync_session_user() {
 
     try {
         $stmt = $pdo->prepare(
-            'SELECT id, name, email, role, is_active FROM users WHERE id = :id LIMIT 1'
+            'SELECT id, name, email, role, is_active, avatar_url FROM users WHERE id = :id LIMIT 1'
         );
         $stmt->execute([':id' => (int) $_SESSION['user']['id']]);
         $row = $stmt->fetch();
@@ -88,18 +123,50 @@ function sync_session_user() {
     }
 
     $role = db_role_to_app_role($row['role']);
+    $company_name = null;
+    $company_id = null;
+    if ($role === 'hr') {
+        try {
+            $cStmt = $pdo->prepare('
+                SELECT c.id, c.name
+                FROM company_recruiters cr
+                JOIN companies c ON c.id = cr.company_id
+                WHERE cr.user_id = :user_id
+                LIMIT 1
+            ');
+            $cStmt->execute([':user_id' => $row['id']]);
+            $comp = $cStmt->fetch(PDO::FETCH_ASSOC);
+            if ($comp) {
+                $company_name = $comp['name'];
+                $company_id = (int) $comp['id'];
+            }
+        } catch (Exception $e) {
+            // Silently ignore if table unavailable
+        }
+    }
+
     $_SESSION['user'] = [
-        'id'         => (int) $row['id'],
-        'name'       => $row['name'],
-        'email'      => $row['email'],
-        'role'       => $role,
-        'role_label' => role_label($role),
-        'initials'   => make_initials($row['name']),
+        'id'           => (int) $row['id'],
+        'name'         => $row['name'],
+        'email'        => $row['email'],
+        'role'         => $role,
+        'role_label'   => $company_name ? ('Company Admin · ' . $company_name) : role_label($role),
+        'company_name' => $company_name,
+        'company_id'   => $company_id,
+        'initials'     => make_initials($row['name']),
+        'avatar_url'   => $row['avatar_url'] ?? null,
     ];
 
     return true;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 4] Akses State Sesi Pengguna Aktif
+// Input   : State $_SESSION['user']
+// Proses  : Menyediakan getter pengguna aktif (memicu sync_session_user),
+//           status login, dan role aplikasi saat ini
+// Output  : array|null user, bool status login, atau string|null role
+// ------------------------------------------------------------------------
 function current_user() {
     sync_session_user();
     return $_SESSION['user'] ?? null;
@@ -113,6 +180,13 @@ function get_user_role() {
     return $_SESSION['user']['role'] ?? null;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 5] Helper Format Inisial & Label Tampilan Role
+// Input   : string $name / string $role
+// Proses  : Membentuk 2 huruf inisial avatar (UTF-8 safe) dan memetakan
+//           kode role aplikasi ke label tampilan antarmuka
+// Output  : string inisial 2 karakter / string label role
+// ------------------------------------------------------------------------
 function make_initials($name) {
     $parts = preg_split('/\s+/', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY);
     if (!$parts) {
@@ -133,13 +207,14 @@ function role_label($role) {
     }
 }
 
-/**
- * Guard halaman. WAJIB login; jika $required_role diberikan, role harus cocok.
- * - Belum login            -> redirect ke login.php
- * - Role tidak sesuai      -> redirect ke dashboard role miliknya sendiri
- * Parameter $redirect_on_fail dipertahankan demi kompatibilitas, tidak lagi dipakai.
- * Mode demo (APP_DEMO=1) tetap memakai perilaku lama untuk keperluan pengujian UI.
- */
+// ------------------------------------------------------------------------
+// [TAHAP 6] Guard Otorisasi Akses Halaman
+// Input   : ?string $required_role, bool $redirect_on_fail (legacy)
+// Proses  : Mengirim header Cache-Control: no-store, memeriksa status login
+//           (atau auto-login demo saat APP_DEMO=1), redirect ke login.php jika
+//           belum login, atau ke dashboard role sendiri jika role tidak cocok
+// Output  : bool true jika lolos otorisasi (atau HTTP redirect + exit)
+// ------------------------------------------------------------------------
 function check_auth($required_role = null, $redirect_on_fail = true) {
     header('Cache-Control: no-store');
 
@@ -164,7 +239,13 @@ function check_auth($required_role = null, $redirect_on_fail = true) {
     return true;
 }
 
-/** Sesi demo. Hanya boleh dipanggil saat demo_mode() aktif. */
+// ------------------------------------------------------------------------
+// [TAHAP 7] Injeksi Sesi Pengguna Demo (Khusus Localhost + APP_DEMO=1)
+// Input   : string $role ('mahasiswa'|'hr'|'admin')
+// Proses  : Mengisi $_SESSION['user'] dengan profil dummy sesuai role bila
+//           demo_mode() aktif
+// Output  : array|null data user demo yang diset ke sesi
+// ------------------------------------------------------------------------
 function login_demo_user($role = 'mahasiswa') {
     if (!demo_mode()) {
         return null;
@@ -188,10 +269,15 @@ function login_demo_user($role = 'mahasiswa') {
     return $_SESSION['user'];
 }
 
-/**
- * Login. Hasil: ['success' => bool, 'role' => string, 'error' => 'invalid'|'unavailable'].
- * Pesan error ke pengguna sengaja generik agar tidak membocorkan apakah email terdaftar.
- */
+// ------------------------------------------------------------------------
+// [TAHAP 8] Proses Autentikasi Login Email & Kata Sandi
+// Input   : string $email, string $password
+// Proses  : Mencari user di tabel users, menjalankan password_verify()
+//           termasuk terhadap dummy hash (anti timing-attack), cek is_active,
+//           meregenerasi session ID, memuat relasi perusahaan (HR), lalu
+//           menyimpan profil ke $_SESSION['user']; fallback akun demo jika DB mati
+// Output  : array ['success' => bool, 'role' => string] atau ['success' => false, 'error' => 'invalid'|'unavailable']
+// ------------------------------------------------------------------------
 function attempt_login($email, $password) {
     $email = strtolower(trim((string) $email));
     $password = (string) $password;
@@ -200,7 +286,7 @@ function attempt_login($email, $password) {
     if ($pdo) {
         try {
             $stmt = $pdo->prepare(
-                'SELECT id, name, email, password_hash, role, is_active FROM users WHERE email = :email LIMIT 1'
+                'SELECT id, name, email, password_hash, role, is_active, avatar_url FROM users WHERE email = :email LIMIT 1'
             );
             $stmt->execute([':email' => $email]);
             $user = $stmt->fetch();
@@ -213,13 +299,39 @@ function attempt_login($email, $password) {
             if ($user && $valid && db_is_true($user['is_active'])) {
                 session_regenerate_id(true);
                 $role = db_role_to_app_role($user['role']);
+
+                $company_name = null;
+                $company_id = null;
+                if ($role === 'hr') {
+                    try {
+                        $cStmt = $pdo->prepare('
+                            SELECT c.id, c.name
+                            FROM company_recruiters cr
+                            JOIN companies c ON c.id = cr.company_id
+                            WHERE cr.user_id = :user_id
+                            LIMIT 1
+                        ');
+                        $cStmt->execute([':user_id' => $user['id']]);
+                        $comp = $cStmt->fetch(PDO::FETCH_ASSOC);
+                        if ($comp) {
+                            $company_name = $comp['name'];
+                            $company_id = (int) $comp['id'];
+                        }
+                    } catch (Exception $e) {
+                        // Silently ignore
+                    }
+                }
+
                 $_SESSION['user'] = [
-                    'id'         => (int) $user['id'],
-                    'name'       => $user['name'],
-                    'email'      => $user['email'],
-                    'role'       => $role,
-                    'role_label' => role_label($role),
-                    'initials'   => make_initials($user['name']),
+                    'id'           => (int) $user['id'],
+                    'name'         => $user['name'],
+                    'email'        => $user['email'],
+                    'role'         => $role,
+                    'role_label'   => $company_name ? ('Company Admin · ' . $company_name) : role_label($role),
+                    'company_name' => $company_name,
+                    'company_id'   => $company_id,
+                    'initials'     => make_initials($user['name']),
+                    'avatar_url'   => $user['avatar_url'] ?? null,
                 ];
                 return ['success' => true, 'role' => $role];
             }
@@ -249,6 +361,13 @@ function attempt_login($email, $password) {
     return ['success' => false, 'error' => 'unavailable'];
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 9] Pengalihan ke Dashboard Sesuai Role
+// Input   : string $role, string $path_prefix (legacy)
+// Proses  : Menentukan target rute dashboard (admin, hr, atau mahasiswa)
+//           lalu mengirim header Location dan menghentikan eksekusi
+// Output  : HTTP Redirect + exit
+// ------------------------------------------------------------------------
 function redirect_to_dashboard($role, $path_prefix = '') {
     switch ($role) {
         case 'admin':
@@ -264,6 +383,13 @@ function redirect_to_dashboard($role, $path_prefix = '') {
     exit;
 }
 
+// ------------------------------------------------------------------------
+// [TAHAP 10] Terminasi Sesi & Penghapusan Cookie Sesi
+// Input   : Sesi PHP aktif
+// Proses  : Mengosongkan $_SESSION, mengkedaluwarsakan cookie sesi di browser,
+//           lalu memanggil session_destroy()
+// Output  : Sesi pengguna terhapus sepenuhnya
+// ------------------------------------------------------------------------
 function logout() {
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
@@ -274,4 +400,66 @@ function logout() {
         );
     }
     session_destroy();
+}
+
+// ------------------------------------------------------------------------
+// [TAHAP 11] Pengambilan Profil Perusahaan untuk Recruiter HR
+// Input   : Sesi pengguna aktif (current_user)
+// Proses  : Mengambil detail perusahaan dari join company_recruiters &
+//           companies (dengan fallback bila kolom logo_url belum tersedia)
+// Output  : array|null data perusahaan HR
+// ------------------------------------------------------------------------
+function current_user_company() {
+    $user = current_user();
+    if (!$user || ($user['role'] ?? '') !== 'hr') {
+        return null;
+    }
+    $pdo = get_db_connection();
+    if ($pdo) {
+        try {
+            $stmt = $pdo->prepare('
+                SELECT c.id, c.name, c.industry, c.website, c.description, c.logo_url, cr.role_title
+                FROM company_recruiters cr
+                JOIN companies c ON c.id = cr.company_id
+                WHERE cr.user_id = :user_id
+                LIMIT 1
+            ');
+            $stmt->execute([':user_id' => $user['id']]);
+            $comp = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($comp) {
+                return $comp;
+            }
+        } catch (Exception $e) {
+            // Fallback jika logo_url belum ada di DB
+            try {
+                $stmt = $pdo->prepare('
+                    SELECT c.id, c.name, c.industry, c.website, c.description, cr.role_title
+                    FROM company_recruiters cr
+                    JOIN companies c ON c.id = cr.company_id
+                    WHERE cr.user_id = :user_id
+                    LIMIT 1
+                ');
+                $stmt->execute([':user_id' => $user['id']]);
+                $comp = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($comp) {
+                    $comp['logo_url'] = null;
+                    return $comp;
+                }
+            } catch (Exception $e2) {
+                error_log('current_user_company error: ' . $e2->getMessage());
+            }
+        }
+    }
+    if (!empty($user['company_name'])) {
+        return [
+            'id' => $user['company_id'] ?? null,
+            'name' => $user['company_name'],
+            'industry' => 'Technology',
+            'website' => null,
+            'description' => null,
+            'logo_url' => null,
+            'role_title' => 'Recruiter'
+        ];
+    }
+    return null;
 }

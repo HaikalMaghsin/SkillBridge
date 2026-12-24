@@ -1,7 +1,34 @@
-// public/js/pages/evidence.js
-// Bukti Kompetensi (Evidence) Responsif Data & Scan CV ATS Otomatis · SkillBridge
-// Full implementation - Vanilla JS ES6+ - Strict Anti-XSS
+/*
+|==========================================================================
+| FITUR        : Logika Halaman Evidence, Pemindai CV ATS (PDF.js), & Auto-Sync Skill
+| ROLE         : Mahasiswa
+| LAYER        : Frontend JS
+| FILE         : public/js/pages/evidence.js
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/mahasiswa/evidence.php
+| MEMANGGIL    : public/js/ui.js, public/js/api.js (getEvidence, addEvidence,
+|                updateEvidence, removeEvidence, getSkillCatalog, getMySkills,
+|                getTargetCareer, getSkillGap, addMySkill), Mozilla PDF.js (pdfjsLib)
+| TABEL DB     : Tidak langsung ke DB (via REST API PHP & upload R2)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Seleksi elemen DOM, state halaman, kamus sinonim ATS, & pemuatan data paralel
+|   2. Render grid 2 kolom & kartu evidence (edit/hapus/tautan dokumen)
+|   3. Render field lampiran dinamis per tipe (CV PDF dropzone, URL, sertifikat)
+|   4. Mesin Scan CV ATS dengan PDF.js (rekonstruksi baris X/Y, section, level, match skill)
+|   5. Skill picker multi-select (maks 6 skill) dengan prioritas owned & filter cepat
+|   6. Interaksi modal tambah/edit/tutup, pilihan tipe bukti, & reset form
+|   7. Submit form (FormData R2 / JSON base64), auto-sync My Skills, & deep-link ?skill_id
+|==========================================================================
+*/
 
+// ------------------------------------------------------------------------
+// [TAHAP 1] Inisialisasi DOM, State, Kamus Sinonim ATS, & Load Data Paralel
+// Input   : Elemen DOM modal/grid & 5 endpoint API (evidence, catalog, my-skills, target, gap)
+// Proses  : Mengikat referensi elemen DOM, mendefinisikan SKILL_SYNONYMS,
+//           memuat data awal secara paralel, lalu menjalankan render awal
+// Output  : State awal halaman siap & grid/chip/lampiran default ter-render
+// ------------------------------------------------------------------------
 (async () => {
   const { el } = UI;
 
@@ -29,6 +56,9 @@
   const skillCounter = document.getElementById("skill-selection-counter");
   const btnApplySummaryCv = document.getElementById("btn-apply-summary-cv");
 
+  // =========================================================================
+  // STATE HALAMAN
+  // =========================================================================
   // State
   let evidenceList = [];
   let catalog = [];
@@ -39,8 +69,13 @@
   let currentType = "cv";
   let editEvidenceId = null;
   let currentUploadedFile = null;
+  let selectedAttachmentFile = null;
+  let currentUploadedFileDataUrl = null;
   let detectedCvSummary = "";
 
+  // =========================================================================
+  // PERSIAPAN AWAL: KAMUS SINONIM, LOAD DATA, RENDER AWAL
+  // =========================================================================
   // Kamus Alias & Sinonim Cerdas untuk Pemindaian CV ATS
   const SKILL_SYNONYMS = {
     "JavaScript": [/\bjs\b/i, /\bjavascript\b/i, /\bes6\b/i, /\becmascript\b/i, /\bvanilla\s*js\b/i],
@@ -72,12 +107,15 @@
     "Data analysis": [/\bdata analysis\b/i, /\bdata analytics\b/i]
   };
 
-  // Helper Escape Regex
+  // =========================================================================
+  // 0. HELPER UMUM
+  // =========================================================================
+  // Escape karakter khusus regex agar nama skill aman dipakai di RegExp
   function escapeRegExp(string) {
     return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
-  // Load Data Awal
+  // Load Data Awal: evidence, katalog skill, skill milik user, target karier, dan skill gap
   try {
     const [fetchedEvidence, fetchedCatalog, fetchedMySkills, fetchedTargetId, fetchedGap] = await Promise.all([
       API.getEvidence().catch(() => []),
@@ -103,13 +141,18 @@
   }
 
   // Render Grid Utama
+  // Render awal: grid evidence, chip skill, dan field lampiran tipe default (CV)
   renderEvidenceGrid();
   renderSkillChips();
   renderAttachmentSection(currentType);
 
-  // =========================================================================
-  // 1. RENDER EVIDENCE CARDS & GRID
-  // =========================================================================
+  // ------------------------------------------------------------------------
+  // [TAHAP 2] Render Grid & Kartu Bukti Kompetensi (Evidence Cards)
+  // Input   : Array evidenceList & catalog
+  // Proses  : Merender empty state atau grid 2 kolom berisi kartu evidence
+  //           (badge tipe, level, ringkasan, chip skill, link dokumen, edit/hapus)
+  // Output  : Daftar kartu evidence tercetak di #evidence-grid
+  // ------------------------------------------------------------------------
   function renderEvidenceGrid() {
     countLabel.textContent = `${evidenceList.length} recent ${evidenceList.length === 1 ? "item" : "items"}`;
     gridEl.replaceChildren();
@@ -139,6 +182,7 @@
     });
   }
 
+  // Bangun elemen DOM kartu evidence beserta badge tipe, deskripsi, skill terkait, dan aksi edit/hapus
   function createEvidenceCardElement(ev) {
     const typeMeta = {
       cv: { label: "CV ATS", color: "#6366F1", bg: "#F3F0FF" },
@@ -233,8 +277,9 @@
         linkA.href = UI.safeUrl(ev.file_url) || "#";
         linkA.target = "_blank";
         linkA.rel = "noopener noreferrer";
-        linkA.style.cssText = "font-size: 12.5px; font-weight: 600; color: var(--primary, #6366F1); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; margin-top: 2px;";
-        linkA.textContent = "Buka Tautan ↗";
+        linkA.className = "btn btn-secondary btn-sm";
+        linkA.style.cssText = "font-size: 12px; font-weight: 600; color: #4338ca; background: #e0e7ff; border: 1px solid #c7d2fe; border-radius: 6px; padding: 4px 10px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; width: fit-content;";
+        linkA.textContent = "📄 Buka / Unduh Dokumen";
         leftMeta.appendChild(linkA);
       } else {
         const fileSpan = document.createElement("span");
@@ -284,9 +329,14 @@
     return card;
   }
 
-  // =========================================================================
-  // 2. FIELD INPUT DINAMIS RESPONSIF TERHADAP JENIS BUKTI
-  // =========================================================================
+  // ------------------------------------------------------------------------
+  // [TAHAP 3] Render Field Lampiran Dinamis Sesuai Tipe Bukti
+  // Input   : string type ('cv'|'github'|'portfolio'|'project'|'certificate'|'assessment')
+  // Proses  : Merender dropzone PDF + kotak feedback ATS untuk CV, input URL
+  //           untuk github/portfolio/project, atau gabungan upload/URL untuk
+  //           certificate/assessment, serta menangani seleksi file PDF
+  // Output  : Kontrol input lampiran di #attachment-dynamic-section
+  // ------------------------------------------------------------------------
   function renderAttachmentSection(type, existingValue = null) {
     attachmentSection.replaceChildren();
 
@@ -323,6 +373,7 @@
 
       dropzone.append(iconDiv, textPrimary, textSub, fileInput);
 
+      fileInput.onclick = (e) => e.stopPropagation();
       dropzone.onclick = () => fileInput.click();
       dropzone.onkeydown = (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -418,11 +469,24 @@
       fileInput.accept = ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg";
       fileInput.style.cssText = "font-size: 13px; color: #334155;";
 
-      fileInput.onchange = () => {
+      fileInput.onchange = async () => {
         if (fileInput.files && fileInput.files[0]) {
-          hiddenAttachment.value = fileInput.files[0].name;
-          currentUploadedFile = fileInput.files[0];
+          const file = fileInput.files[0];
+          selectedAttachmentFile = file;
+          hiddenAttachment.value = file.name;
+          currentUploadedFile = file;
           urlInput.value = ""; // Bersihkan url jika memilih file
+
+          try {
+            currentUploadedFileDataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+          } catch (readErr) {
+            console.error("Gagal membaca berkas:", readErr);
+          }
         }
       };
 
@@ -453,6 +517,7 @@
           hiddenAttachment.value = urlInput.value.trim();
           fileInput.value = ""; // Bersihkan file jika mengisi URL
           currentUploadedFile = null;
+          selectedAttachmentFile = null;
         }
       };
 
@@ -468,9 +533,22 @@
       return;
     }
 
+    selectedAttachmentFile = file;
     currentUploadedFile = file;
     hiddenAttachment.value = file.name;
     if (labelElement) labelElement.textContent = `Berkas terpilih: ${file.name}`;
+
+    // Baca file ke Base64 Data URL untuk sinkronisasi upload Cloudflare R2
+    try {
+      currentUploadedFileDataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    } catch (readErr) {
+      console.error("Gagal membaca berkas ke data URL:", readErr);
+    }
 
     // Otomatis isi judul jika masih kosong
     const cleanFileName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
@@ -482,11 +560,15 @@
     await extractAndMatchSkillsFromPdf(file);
   }
 
-  // =========================================================================
-  // 3. INTEGRASI PENUH SCAN CV ATS DENGAN MOZILLA PDF.JS
-  // =========================================================================
-
-  // Helper: Rekonstruksi teks berdasarkan koordinat X,Y (mengatasi font kerning PDF)
+  // ------------------------------------------------------------------------
+  // [TAHAP 4] Mesin Scan CV ATS dengan Mozilla PDF.js
+  // Input   : Objek File PDF yang dipilih/di-drop pengguna
+  // Proses  : Rekonstruksi baris berbasis koordinat X/Y (anti kerning bug),
+  //           defragmentasi kata, pemilahan section CV, ekstraksi ringkasan,
+  //           deteksi level bukti, pencocokan skill katalog/sinonim (prioritas
+  //           6 skill paling relevan target karier), dan render feedback ATS
+  // Output  : Auto-fill selectedSkillIds, summaryInput, levelSelect, & feedback box
+  // ------------------------------------------------------------------------
   function extractLinesFromPdfTextContent(textContent) {
     const items = textContent.items
       .filter(item => typeof item.str === 'string' && item.str.trim() && item.transform)
@@ -680,6 +762,7 @@
     return 'basic';
   }
 
+  // Pindai PDF CV menggunakan Mozilla PDF.js, isi ringkasan & level otomatis, lalu cocokkan skill katalog
   async function extractAndMatchSkillsFromPdf(file) {
     const feedbackBox = document.getElementById("ats-scan-feedback");
     if (feedbackBox) {
@@ -831,9 +914,13 @@
     }
   }
 
-  // =========================================================================
-  // 4. SKILL PICKER CERDAS & SEARCH RESPONSIF DATA
-  // =========================================================================
+  // ------------------------------------------------------------------------
+  // [TAHAP 5] Skill Picker Multi-Select (Maks 6 Skill) & Pencarian Cepat
+  // Input   : catalog, mySkills, selectedSkillIds, kata kunci filter
+  // Proses  : Mengurutkan skill milik user di atas, merender chip interaktif
+  //           dengan batas maksimal 6 pilihan, dan menyinkronkan counter/UI
+  // Output  : Chip pemilih skill di #skills-container & hidden input #input-skills
+  // ------------------------------------------------------------------------
   function renderSkillChips(filterKeyword = "") {
     skillsContainer.replaceChildren();
 
@@ -903,6 +990,7 @@
     updateCounter();
   }
 
+  // Sinkronkan highlight visual chip dengan state selectedSkillIds + perbarui counter
   function updateSelectedChipsUi() {
     skillsContainer.querySelectorAll(".skill-chip").forEach((chip) => {
       const id = parseInt(chip.dataset.skillId, 10);
@@ -915,6 +1003,7 @@
     updateCounter();
   }
 
+  // Tampilkan jumlah skill terpilih dari batas maksimal 6
   function updateCounter() {
     skillCounter.textContent = `${selectedSkillIds.length} / 6 dipilih`;
   }
@@ -924,9 +1013,13 @@
     renderSkillChips(e.target.value);
   };
 
-  // =========================================================================
-  // 5. INTERAKSI TIPE BUKTI & MODAL
-  // =========================================================================
+  // ------------------------------------------------------------------------
+  // [TAHAP 6] Interaksi Tipe Bukti, Modal Tambah/Edit, & Reset Form
+  // Input   : Klik kartu tipe bukti, tombol tambah/edit/tutup, backdrop, Escape
+  // Proses  : Mengelola state modal tambah/edit evidence, pemulihan field saat
+  //           mode edit, serta pembersihan form lengkap saat modal ditutup
+  // Output  : Perubahan visibilitas modal dan state form aktif
+  // ------------------------------------------------------------------------
   typeGrid.querySelectorAll(".type-option").forEach((btn) => {
     btn.onclick = () => {
       typeGrid.querySelectorAll(".type-option").forEach((b) => {
@@ -957,33 +1050,35 @@
     };
   });
 
-  // Tombol Isi Data Demo
-  demoBanner.onclick = () => {
-    titleInput.value = "CV Full Stack Developer - ATS Optimized";
-    summaryInput.value = "Pengalaman dalam rekayasa perangkat lunak web full-stack menggunakan JavaScript, Node.js, SQL, dan REST APIs. Terbiasa membangun aplikasi yang terukur, responsif, dan terintegrasi dengan database relasional.";
-    levelSelect.value = "intermediate";
+  // Tombol Isi Data Demo (Opsional/Disabled)
+  if (demoBanner) {
+    demoBanner.onclick = () => {
+      titleInput.value = "CV Full Stack Developer - ATS Optimized";
+      summaryInput.value = "Pengalaman dalam rekayasa perangkat lunak web full-stack menggunakan JavaScript, Node.js, SQL, dan REST APIs. Terbiasa membangun aplikasi yang terukur, responsif, dan terintegrasi dengan database relasional.";
+      levelSelect.value = "intermediate";
 
-    // Auto-select 5 demo skills dari katalog
-    const demoSkillNames = ["JavaScript", "Node.js", "SQL", "REST APIs", "Git"];
-    selectedSkillIds = catalog
-      .filter((s) => demoSkillNames.includes(s.name))
-      .map((s) => s.id);
+      // Auto-select 5 demo skills dari katalog
+      const demoSkillNames = ["JavaScript", "Node.js", "SQL", "REST APIs", "Git"];
+      selectedSkillIds = catalog
+        .filter((s) => demoSkillNames.includes(s.name))
+        .map((s) => s.id);
 
-    // Fallback jika id tidak ketemu
-    if (selectedSkillIds.length === 0 && catalog.length > 0) {
-      selectedSkillIds = catalog.slice(0, 4).map((s) => s.id);
-    }
+      // Fallback jika id tidak ketemu
+      if (selectedSkillIds.length === 0 && catalog.length > 0) {
+        selectedSkillIds = catalog.slice(0, 4).map((s) => s.id);
+      }
 
-    skillsInput.value = JSON.stringify(selectedSkillIds);
-    updateSelectedChipsUi();
+      skillsInput.value = JSON.stringify(selectedSkillIds);
+      updateSelectedChipsUi();
 
-    // Set demo attachment
-    hiddenAttachment.value = "CV_Demo_Fullstack_ATS.pdf";
-    const dropzoneLabel = attachmentSection.querySelector(".upload-dropzone span");
-    if (dropzoneLabel) dropzoneLabel.textContent = "Berkas demo: CV_Demo_Fullstack_ATS.pdf";
+      // Set demo attachment
+      hiddenAttachment.value = "CV_Demo_Fullstack_ATS.pdf";
+      const dropzoneLabel = attachmentSection.querySelector(".upload-dropzone span");
+      if (dropzoneLabel) dropzoneLabel.textContent = "Berkas demo: CV_Demo_Fullstack_ATS.pdf";
 
-    UI.toast("Formulir berhasil diisi dengan contoh CV demo");
-  };
+      UI.toast("Formulir berhasil diisi dengan contoh CV demo");
+    };
+  }
 
   // Buka Modal Tambah
   btnAddEvidence.onclick = () => {
@@ -992,9 +1087,11 @@
     submitBtn.textContent = "Simpan Bukti";
     resetForm();
     modal.style.display = "grid";
+    document.body.classList.add("modal-open");
   };
 
   // Buka Modal Edit
+  // Isi form modal dengan data evidence lama saat user klik Edit
   function openEditModal(ev) {
     editEvidenceId = ev.id;
     modalTitle.textContent = "Edit Bukti Kompetensi";
@@ -1035,14 +1132,17 @@
     updateSelectedChipsUi();
 
     modal.style.display = "grid";
+    document.body.classList.add("modal-open");
   }
 
   // Tutup Modal
   function closeModal() {
     modal.style.display = "none";
+    document.body.classList.remove("modal-open");
     resetForm();
   }
 
+  // Reset form ke kondisi awal (tipe CV, skill kosong, lampiran bersih)
   function resetForm() {
     form.reset();
     editEvidenceId = null;
@@ -1050,6 +1150,8 @@
     skillsInput.value = "";
     hiddenAttachment.value = "";
     currentUploadedFile = null;
+    selectedAttachmentFile = null;
+    currentUploadedFileDataUrl = null;
     detectedCvSummary = "";
     btnApplySummaryCv.style.display = "none";
     skillSearchInput.value = "";
@@ -1070,6 +1172,7 @@
     updateCounter();
   }
 
+  // Binding penutup modal: tombol X, tombol Batal, klik backdrop, dan tombol Escape
   btnCloseModal.onclick = closeModal;
   btnCancel.onclick = closeModal;
   modal.onclick = (e) => {
@@ -1079,9 +1182,15 @@
     if (e.key === "Escape" && modal.style.display === "grid") closeModal();
   });
 
-  // =========================================================================
-  // 6. FORM SUBMIT & AUTO-SYNC KE MY SKILLS
-  // =========================================================================
+  // ------------------------------------------------------------------------
+  // [TAHAP 7] Submit Form (Multipart R2 / JSON Base64), Auto-Sync My Skills, & Deep-Link
+  // Input   : Event submit #form-add-evidence & query string ?skill_id=<id>
+  // Proses  : Memvalidasi 1-6 skill dan judul, mengirim FormData ke R2 atau
+  //           payload JSON/base64 via API.addEvidence/updateEvidence, menyinkronkan
+  //           skill baru ke My Skills (API.addMySkill), lalu refresh grid tanpa reload;
+  //           serta auto-open modal bila URL membawa ?skill_id
+  // Output  : Bukti tersimpan di DB/R2, My Skills tersinkron, & grid diperbarui
+  // ------------------------------------------------------------------------
   form.onsubmit = async (e) => {
     e.preventDefault();
 
@@ -1135,6 +1244,96 @@
       }
     };
 
+    // Jika user memilih file fisik, kirim menggunakan FormData ke Cloudflare R2
+    if (selectedAttachmentFile) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Mengunggah ke R2...";
+
+      const formData = new FormData();
+      formData.append("attachment_file", selectedAttachmentFile);
+      formData.append("title", titleVal);
+      formData.append("source_type", typeInput.value);
+      formData.append("description", summaryInput.value.trim());
+      formData.append("level", levelSelect.value);
+      formData.append("skill_ids", JSON.stringify(selectedSkillIds));
+      formData.append("metadata", JSON.stringify({
+        date: new Date().toISOString().split("T")[0],
+        level: levelSelect.value,
+        skills: selectedSkillNames,
+        description: summaryInput.value.trim(),
+        fileName: selectedAttachmentFile.name
+      }));
+
+      try {
+        if (editEvidenceId) {
+          formData.append("id", editEvidenceId);
+          await API.updateEvidence(editEvidenceId, formData);
+        } else {
+          await API.addEvidence(formData);
+        }
+
+        // SINKRONISASI OTOMATIS KE MY SKILLS
+        const existingMySkillIds = new Set(mySkills.map((s) => s.skill_id));
+        const newlyAddedSkills = [];
+
+        for (const sId of selectedSkillIds) {
+          if (!existingMySkillIds.has(sId)) {
+            try {
+              await API.addMySkill(sId);
+              newlyAddedSkills.push(sId);
+            } catch (syncErr) {
+              console.warn(`Gagal sinkronisasi skill ${sId} ke mySkills:`, syncErr);
+            }
+          }
+        }
+
+        // Ambil data terbaru & render ulang tanpa reload halaman
+        const [updatedEvidence, updatedMySkills] = await Promise.all([
+          API.getEvidence(),
+          API.getMySkills().catch(() => mySkills)
+        ]);
+
+        evidenceList = updatedEvidence;
+        mySkills = updatedMySkills;
+
+        renderEvidenceGrid();
+        closeModal();
+
+        if (newlyAddedSkills.length > 0) {
+          UI.toast(`Bukti berhasil disimpan dan ${newlyAddedSkills.length} skill baru disinkronkan ke My Skills!`);
+        } else {
+          UI.toast(editEvidenceId ? "Bukti kompetensi berhasil diperbarui!" : "Bukti kompetensi berhasil disimpan!");
+        }
+
+      } catch (err) {
+        console.error("Gagal menyimpan bukti:", err);
+        UI.toast(`Gagal menyimpan: ${err.message}`, "error");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = editEvidenceId ? "Perbarui Bukti" : "Simpan Bukti";
+      }
+      return;
+    }
+
+    // Pastikan berkas terbaca sebelum payload dikirim jika ada file non-multipart
+    if (currentUploadedFile && !currentUploadedFileDataUrl) {
+      try {
+        currentUploadedFileDataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(currentUploadedFile);
+        });
+      } catch (err) {
+        console.error("Gagal membaca berkas saat submit:", err);
+      }
+    }
+
+    if (currentUploadedFile && currentUploadedFileDataUrl) {
+      payload.file_base64 = currentUploadedFileDataUrl;
+      payload.file_name = currentUploadedFile.name;
+    }
+
     submitBtn.disabled = true;
     submitBtn.textContent = "Menyimpan...";
 
@@ -1187,5 +1386,22 @@
       submitBtn.textContent = editEvidenceId ? "Perbarui Bukti" : "Simpan Bukti";
     }
   };
+
+  // Auto-open modal jika URL berisi parameter ?skill_id=... (deep-link dari halaman skill)
+  // lalu tambahkan skill tersebut sebagai pilihan awal
+  const urlParams = new URLSearchParams(window.location.search);
+  const targetSkillId = urlParams.get("skill_id");
+  if (targetSkillId) {
+    const sId = parseInt(targetSkillId, 10);
+    if (!isNaN(sId)) {
+      btnAddEvidence.click();
+      if (!selectedSkillIds.includes(sId)) {
+        selectedSkillIds.push(sId);
+      }
+      skillsInput.value = JSON.stringify(selectedSkillIds);
+      renderSkillChips();
+      updateSelectedChipsUi();
+    }
+  }
 
 })();

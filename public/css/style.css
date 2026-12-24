@@ -1,3 +1,19 @@
+/* @frontend-doc
+ * @cari: role=semua | modul=Stylesheet · Global | file=style.css | topik=navbar, modal, toast, card-interactive, career-card, skill-chip, upload-dropzone, password-toggle-btn, lp-hero, badge-strong
+ * =============================================================================
+ * style.css — Stylesheet global SkillBridge (token, komponen, layout, landing)
+ * =============================================================================
+ * Deskripsi : Stylesheet tunggal untuk seluruh halaman SkillBridge. Memuat design
+ *             token, reset, komponen (navbar, tombol, kartu, badge, form, modal),
+ *             layout halaman dalam, halaman landing (index), dan aturan responsif.
+ * Role      : semua
+ * Dipanggil  : di-include dari includes/layouts/ (layout utama semua halaman)
+ * Bergantung : font Inter (Google Fonts); kelas dipakai/dikendalikan public/js/
+ * Catatan   : Berisi :root global + :root khusus landing. Sejumlah selector
+ *             didefinisikan ulang di blok bawah (badge-strong, field, modal-*)
+ *             sebagai override, bukan nilai tunggal.
+ * =============================================================================
+ */
 /* ============ 1. Design Tokens ============ */
 :root {
   /* Colors */
@@ -141,14 +157,18 @@ small {
 }
 
 /* ============ 3. Navbar ============ */
+/* .navbar = topbar halaman dalam (bukan landing yang punya .lp-*).
+   Struktur: .navbar-brand | .navbar-nav (.nav-item) | .navbar-actions + .navbar-profile.
+   Di <768px diganti menu hamburger (.navbar-toggle, lihat bagian B). */
 .navbar {
-  height: 88px;
-  padding: 20px 32px;
+  height: 84px;
+  padding: 16px 32px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   position: static;
   z-index: 20;
 }
@@ -194,9 +214,10 @@ small {
 
 .navbar-nav {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex: 1;
-  margin: 0 24px;
+  min-width: 0;
+  margin: 0 12px;
 }
 
 .nav-item {
@@ -211,10 +232,17 @@ small {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
+  transition: background-color 0.16s cubic-bezier(0.4, 0, 0.2, 1), color 0.16s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .nav-item:hover {
-  background: #f5f5f5;
+  background: var(--nav-hover);
+  color: var(--text-primary);
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .nav-item.active {
@@ -230,6 +258,12 @@ small {
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
+  min-width: 0;
+}
+
+.navbar-actions + .navbar-profile {
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
 }
 
 .navbar-profile-text {
@@ -237,18 +271,48 @@ small {
   flex-direction: column;
   gap: 2px;
   text-align: right;
+  min-width: 0;
 }
 
 .navbar-profile-name {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);
+  max-width: 165px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .navbar-profile-email {
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-light);
+  color: var(--text-muted);
+  max-width: 165px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbar-logout-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: color 0.16s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.navbar-logout-btn:hover {
+  color: var(--accent);
+  background: var(--tint-pink);
+}
+
+.navbar-logout-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .navbar-avatar {
@@ -266,6 +330,7 @@ small {
 }
 
 /* ============ 4. Buttons (Standardized Multi-Role System) ============ */
+/* Base tombol: ukuran, layout inline-flex, transisi. Varian warna di bawahnya. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -595,6 +660,8 @@ small {
   gap: 16px;
 }
 
+/* CATATAN: .grid-2 / .grid-3 didefinisikan ulang di bagian "Global Responsive
+   Grid" (bawah, gap 20px). Definisi di sini = nilai awal; yang bawah menang. */
 .grid-2 {
   grid-template-columns: repeat(2, 1fr);
 }
@@ -719,6 +786,12 @@ small {
   box-shadow: 0 14px 34px rgba(0, 0, 43, 0.06);
 }
 
+/* Kartu lowongan: hanya menonjolkan border saat hover (dipakai halaman career/vacancy) */
+.vacancy-card:hover {
+  border-color: var(--primary) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
 .career-card.is-selected {
   grid-column: 1 / -1;
   border: 1.5px solid var(--accent);
@@ -803,6 +876,8 @@ small {
   gap: 7px;
 }
 
+/* Chip skill generik; warna diambil dari CSS variable yang di-set inline oleh JS
+   (--chip-bg / --chip-color) mengikuti kategori skill. */
 .skill-chip {
   display: inline-flex;
   align-items: center;
@@ -1055,6 +1130,7 @@ small {
   font-size: 14px;
   z-index: 50;
 }
+/* Varian warna toast; kelas dipasang oleh UI helper (public/js) sesuai tipe pesan */
 .toast-error {
   background: #DC2626;
 }
@@ -1065,16 +1141,27 @@ small {
   background: #059669;
 }
 
-.modal-overlay {
+/* Kunci scroll halaman selama modal terbuka (kelas dipasang oleh JS modal) */
+html.modal-open,
+body.modal-open {
+  overflow: hidden !important;
+}
+
+/* Latar overlay modal: fixed menutup viewport, blur di belakang kartu modal */
+.modal-overlay,
+.modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.55);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: fadeIn 0.2s ease;
 }
 
@@ -1082,15 +1169,23 @@ small {
   from { opacity: 0; }
 }
 
-.modal {
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+/* Container kartu modal; beberapa nama kelas dipakai bergantian antar halaman
+   (modal, modal-card, modal-content, modal-dialog, profile-modal-card). */
+.modal,
+.modal-card,
+.modal-content,
+.modal-dialog,
+.profile-modal-card {
   width: 100%;
-  max-width: 480px;
-  padding: 24px;
-  display: grid;
-  gap: 20px;
+  max-width: 560px;
+  max-height: calc(100dvh - 40px);
+  background: var(--surface, #ffffff);
+  border-radius: var(--radius-lg, 16px);
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: auto;
   animation: slideUp 0.2s ease;
 }
 
@@ -1098,23 +1193,51 @@ small {
   from { transform: translateY(20px); opacity: 0; }
 }
 
+.modal-header {
+  flex-shrink: 0;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+  background: var(--surface, #ffffff);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
 .modal-title {
   font-size: 20px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--text-primary, #0f172a);
+  margin: 0;
 }
 
-.modal-form {
-  display: grid;
+.modal-form,
+.modal-body,
+.modal-card form,
+.modal-content form {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
 }
 
+.modal-footer,
 .modal-actions {
+  flex-shrink: 0;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border, #e2e8f0);
+  background: var(--surface, #ffffff);
   display: flex;
-  gap: 12px;
   justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
 }
 
+/* Pesan validasi field; disembunyikan/diisi oleh JS validasi form */
 .field-error {
   color: var(--accent);
   font-size: 13px;
@@ -1122,6 +1245,8 @@ small {
   font-weight: 500;
 }
 
+/* ---- Skill picker (modal pilih skill) ---- */
+/* Daftar opsi skill yang dapat di-scroll di dalam modal */
 .skill-picker-list {
   max-height: 320px;
   overflow-y: auto;
@@ -1131,6 +1256,7 @@ small {
   background: var(--bg);
 }
 
+/* Satu baris opsi skill; state terpilih ditandai kelas .selected */
 .skill-option {
   display: flex;
   align-items: center;
@@ -1212,6 +1338,7 @@ small {
 }
 
 /* ============ 11. Responsive ============ */
+/* Mobile (<=767px): navbar wrap, nav ke baris baru, grid jadi 1 kolom */
 @media (max-width: 767px) {
   .navbar {
     flex-wrap: wrap;
@@ -1340,10 +1467,15 @@ body.landing {
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .navbar-login:hover {
   color: var(--accent);
+  background: var(--surface-secondary, #f8fafc);
 }
 
 /* --- 12b. Shared section furniture --- */
@@ -1400,8 +1532,11 @@ body.landing {
 .lp-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(90deg, #fafafa 0%, #f4f3ff 50%, #ffe9f2 100%);
-  padding: 64px 96px 48px;
+  background:
+    radial-gradient(ellipse 65% 50% at 50% 0%, rgba(30, 58, 138, 0.045), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 85% 25%, rgba(255, 19, 119, 0.055), transparent 65%),
+    #fafbff;
+  padding: 64px 96px 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1445,10 +1580,10 @@ body.landing {
 }
 
 .lp-hero-title {
-  font-size: 68px;
+  font-size: clamp(2.35rem, 4.6vw, 4rem);
   font-weight: 800;
   line-height: 1.08;
-  letter-spacing: -2px;
+  letter-spacing: -0.03em;
   text-align: center;
   color: var(--lp-ink);
 }
@@ -1459,7 +1594,7 @@ body.landing {
 }
 
 .lp-hero-desc {
-  max-width: 690px;
+  max-width: 660px;
   font-size: 18px;
   line-height: 1.55;
   text-align: center;
@@ -1471,13 +1606,19 @@ body.landing {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px;
+  padding: 6px 6px 6px 18px;
   width: 100%;
-  max-width: 810px;
+  max-width: 780px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 8px 32px rgba(0, 0, 43, 0.05);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(23, 23, 43, 0.05);
+  transition: border-color 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.lp-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1), 0 10px 30px rgba(23, 23, 43, 0.06);
 }
 
 .lp-search-field {
@@ -1485,11 +1626,11 @@ body.landing {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 16px;
-  height: 52px;
-  padding: 12px 16px;
-  background: var(--surface);
-  border: 1px solid #d6ddeb;
+  gap: 12px;
+  height: 46px;
+  padding: 0;
+  background: transparent;
+  border: 0;
   border-radius: 0;
 }
 
@@ -1512,13 +1653,23 @@ body.landing {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  height: 48px;
-  padding: 0 18px;
+  height: 46px;
+  padding: 0 20px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
+  transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1), transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.lp-btn:active {
+  transform: translateY(1px);
+}
+
+.lp-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .lp-btn-accent {
@@ -1567,10 +1718,18 @@ body.landing {
   font-size: 13px;
   font-weight: 700;
   color: var(--primary);
+  transition: background-color 0.16s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.16s cubic-bezier(0.4, 0, 0.2, 1), transform 0.16s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .lp-chip:hover {
   background: var(--tint-indigo);
+  border-color: var(--badge-border);
+  transform: translateY(-1px);
+}
+
+.lp-chip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* --- 12d. Hero preview row --- */
@@ -1589,13 +1748,22 @@ body.landing {
   min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s ease;
+}
+
+.lp-preview:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--badge-border);
 }
 
 .lp-preview--skills {
   display: grid;
   gap: 14px;
-  padding: 20px;
-  border-radius: var(--radius-xl);
+  align-content: start;
 }
 
 .lp-preview--skills h3 {
@@ -1652,10 +1820,8 @@ body.landing {
 
 .lp-preview--portfolio {
   display: grid;
-  gap: 10px;
-  padding: 16px;
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-md);
+  gap: 12px;
+  align-content: start;
 }
 
 .lp-preview-head {
@@ -1725,9 +1891,7 @@ body.landing {
 .lp-preview--career {
   display: grid;
   gap: 12px;
-  padding: 24px;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  align-content: start;
 }
 
 .lp-preview--career h3 {
@@ -2645,9 +2809,10 @@ body.landing {
 }
 
 .profile-identity {
-  display: grid;
-  gap: 6px;
-  width: 180px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 220px;
   flex-shrink: 0;
 }
 
@@ -2666,6 +2831,8 @@ body.landing {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  font-size: 0;
+  color: transparent;
 }
 
 .profile-identity-text {
@@ -2879,6 +3046,13 @@ body.landing {
 
   .profile-identity {
     width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .profile-identity-text {
+    gap: 4px;
   }
 
   .profile-detail-row {
@@ -2896,6 +3070,7 @@ body.landing {
 }
 
 /* ============ Responsive Utilities & Tables ============ */
+/* Wrapper tabel: scroll horizontal di layar sempit agar tabel lebar tetap terbaca */
 .table-responsive {
   width: 100%;
   overflow-x: auto;
@@ -2903,6 +3078,7 @@ body.landing {
   margin-bottom: 1rem;
 }
 
+/* Grup tombol aksi di dalam sel tabel (tetap satu baris, tanpa wrap) */
 .table-actions {
   display: inline-flex;
   align-items: center;
@@ -2911,6 +3087,8 @@ body.landing {
 }
 
 /* ============ Navbar Hamburger Toggle ============ */
+/* Tombol hamburger navbar mobile; tersembunyi di desktop, tampil di <=767px.
+   State buka ditandai kelas .is-open pada .navbar (di-toggle oleh JS). */
 .navbar-toggle {
   display: none;
   flex-direction: column;
@@ -2934,6 +3112,7 @@ body.landing {
   border-color: var(--border, #94a3b8);
 }
 
+/* Tiga baris ikon hamburger; berubah jadi tanda silang saat .navbar.is-open */
 .navbar-toggle-bar {
   display: block;
   width: 20px;
@@ -2944,6 +3123,7 @@ body.landing {
 }
 
 /* ============ Global Responsive Grid & Breakpoint Rules ============ */
+/* Definisi ulang .grid-2/.grid-3 di sini menimpa blok 8 (gap 16px -> 20px). */
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -2954,6 +3134,54 @@ body.landing {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
+}
+
+/* Compact Desktop (1024px - 1279px) */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .navbar {
+    padding: 14px 20px;
+    gap: 10px;
+  }
+
+  .navbar-brand-subtitle {
+    display: none;
+  }
+
+  .navbar-nav {
+    margin: 0 6px;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .navbar-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-item {
+    height: 40px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .navbar-actions .btn {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .navbar-actions + .navbar-profile {
+    padding-left: 10px;
+  }
+
+  .navbar-profile-name {
+    max-width: 130px;
+  }
+
+  .navbar-profile-email {
+    display: none;
+  }
 }
 
 /* Tablet (768px - 1023px) */
@@ -3074,6 +3302,27 @@ body.landing {
     display: flex;
   }
 
+  /* Profil user tampil rapi dalam satu baris saat menu mobile dibuka */
+  .navbar.is-open .navbar-profile {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    background: var(--surface-secondary);
+  }
+
+  .navbar.is-open .navbar-profile > a:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .navbar.is-open .navbar-profile-text {
+    text-align: left;
+  }
+
   .navbar.is-open .navbar-toggle-bar:nth-child(1) {
     transform: translateY(7px) rotate(45deg);
   }
@@ -3098,8 +3347,29 @@ body.landing {
     padding-top: 12px;
   }
 
-  .navbar .navbar-actions .btn {
+  .navbar .navbar-actions .btn,
+  .navbar .navbar-actions .navbar-login {
     width: 100%;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .navbar .navbar-actions .navbar-login {
+    border: 1px solid var(--border, #e2e8f0);
+    background: var(--surface, #ffffff);
+    color: var(--text-primary);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    box-sizing: border-box;
+  }
+
+  .navbar .navbar-actions .navbar-login:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--surface-secondary, #f8fafc);
   }
 
   .navbar .navbar-profile {
@@ -3161,6 +3431,7 @@ body.landing {
     padding: 20px 16px !important;
   }
 }
+/* ============ Override & Tambahan Komponen (menimpa definisi di atas) ============ */
 /* Button Icon Edit */
 .btn-icon-edit {
   color: var(--text-muted);
@@ -3174,6 +3445,8 @@ body.landing {
 }
 
 /* Badge Variants */
+/* PERHATIAN: --tint-blue belum didefinisikan di :root, jadi background
+   .badge-strong di sini tidak tampil. Token yang ada: --tint-indigo. */
 .badge-strong {
   background: var(--tint-blue);
   color: var(--primary);
@@ -3232,7 +3505,11 @@ body.landing {
 
 /* ==========================================================================
    Responsive Evidence Modal & ATS CV Scanner Architecture
+   Modal unggah bukti/portofolio + pemindai CV (ATS).
+   Alur state .ats-feedback--idle → --loading → --success / --error.
    ========================================================================== */
+/* Kartu modal versi lebih lebar (640px) khusus modal evidence/ATS;
+   menimpa .modal-card/.modal-content dari blok 10. */
 
 .modal-card,
 .modal-content {
@@ -3335,6 +3612,7 @@ body.landing {
 }
 
 /* Upload Dropzone & ATS Status */
+/* Area upload drag-and-drop file CV; .dragover dipasang JS saat file di-drag di atasnya */
 .upload-dropzone {
   border: 2px dashed #CBD5E1;
   background: #F8FAFC;
@@ -3365,6 +3643,8 @@ body.landing {
   place-items: center;
 }
 
+/* Kotak umpan balik hasil scan ATS; varian state dipasang JS
+   (--idle, --loading, --success, --error). */
 .ats-feedback-box {
   padding: 12px 14px;
   border-radius: 8px;
@@ -3412,6 +3692,7 @@ body.landing {
 }
 
 /* Skill Picker Search & Chips */
+/* Input pencarian daftar skill di dalam modal (ikon kaca pembesar di dalam field) */
 .skill-search-wrapper {
   position: relative;
   margin-bottom: 10px;
@@ -3505,6 +3786,7 @@ body.landing {
 }
 
 /* Evidence Card Component Enhancements */
+/* Kartu evidence (portofolio skill); state terpilih/aksi dikendalikan JS halaman evidence */
 .evidence-card {
   background: var(--surface, #FFFFFF);
   border: 1px solid var(--border, #E2E8F0);
@@ -3579,4 +3861,82 @@ body.landing {
     width: 100%;
     min-height: 44px;
   }
+}
+
+/* ============ Password Visibility Toggle ============ */
+/* Tombol mata untuk show/hide password; ikon dikendalikan atribut aria-pressed
+   (false = .icon-eye tampil, true = .icon-eye-off tampil), di-toggle JS. */
+.password-input-wrap {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+}
+
+.password-input-wrap input {
+  width: 100% !important;
+  padding-right: 44px !important;
+}
+
+.password-toggle-btn {
+  position: absolute !important;
+  right: 6px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  outline: none !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--text-muted, #64748b) !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  z-index: 2 !important;
+  transition: color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.password-toggle-btn:hover {
+  color: var(--text-primary, #0f172a) !important;
+  background: var(--surface-subtle, #f1f5f9) !important;
+}
+
+.password-toggle-btn:hover img {
+  filter: brightness(0.65);
+}
+
+.password-toggle-btn:focus-visible {
+  outline: 2px solid var(--primary, #1e3a8a) !important;
+  outline-offset: 1px !important;
+}
+
+.password-toggle-btn .icon-eye,
+.password-toggle-btn .icon-eye-off {
+  width: 20px !important;
+  height: 20px !important;
+  pointer-events: none !important;
+  display: block;
+  flex-shrink: 0;
+}
+
+.password-toggle-btn .icon-eye {
+  display: block !important;
+}
+
+.password-toggle-btn .icon-eye-off {
+  display: none !important;
+}
+
+.password-toggle-btn[aria-pressed="true"] .icon-eye {
+  display: none !important;
+}
+
+.password-toggle-btn[aria-pressed="true"] .icon-eye-off {
+  display: block !important;
 }

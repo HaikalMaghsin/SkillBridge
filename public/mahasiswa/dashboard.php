@@ -1,7 +1,34 @@
 <?php
-// public/mahasiswa/dashboard.php
-// Halaman Dashboard · SkillBridge
+/*
+|==========================================================================
+| FITUR        : Halaman Dashboard Utama Mahasiswa
+| ROLE         : Mahasiswa
+| LAYER        : Page Shell
+| FILE         : public/mahasiswa/dashboard.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /mahasiswa/dashboard.php & redirect login
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                includes/layouts/mahasiswa_header.php, mahasiswa_footer.php,
+|                public/js/ui.js, public/js/api.js, public/js/pages/dashboard.js
+| TABEL DB     : Tidak langsung ke DB (data diisi asinkron via dashboard.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role mahasiswa (check_auth), & metadata layout
+|   2. Render layout head & navbar mahasiswa
+|   3. Render shell konten utama (heading, slot pipeline HR, 4 kartu ringkasan)
+|   4. Render footer mahasiswa & pemuatan bundle skrip (ui, api, dashboard.js)
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role Mahasiswa, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('mahasiswa')
+// Proses  : Memproteksi halaman khusus mahasiswa lalu menetapkan variabel
+//           $page_title, $role, $path_prefix, $nav_active, dan $body_attrs
+// Output  : Variabel konfigurasi siap dipakai layout head & header
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
 check_auth('mahasiswa');
 
 $page_title = 'Dashboard · SkillBridge';
@@ -10,13 +37,20 @@ $path_prefix = '../';
 $nav_active = 'dashboard';
 $body_attrs = 'data-nav="dashboard"';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Navbar Mahasiswa
+// Input   : Variabel metadata halaman dari Tahap 1
+// Proses  : Meng-include head.php dan mahasiswa_header.php
+// Output  : Struktur HTML awal + top navigation bar mahasiswa
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 ?>
 
 
+    <!-- [TAHAP 3] Render Shell Konten Utama Dashboard (Slot Notifikasi HR & 4 Kartu) -->
     <main style="max-width: 1040px; margin: 0 auto; padding: 40px 48px 48px">
-      <!-- Page Heading -->
+      <!-- ==== Page Heading: judul + tombol Add Evidence ==== -->
       <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 24px">
         <div style="max-width: 760px">
           <p class="eyebrow">Semester 3 focus</p>
@@ -33,11 +67,14 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
         </a>
       </div>
 
-      <!-- Main Content: 2 columns -->
+      <!-- ==== HR Notification Section: wadah notifikasi pipeline HR (diisi JS) ==== -->
+      <div id="pipeline-notifications" style="display: none"></div>
+
+      <!-- ==== Main Content: grid 2 kolom (kartu kiri + ringkasan evidence kanan) ==== -->
       <div class="dashboard-layout-grid" style="display: grid; grid-template-columns: 1fr 360px; gap: 24px">
-        <!-- Left Column: 3 cards -->
+        <!-- ==== Kolom Kiri: 3 kartu navigasi ==== -->
         <div style="display: grid; gap: 20px">
-          <!-- Card 1: Target Career -->
+          <!-- ==== Card 1: Target Career: target karier pilihan mahasiswa ==== -->
           <a href="career.php" class="card-interactive">
             <article class="card-lg" style="gap: 18px">
               <div style="display: flex; justify-content: space-between; align-items: flex-start">
@@ -55,7 +92,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             </article>
           </a>
 
-          <!-- Card 2: Skills Summary -->
+          <!-- ==== Card 2: Skills Summary: ringkasan skill mahasiswa ==== -->
           <a href="skills.php" class="card-interactive">
             <article class="card-lg" style="gap: 9px">
               <div style="display: flex; justify-content: space-between; align-items: flex-start">
@@ -73,7 +110,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
             </article>
           </a>
 
-          <!-- Card 3: Simple Skill Gap -->
+          <!-- ==== Card 3: Simple Skill Gap: analisis gap skill vs target ==== -->
           <a href="gap.php" class="card-interactive">
             <article class="card-lg" style="gap: 18px">
               <div style="display: flex; justify-content: space-between; align-items: flex-start">
@@ -92,7 +129,7 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
           </a>
         </div>
 
-        <!-- Right Column: Evidence Summary -->
+        <!-- ==== Kolom Kanan: Evidence Summary: ringkasan bukti/portofolio ==== -->
         <article class="card-lg" style="gap: 18px; align-self: start">
           <div style="display: flex; justify-content: space-between; align-items: flex-start">
             <h3>Evidence summary</h3>
@@ -109,8 +146,10 @@ require_once __DIR__ . '/../../includes/layouts/mahasiswa_header.php';
 
     
 
+<?php // [TAHAP 4] Render Footer Mahasiswa & Pemuatan Bundle Skrip Halaman ?>
 <?php require_once __DIR__ . '/../../includes/layouts/mahasiswa_footer.php'; ?>
 
+    <!-- ==== Script: UI helper, API client, lalu render dashboard ==== -->
     <script src="<?= e(asset('js/ui.js')) ?>"></script>
     <script src="<?= e(asset('js/api.js')) ?>"></script>
     <script src="<?= e(asset('js/pages/dashboard.js')) ?>"></script>

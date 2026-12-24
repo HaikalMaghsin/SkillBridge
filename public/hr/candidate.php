@@ -1,7 +1,34 @@
 <?php
-// public/hr/candidate.php
-// Detail Kandidat (read-only) · SkillBridge
+/*
+|==========================================================================
+| FITUR        : Halaman Detail Profil Publik Kandidat Read-Only (HR)
+| ROLE         : HR
+| LAYER        : Page Shell
+| FILE         : public/hr/candidate.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : Diakses langsung via /hr/candidate.php?id=<user_id>
+| MEMANGGIL    : includes/auth/auth.php, includes/layouts/head.php,
+|                hr_sidebar.php, hr_header.php, hr_footer.php,
+|                public/js/pages/recruiter-candidate.js
+| TABEL DB     : Tidak langsung ke DB (data diisi via recruiter-candidate.js)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap auth, guard role HR (check_auth), & metadata layout
+|   2. Render head, sidebar, & header konsol HR
+|   3. Render shell profil kandidat, daftar skill confirmed, & tabel evidence
+|   4. Render footer konsol HR & pemuatan skrip recruiter-candidate.js
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap Auth, Guard Role HR, & Metadata Halaman
+// Input   : Sesi aktif melalui check_auth('hr')
+// Proses  : Memproteksi halaman khusus HR dan menetapkan variabel layout &
+//           $page_script = 'recruiter-candidate.js'
+// Output  : Variabel konfigurasi siap dipakai layout HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/auth/auth.php';
+
 check_auth('hr');
 
 $page_title = 'Detail Kandidat · SkillBridge';
@@ -13,15 +40,22 @@ $body_class = 'rec-body';
 $body_attrs = 'data-rec-page="candidate"';
 $page_script = 'recruiter-candidate.js';
 
+// ------------------------------------------------------------------------
+// [TAHAP 2] Render Layout Head & Sidebar Konsol HR
+// Input   : Variabel metadata dari Tahap 1
+// Proses  : Meng-include head.php dan hr_sidebar.php
+// Output  : Struktur HTML awal + navigasi samping HR
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 ?>
 
-    <!-- ===== MAIN ===== -->
+    <!-- [TAHAP 3] Area Kerja Utama: Profil Kandidat, Skill Confirmed, & Tabel Evidence -->
     <div class="rec-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/hr_header.php'; ?>
 
       <main class="rec-page-content">
+        <!-- ==== Judul Halaman & Breadcrumb ==== -->
         <div>
           <div class="rec-page-context">
             <p class="rec-breadcrumb">A &ndash; RECRUITER / DETAIL KANDIDAT</p>
@@ -34,6 +68,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           <p class="rec-page-desc">Profil publik, skill confirmed, dan evidence kandidat. Akses HR bersifat baca saja.</p>
         </div>
 
+        <!-- ==== Kartu Profil Kandidat (nama, target role, email, avatar) ==== -->
         <section class="rec-card">
           <div class="rec-card-head">
             <div>
@@ -43,9 +78,12 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
             <a href="candidates.php" class="rec-pager-link">&larr; Kembali ke daftar</a>
           </div>
           <div class="rec-field-grid">
-            <div class="rec-field">
-              <label>Nama</label>
-              <p class="rec-row-name-main" id="cand-name">—</p>
+            <div class="rec-field" style="display: flex; gap: 14px; align-items: center">
+              <div id="cand-avatar-wrap"></div>
+              <div>
+                <label>Nama</label>
+                <p class="rec-row-name-main" id="cand-name">—</p>
+              </div>
             </div>
             <div class="rec-field">
               <label>Target Role</label>
@@ -58,6 +96,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           </div>
         </section>
 
+        <!-- ==== Kartu Skill Confirmed (diisi JS ke #cand-skills) ==== -->
         <section class="rec-card">
           <div class="rec-card-head">
             <div>
@@ -68,6 +107,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           <div class="rec-cell rec-cell--wrap" id="cand-skills"></div>
         </section>
 
+        <!-- ==== Kartu Evidence (tabel judul/tipe/tautan, diisi JS ke #cand-evidence) ==== -->
         <section class="rec-card">
           <div class="rec-card-head">
             <div>
@@ -92,4 +132,5 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
         </section>
       </main>
 
+<!-- [TAHAP 4] Render Footer Konsol HR & Pemuatan Skrip recruiter-candidate.js -->
 <?php require_once __DIR__ . '/../../includes/layouts/hr_footer.php'; ?>

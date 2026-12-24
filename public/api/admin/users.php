@@ -1,9 +1,33 @@
 <?php
-// public/api/admin/users.php
-// GET: List semua users
-// POST: Create user baru
-// PUT: Update user (termasuk ubah role)
-// DELETE: Hapus user
+/*
+|==========================================================================
+| FITUR        : API Manajemen Akun Pengguna & Administrator
+| ROLE         : Admin
+| LAYER        : Backend API
+| FILE         : public/api/admin/users.php
+|--------------------------------------------------------------------------
+| DIPAKAI OLEH : public/js/api.js (admin-users.js),
+|                public/js/pages/admin-admins.js
+| MEMANGGIL    : includes/auth/auth.php, includes/auth/csrf.php,
+|                includes/config/database.php
+| TABEL DB     : users (SELECT/INSERT/UPDATE), student_profiles (SELECT/INSERT),
+|                careers (SELECT), user_skills (SELECT), evidence (SELECT)
+|--------------------------------------------------------------------------
+| ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
+|   1. Bootstrap & helper normalisasi role serta advisory lock guard admin
+|   2. Guard autentikasi & otorisasi role admin + koneksi PostgreSQL
+|   3. Handler GET — daftar akun admin atau daftar mahasiswa (+ ringkasan profil)
+|   4. Handler POST — buat akun baru & inisialisasi student_profiles transaksional
+|   5. Handler PUT — update profil/role/status dengan guard self & admin terakhir
+|==========================================================================
+*/
+
+// ------------------------------------------------------------------------
+// [TAHAP 1] Bootstrap & Helper Normalisasi Role + Advisory Lock Admin
+// Input   : Role string dari request & koneksi PDO
+// Proses  : Memuat auth/csrf/database dan mendefinisikan helper admin_normalize_role, admin_guard_lock, admin_active_count
+// Output  : Fungsi helper siap dipakai seluruh handler HTTP
+// ------------------------------------------------------------------------
 require_once __DIR__ . '/../../../includes/auth/auth.php';
 require_once __DIR__ . '/../../../includes/auth/csrf.php';
 require_once __DIR__ . '/../../../includes/config/database.php';
@@ -40,7 +64,12 @@ function admin_active_count(PDO $pdo) {
         ->fetchColumn();
 }
 
-// Wajib login sebagai admin
+// ------------------------------------------------------------------------
+// [TAHAP 2] Guard Autentikasi & Otorisasi Role Admin + Koneksi PostgreSQL
+// Input   : Sesi user login dan HTTP method
+// Proses  : Memastikan user login ber-role 'admin' dan membuka koneksi PDO
+// Output  : $user, $method, $pdo siap dipakai atau HTTP 401/403/503 JSON
+// ------------------------------------------------------------------------
 if (!is_logged_in()) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
@@ -65,8 +94,51 @@ try {
         exit;
     }
 
-    // GET: List semua users
+    // ------------------------------------------------------------------------
+    // [TAHAP 3] Handler GET — Daftar Akun Admin atau Daftar Mahasiswa
+    // Input   : Query parameter ?role=admin|user (default 'user')
+    // Proses  : Jika role=admin, kembalikan daftar admin + current_user_id; selain itu kembalikan daftar mahasiswa dengan agregasi skill & evidence
+    // Output  : JSON daftar akun sesuai kategori
+    // ------------------------------------------------------------------------
     if ($method === 'GET') {
+        $roleFilter = $_GET['role'] ?? 'user';
+        $roleFilter = admin_normalize_role($roleFilter) ?? 'user';
+
+        // Query untuk admin: simple tanpa join
+        if ($roleFilter === 'admin') {
+            $stmt = $pdo->query("
+                SELECT
+                    u.id,
+                    u.name,
+                    u.email,
+                    u.role,
+                    u.is_active,
+                    u.created_at,
+                    u.updated_at
+                FROM users u
+                WHERE u.role = 'admin'
+                ORDER BY u.created_at DESC
+            ");
+            $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            echo json_encode([
+                'users' => array_map(function($row) use ($user) {
+                    return [
+                        'id' => (int)$row['id'],
+                        'name' => $row['name'],
+                        'email' => $row['email'],
+                        'role' => $row['role'],
+                        'is_active' => db_is_true($row['is_active']),
+                        'created_at' => $row['created_at'],
+                        'updated_at' => $row['updated_at']
+                    ];
+                }, $users),
+                'current_user_id' => $user['id']
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        // Query untuk user/mahasiswa: dengan join profil & evidence
         $stmt = $pdo->query("
             SELECT
                 u.id,
@@ -75,6 +147,7 @@ try {
                 u.role,
                 u.is_active,
                 u.created_at,
+                u.updated_at,
                 sp.target_career_id,
                 c.name AS career_target,
                 COUNT(DISTINCT us.skill_id) AS skills_count,
@@ -85,7 +158,7 @@ try {
             LEFT JOIN user_skills us ON us.user_id = u.id AND us.status = 'confirmed'
             LEFT JOIN evidence e ON e.user_id = u.id
             WHERE u.role = 'user'
-            GROUP BY u.id, u.name, u.email, u.role, u.is_active, u.created_at, sp.target_career_id, c.name
+            GROUP BY u.id, u.name, u.email, u.role, u.is_active, u.created_at, u.updated_at, sp.target_career_id, c.name
             ORDER BY u.created_at DESC
         ");
         $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -109,7 +182,12 @@ try {
         exit;
     }
 
-    // POST: Create user baru
+    // ------------------------------------------------------------------------
+    // [TAHAP 4] Handler POST — Buat Akun Baru & Inisialisasi Profil Mahasiswa
+    // Input   : Header CSRF & payload JSON (name, email, password 8-72, role)
+    // Proses  : Validasi CSRF, input, panjang password, duplikat email, lalu INSERT users (+ student_profiles bila role='user') dalam transaksi PDO
+    // Output  : JSON { success, id, message } atau HTTP 400/403/409
+    // ------------------------------------------------------------------------
     if ($method === 'POST') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -123,6 +201,7 @@ try {
         $password = $input['password'] ?? '';
         $role = admin_normalize_role($input['role'] ?? 'user');
 
+        // Validasi field wajib, panjang password (8-72 untuk bcrypt), dan format email
         if ($role === null) {
             http_response_code(400);
             echo json_encode(['error' => 'Invalid role']);
@@ -154,7 +233,7 @@ try {
             exit;
         }
 
-        // Cek email sudah ada
+        // Cek apakah email sudah terdaftar
         $stmt = $pdo->prepare('SELECT id FROM users WHERE email = :email');
         $stmt->execute([':email' => $email]);
         if ($stmt->fetch()) {
@@ -163,7 +242,7 @@ try {
             exit;
         }
 
-        // Insert user + profil kosong agar user baru dari admin punya student_profiles.
+        // Insert user + profil kosong dalam satu transaksi agar mahasiswa baru langsung punya student_profiles
         $pdo->beginTransaction();
         $password_hash = password_hash($password, PASSWORD_DEFAULT);
         $stmt = $pdo->prepare('
@@ -200,7 +279,12 @@ try {
         exit;
     }
 
-    // PUT: Update user (termasuk ubah role)
+    // ------------------------------------------------------------------------
+    // [TAHAP 5] Handler PUT — Update Profil/Role/Status & Guard Admin Terakhir
+    // Input   : Header CSRF & payload JSON (id, name?, email?, role?, is_active?)
+    // Proses  : Validasi field & duplikat email, kunci transaksi (pg_advisory_xact_lock + FOR UPDATE), cegah self-demote/deactivate & penghapusan admin terakhir, lalu UPDATE dinamis
+    // Output  : JSON { success, message } atau HTTP 400/403/404/405/409/500
+    // ------------------------------------------------------------------------
     if ($method === 'PUT') {
         if (!csrf_verify()) {
             http_response_code(403);
@@ -293,8 +377,10 @@ try {
             exit;
         };
 
+        // Kunci transaksi agar dua request tidak bersamaan menonaktifkan admin terakhir
         admin_guard_lock($pdo);
 
+        // Kunci baris target user sebelum mengecek role & status aktifnya
         $stmt = $pdo->prepare('SELECT id, role, is_active FROM users WHERE id = :id FOR UPDATE');
         $stmt->execute([':id' => $user_id]);
         $target = $stmt->fetch();
@@ -309,23 +395,27 @@ try {
         $role_changed = ($role !== null && $role !== $target_role);
         $deactivating = ($is_active === false && $target_active);
 
+        // Cegah admin mengubah role dirinya sendiri atau menonaktifkan akun sendiri
         if ((int) $user_id === (int) $user['id']
             && (($role !== null && $role !== 'admin') || $is_active === false)) {
             $fail(403, 'Cannot change your own admin role or deactivate your own account');
         }
 
+        // Pastikan sistem selalu memiliki minimal 1 admin aktif
         if ($target_role === 'admin' && $target_active && ($role_changed || $deactivating)) {
             if (admin_active_count($pdo) <= 1) {
                 $fail(409, 'Cannot remove the last active admin');
             }
         }
 
+        // Jalankan query UPDATE dinamis sesuai field yang dikirim
         $updates[] = 'updated_at = CURRENT_TIMESTAMP';
         $sql = 'UPDATE users SET ' . implode(', ', $updates) . ' WHERE id = :user_id';
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
 
+        // Pastikan user yang menjadi mahasiswa memiliki baris di student_profiles
         if ($final_role === 'user') {
             $stmt = $pdo->prepare('
                 INSERT INTO student_profiles (user_id)
