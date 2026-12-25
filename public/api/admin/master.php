@@ -360,46 +360,41 @@ try {
                 exit;
             }
 
-            // Cek apakah karier masih dipakai oleh siswa atau lowongan
+            // Jangan menghapus karier yang masih direferensikan oleh profil,
+            // pemetaan skill, atau lowongan.
             $stmt = $pdo->prepare('
                 SELECT
-                    (SELECT COUNT(*) FROM student_profiles WHERE target_career_id = :id) AS student_profiles,
-                    (SELECT COUNT(*) FROM job_vacancies WHERE career_id = :id) AS vacancies
+                    (SELECT COUNT(*) FROM student_profiles WHERE target_career_id = :profile_career_id) AS student_profiles,
+                    (SELECT COUNT(*) FROM career_skill_requirements WHERE career_id = :mapping_career_id) AS mappings,
+                    (SELECT COUNT(*) FROM job_vacancies WHERE career_id = :vacancy_career_id) AS vacancies
             ');
-            $stmt->execute([':id' => $id]);
+            $stmt->execute([
+                ':profile_career_id' => $id,
+                ':mapping_career_id' => $id,
+                ':vacancy_career_id' => $id,
+            ]);
             $usage = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if ((int)$usage['student_profiles'] > 0 || (int)$usage['vacancies'] > 0) {
+            if ((int)$usage['student_profiles'] > 0
+                || (int)$usage['mappings'] > 0
+                || (int)$usage['vacancies'] > 0) {
                 http_response_code(409);
                 echo json_encode([
-                    'error' => 'Career is still in use by students or vacancies',
+                    'error' => 'Career is still in use',
                     'usage' => [
                         'student_profiles' => (int)$usage['student_profiles'],
+                        'career_requirements' => (int)$usage['mappings'],
                         'job_vacancies' => (int)$usage['vacancies'],
                     ]
                 ]);
                 exit;
             }
 
-            $pdo->beginTransaction();
-            try {
-                // Hapus mapping skill requirement
-                $delReq = $pdo->prepare('DELETE FROM career_skill_requirements WHERE career_id = :id');
-                $delReq->execute([':id' => $id]);
+            $stmt = $pdo->prepare('DELETE FROM careers WHERE id = :id');
+            $stmt->execute([':id' => $id]);
 
-                $stmt = $pdo->prepare('DELETE FROM careers WHERE id = :id');
-                $stmt->execute([':id' => $id]);
-
-                $pdo->commit();
-
-                echo json_encode(['success' => true, 'message' => 'Career deleted']);
-                exit;
-            } catch (Exception $e) {
-                if ($pdo->inTransaction()) {
-                    $pdo->rollBack();
-                }
-                throw $e;
-            }
+            echo json_encode(['success' => true, 'message' => 'Career deleted']);
+            exit;
         }
     }
 

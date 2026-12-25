@@ -1,7 +1,7 @@
 <?php
 /*
 |==========================================================================
-| FITUR        : Halaman Pipeline Kandidat, Tier Otomatis, & Modal Keputusan HR
+| FITUR        : Halaman Pipeline Kandidat & Modal Keputusan HR
 | ROLE         : HR
 | LAYER        : Page Shell
 | FILE         : public/hr/candidates.php
@@ -15,7 +15,7 @@
 | ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
 |   1. Bootstrap auth, guard role HR (check_auth), & metadata layout
 |   2. Render head, sidebar, & header konsol HR
-|   3. Render toolbar filter/search, grid kartu kandidat, info Tier, & modal keputusan
+|   3. Render toolbar filter/search, grid kartu kandidat, & modal keputusan
 |   4. Render footer konsol HR & pemuatan skrip hr-candidates.js
 |==========================================================================
 */
@@ -49,7 +49,7 @@ require_once __DIR__ . '/../../includes/layouts/head.php';
 require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
 ?>
 
-    <!-- [TAHAP 3] Area Kerja Utama: Toolbar Filter, Grid Kandidat, Info Tier, & Modal Keputusan -->
+    <!-- [TAHAP 3] Area Kerja Utama: Toolbar Filter, Grid Kandidat, & Modal Keputusan -->
     <div class="rec-workspace">
       <?php require_once __DIR__ . '/../../includes/layouts/hr_header.php'; ?>
 
@@ -118,18 +118,6 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
           <!-- Diisi otomatis oleh hr-candidates.js -->
         </div>
 
-        <!-- ==== Info Strip: Penjelasan Sistem Tier Otomatis ==== -->
-        <section class="rec-info-strip rec-info-strip--indigo">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 6.5v4.5M10 13.5h.01"/></svg>
-          <div class="rec-info-strip-text">
-            <span class="rec-info-strip-title">Sistem Penilaian Tier Otomatis Berbasis Skill Gap</span>
-            <span class="rec-info-strip-sub">
-              <strong>Tier 1 (Sangat Sesuai):</strong> Memenuhi ≥ 70% skill wajib lowongan. &bull; 
-              <strong>Tier 2 (Cocok Magang/Intern):</strong> Memenuhi 40%–69% skill. &bull; 
-              <strong>Tier 3 (Perlu Pengembangan):</strong> &lt; 40% skill.
-            </span>
-          </div>
-        </section>
       </main>
 
       <!-- ==== Modal Detail Kandidat (overlay; dikontrol hr-candidates.js) ==== -->
@@ -140,7 +128,7 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
         <!-- ==== Dialog Modal ==== -->
         <div class="modal-card" style="position: relative; max-width: 680px; width: 90%; max-height: calc(100vh - 40px); display: flex; flex-direction: column; overflow: hidden; margin: auto; background: var(--surface, #ffffff); border-radius: 20px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); border: 1px solid var(--border-light, #e2e8f0)">
           
-          <!-- Header modal: avatar, nama, email, badge role/status/tier, tombol tutup -->
+          <!-- Header modal: avatar, nama, email, badge role/status, tombol tutup -->
           <div style="flex-shrink: 0; padding: 20px 28px; border-bottom: 1px solid var(--border-light, #e2e8f0); display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; background: #ffffff;">
             <div style="display: flex; gap: 16px; align-items: center">
               <div id="modal-candidate-avatar" style="width: 56px; height: 56px; border-radius: 14px; background: var(--primary, #4338ca); color: white; display: grid; place-items: center; font-size: 24px; font-weight: 700; flex-shrink: 0; overflow: hidden;">
@@ -152,7 +140,6 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
                   <span id="modal-target-role" class="rec-badge rec-badge--indigo" style="font-size: 11px">Target Role</span>
                   <span id="modal-status-badge" style="font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px">Status</span>
-                  <span id="modal-tier-badge" style="font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px">Tier</span>
                 </div>
               </div>
             </div>
@@ -167,11 +154,11 @@ require_once __DIR__ . '/../../includes/layouts/hr_sidebar.php';
               <!-- Diisi otomatis oleh hr-candidates.js -->
             </div>
 
-            <!-- Statistik ringkas: skill match target & jumlah bukti portofolio -->
+            <!-- Statistik ringkas: jumlah skill terkonfirmasi & bukti portofolio -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px; background: var(--tint-gray, #f8fafc); border-radius: 12px; border: 1px solid var(--border-light, #e2e8f0)">
               <div>
-                <p style="font-size: 12px; color: var(--text-muted, #64748b); margin: 0 0 4px; font-weight: 600">Skill Match Target</p>
-                <p id="modal-skill-match" style="font-size: 18px; font-weight: 800; color: var(--text-primary, #0f172a); margin: 0">0/0</p>
+                <p style="font-size: 12px; color: var(--text-muted, #64748b); margin: 0 0 4px; font-weight: 600">Skills Terkonfirmasi</p>
+                <p id="modal-skill-count" style="font-size: 18px; font-weight: 800; color: var(--text-primary, #0f172a); margin: 0">0</p>
               </div>
               <div>
                 <p style="font-size: 12px; color: var(--text-muted, #64748b); margin: 0 0 4px; font-weight: 600">Bukti Portofolio / Evidence</p>

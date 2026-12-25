@@ -1,7 +1,7 @@
 <?php
 /*
 |==========================================================================
-| FITUR        : API Pipeline Kandidat HR (Daftar + Tier Otomatis & Update Keputusan)
+| FITUR        : API Pipeline Kandidat HR (Daftar & Update Keputusan)
 | ROLE         : HR
 | LAYER        : Backend API
 | FILE         : public/api/hr/candidates.php
@@ -18,8 +18,8 @@
 |--------------------------------------------------------------------------
 | ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
 |   1. Bootstrap, header JSON, & guard otorisasi role HR
-|   2. Handler GET — ambil pelamar perusahaan (filter status/vacancy_id), hitung
-|      kecocokan skill + Tier otomatis (1-3), jumlah evidence, & URL portofolio
+|   2. Handler GET — ambil pelamar perusahaan (filter status/vacancy_id), skill
+|      terkonfirmasi, jumlah evidence, & URL portofolio
 |   3. Handler POST — verifikasi CSRF, validasi decision_payload per status
 |      (Shortlisted/Interview/Accepted/Rejected), UPDATE pipeline, & tulis log HR
 |==========================================================================
@@ -52,11 +52,10 @@ if ($user['role'] !== 'hr') {
 }
 
 // ------------------------------------------------------------------------
-// [TAHAP 2] Handler GET — Daftar Kandidat Pipeline, Skill Match, & Tier 1-3
+// [TAHAP 2] Handler GET — Daftar Kandidat Pipeline dan Skill Terkonfirmasi
 // Input   : $_GET['status'] (opsional), $_GET['vacancy_id'] (opsional)
 // Proses  : Resolusi company_id, query candidate_pipelines JOIN users/profiles/
-//           careers/vacancies, ambil skill confirmed & required skills, hitung
-//           Tier (>=70% Tier 1, >=40% Tier 2, <40% Tier 3), lalu format JSON
+//           careers/vacancies, lalu ambil skill confirmed dan format JSON
 // Output  : JSON array kandidat (flattened + nested candidate/vacancy)
 // ------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -108,14 +107,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 sp.is_public,
                 c.name AS target_career_name,
                 jv.id AS vacancy_id,
-                jv.title AS vacancy_title,
-                jv.career_id AS vacancy_career_id
+                jv.title AS vacancy_title
             FROM candidate_pipelines cp
             JOIN users u ON u.id = cp.user_id
             LEFT JOIN student_profiles sp ON sp.user_id = cp.user_id
             LEFT JOIN careers c ON c.id = sp.target_career_id
             LEFT JOIN job_vacancies jv ON jv.id = cp.vacancy_id
-            WHERE cp.company_id = :company_id
+            WHERE cp.company_id = :company_id AND sp.is_public = TRUE
         ';
 
         $params = [':company_id' => $company_id];
@@ -150,42 +148,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             ');
             $stmtSkills->execute([':user_id' => $candidate_user_id, ':status' => 'confirmed']);
             $skills = $stmtSkills->fetchAll(PDO::FETCH_ASSOC);
-
-            // Get required skills for career benchmark
-            $career_id = $candidate['vacancy_career_id'] ?: $candidate['target_career_id'];
-            $required_skills = [];
-            $skills_owned_count = 0;
-            $skills_total_count = 0;
-            $tier = 3;
-            $tier_label = 'Perlu Pengembangan';
-
-            if ($career_id) {
-                $stmtReq = $pdo->prepare('
-                    SELECT s.id, s.name
-                    FROM career_skill_requirements csr
-                    JOIN skills s ON s.id = csr.skill_id
-                    WHERE csr.career_id = :career_id
-                    ORDER BY s.name
-                ');
-                $stmtReq->execute([':career_id' => $career_id]);
-                $required_skills = $stmtReq->fetchAll(PDO::FETCH_ASSOC);
-
-                $skills_total_count = count($required_skills);
-                $user_skill_ids = array_column($skills, 'id');
-                $skills_owned_count = count(array_filter($required_skills, function($rs) use ($user_skill_ids) {
-                    return in_array($rs['id'], $user_skill_ids);
-                }));
-
-                // Hitung tier otomatis berdasarkan rasio kecocokan skill wajib (>=70% Tier 1, >=40% Tier 2)
-                $match_ratio = $skills_total_count > 0 ? ($skills_owned_count / $skills_total_count) : 0;
-                if ($match_ratio >= 0.7) {
-                    $tier = 1;
-                    $tier_label = 'Sangat Sesuai';
-                } elseif ($match_ratio >= 0.4) {
-                    $tier = 2;
-                    $tier_label = 'Cocok Magang/Intern';
-                }
-            }
 
             // Count evidence
             $stmtEv = $pdo->prepare('SELECT COUNT(*) FROM evidence WHERE user_id = :user_id');
@@ -223,9 +185,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 'decision_payload' => $decPayload,
                 'candidate_response' => $candidate['candidate_response'] ?? 'pending',
                 'candidate_reply_note' => $candidate['candidate_reply_note'] ?? '',
-                'tier' => $tier,
-                'tier_label' => $tier_label,
-                'tier_description' => "Memenuhi {$skills_owned_count} dari {$skills_total_count} skill",
                 'skills' => array_map(function($s) {
                     return [
                         'id' => (int)$s['id'],
@@ -233,10 +192,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                         'category' => $s['category']
                     ];
                 }, $skills),
-                'skills_matched' => $skills_owned_count,
-                'skills_total' => $skills_total_count,
-                'skills_owned_count' => $skills_owned_count,
-                'skills_total_count' => $skills_total_count,
+                'skills_count' => count($skills),
                 'evidence_count' => $evidence_count,
                 'public_token' => $candidate['public_token'],
                 'portfolio_url' => $portfolio_url,
@@ -257,8 +213,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 ],
                 'vacancy' => [
                     'id' => $candidate['vacancy_id'] ? (int)$candidate['vacancy_id'] : null,
-                    'title' => $candidate['vacancy_title'],
-                    'career_id' => $candidate['vacancy_career_id'] ? (int)$candidate['vacancy_career_id'] : null
+                    'title' => $candidate['vacancy_title']
                 ]
             ];
         }
@@ -459,7 +414,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 candidate_reply_note = NULL,
                 updated_by = :updated_by,
                 updated_at = CURRENT_TIMESTAMP
-            WHERE id = :pipeline_id AND company_id = :company_id
+            WHERE id = :pipeline_id
+              AND company_id = :company_id
+              AND EXISTS (
+                  SELECT 1
+                  FROM student_profiles sp
+                  WHERE sp.user_id = candidate_pipelines.user_id
+                    AND sp.is_public = TRUE
+              )
             RETURNING user_id, vacancy_id
         ');
         $stmt->execute([

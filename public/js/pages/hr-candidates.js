@@ -11,7 +11,7 @@
 | TABEL DB     : Tidak langsung ke DB (via REST API HR)
 |--------------------------------------------------------------------------
 | ALUR PROSES DI FILE INI (sesuai hasil audit kode aktual):
-|   1. State global, konfigurasi badge status/tier, & inisialisasi filter/query param
+|   1. State global, konfigurasi badge status, & inisialisasi filter/query param
 |   2. Pengambilan daftar kandidat (/api/hr/candidates.php) & render grid kartu
 |   3. Modal detail kandidat (profil, respons mahasiswa, skill, riwayat keputusan)
 |   4. Sub-form keputusan dinamis (Shortlisted, Interview Online/Offline, Accepted, Rejected)
@@ -21,9 +21,9 @@
 
 (async () => {
   // ------------------------------------------------------------------------
-  // [TAHAP 1] State Global, Peta Badge Status/Tier, & Inisialisasi Filter
+  // [TAHAP 1] State Global, Badge Status, & Inisialisasi Filter
   // Input   : Query string (?vacancy_id, ?status), #status-filter, #candidate-search
-  // Proses  : Menyiapkan statusConfig & tierConfig, mengikat listener filter,
+  // Proses  : Menyiapkan statusConfig, mengikat listener filter,
   //           pencarian teks, dan tombol tutup modal, lalu memuat data awal
   // Output  : Panggilan awal loadCandidates() sesuai parameter URL
   // ------------------------------------------------------------------------
@@ -40,13 +40,6 @@
     'Interview': { color: 'var(--warning, #ca8a04)', bg: 'var(--tint-yellow, #fefce8)', label: 'Undangan Interview' },
     'Accepted': { color: 'var(--success)', bg: 'var(--tint-green)', label: 'Diterima' },
     'Rejected': { color: 'var(--danger, #dc2626)', bg: 'var(--tint-red, #fef2f2)', label: 'Ditolak' }
-  };
-
-  // Peta warna & label badge tier kecocokan skill (1=Sangat Sesuai, 2=Intern, 3=Perlu Pengembangan)
-  const tierConfig = {
-    1: { color: 'var(--success)', bg: 'var(--tint-green)', label: 'Sangat Sesuai' },
-    2: { color: 'var(--warning, #ca8a04)', bg: 'var(--tint-yellow, #fefce8)', label: 'Cocok Magang/Intern' },
-    3: { color: 'var(--primary)', bg: 'var(--tint-blue)', label: 'Perlu Pengembangan' }
   };
 
   await init();
@@ -96,7 +89,7 @@
   // [TAHAP 2] Fetch Daftar Kandidat & Render Grid Kartu Pelamar
   // Input   : Filter status, vacancyId, dan respons JSON /api/hr/candidates.php
   // Proses  : Mengelola loading/empty state, memuat daftar kandidat, dan merender
-  //           tiap kartu lengkap dengan badge status, Tier, chip respons, & stat match
+  //           tiap kartu lengkap dengan badge status, chip respons, jumlah skill terkonfirmasi, & evidence
   // Output  : Grid kartu kandidat tercetak di #candidates-grid
   // ------------------------------------------------------------------------
   function renderCandidatesList(list) {
@@ -153,10 +146,9 @@
     }
   }
 
-  // Bangun kartu ringkasan kandidat beserta badge status, tier kecocokan, dan respons mahasiswa
+  // Bangun kartu ringkasan kandidat beserta badge status dan respons mahasiswa
   function renderCandidateCard(candidate) {
     const statusCfg = statusConfig[candidate.status] || statusConfig['New'];
-    const tierCfg = tierConfig[candidate.tier] || tierConfig[3];
 
     // Response chips from student
     const responseChips = [];
@@ -208,10 +200,6 @@
               style: `font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; background: ${statusCfg.bg}; color: ${statusCfg.color}`,
               text: statusCfg.label
             }),
-            el("span", {
-              style: `font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; background: ${tierCfg.bg}; color: ${tierCfg.color}`,
-              text: tierCfg.label
-            }),
             ...responseChips
           ])
         ])
@@ -220,8 +208,8 @@
       // Stats
       el("div", { style: "display: flex; gap: 16px; padding: 12px; background: var(--surface-secondary); border-radius: 8px; margin-bottom: 12px" }, [
         el("div", { style: "flex: 1" }, [
-          el("p", { style: "font-size: 11px; color: var(--text-muted); margin-bottom: 4px", text: "Skill Match" }),
-          el("p", { style: "font-size: 14px; font-weight: 700; color: var(--text-primary)", text: `${candidate.skills_matched}/${candidate.skills_total}` })
+          el("p", { style: "font-size: 11px; color: var(--text-muted); margin-bottom: 4px", text: "Skills Terkonfirmasi" }),
+          el("p", { style: "font-size: 14px; font-weight: 700; color: var(--text-primary)", text: String(candidate.skills_count ?? candidate.skills?.length ?? 0) })
         ]),
         el("div", { style: "flex: 1" }, [
           el("p", { style: "font-size: 11px; color: var(--text-muted); margin-bottom: 4px", text: "Evidence" }),
@@ -274,17 +262,11 @@
 
     // Badges
     const statusCfg = statusConfig[candidate.status] || statusConfig['New'];
-    const tierCfg = tierConfig[candidate.tier] || tierConfig[3];
 
     const statusBadge = document.getElementById('modal-status-badge');
     statusBadge.style.background = statusCfg.bg;
     statusBadge.style.color = statusCfg.color;
     statusBadge.textContent = statusCfg.label;
-
-    const tierBadge = document.getElementById('modal-tier-badge');
-    tierBadge.style.background = tierCfg.bg;
-    tierBadge.style.color = tierCfg.color;
-    tierBadge.textContent = tierCfg.label;
 
     // Student response banner
     const responseBanner = document.getElementById('modal-candidate-response');
@@ -313,7 +295,7 @@
     }
 
     // Stats
-    document.getElementById('modal-skill-match').textContent = `${candidate.skills_matched}/${candidate.skills_total}`;
+    document.getElementById('modal-skill-count').textContent = String(candidate.skills_count ?? candidate.skills?.length ?? 0);
     document.getElementById('modal-evidence-count').textContent = String(candidate.evidence_count);
 
     // Vacancy
