@@ -22,3 +22,6 @@ voice/
 _arsip/
 voice/
 *.mp3
+m3/
+db/skillbridge.sql
+tes-log.php
